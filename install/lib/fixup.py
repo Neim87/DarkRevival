@@ -21,6 +21,14 @@ def keep(path):
     """V6.80: before a file is changed here, a copy goes into the installer's backup of this run"""
     if not BK or not os.path.isfile(path) or not path.startswith(home + "/"):
         return
+    # V6.83: only a file you had before this run (one the installer just wrote is not yours)
+    pre = os.environ.get("RICE_PRE")
+    if pre:
+        try:
+            if path not in set(open(pre).read().splitlines()):
+                return
+        except OSError:
+            pass
     dst = os.path.join(BK, os.path.relpath(path, home))
     if os.path.exists(dst):
         return

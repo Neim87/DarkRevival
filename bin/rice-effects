@@ -161,6 +161,12 @@ def wire_hypr():
 def kitty(fl):
     if not os.path.isdir(KITTY):
         return
+    # V6.83: kitty was left out at install (~/.config/rice/skip): your kitty.conf is not touched
+    try:
+        if "kitty" in open(os.path.expanduser("~/.config/rice/skip")).read().split():
+            return
+    except OSError:
+        pass
     # Settings > Desktop > See-through: the terminal's own alpha (0.6 by default), 1 in Light mode or gaming mode
     try:
         a = float(json.load(open(DIR + "/desktop.json")).get("terminalOpacity", 0.6))

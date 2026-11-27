@@ -1,5 +1,12 @@
 # Changelog
 
+## V6.83: Uninstall, reinstall, a manual install and no bloat
+- **Uninstall**: `rice-uninstall` (or `./install.sh --uninstall`, or Settings > Update Center > Uninstall). It asks first, stops the shell, puts back the files you had before your first install and moves everything the shell added (configs, scripts, the shell's apps, its look files, the line in your `.bashrc`, our wallpapers, fonts and cursors, the login screen theme) to `~/darkshadows-shell-removed-<time>/`. Nothing is deleted until you delete that folder. `-n` shows what it would do, `--keep-settings` keeps your Settings, `--packages` also offers to remove the shell's programs (your package manager lists them and asks; NetworkManager, PipeWire and the like are never in that list)
+- **Reinstall**: `./install.sh --reinstall` (or Settings > Update Center > Reinstall) writes every file again, the ones you changed too (an update keeps those); your versions go to the backup first
+- **No bloat**: **Choose what to install** now asks about each extra after the parts: Waybar, kitty, fish, Nautilus, fastfetch, btop, cava, cmatrix/peaclock, GNOME Calendar, pavucontrol and live wallpapers. What you leave out is not installed and its config is not copied (kitty: your `kitty.conf` is not touched either), and updates remember it. From the command line: `--skip=kitty,fish`, `--minimal` for none of them, `--all-extras` to bring them back
+- **Manual install**: `docs/MANUAL.md` installs the shell on any distro by hand (Chimera, Void, Alpine, Debian ...): which programs are needed, which are good to have and which are extras, notes for Chimera, then the files with `./install.sh --no-packages` or fully by hand. `docs/INSTALL.md` is up to date again (Gentoo, extras, reinstall, uninstall)
+- **The first backup holds only your files**: a file the installer had just written in the same run (the Hyprland config, the cursor setting) was saved into that run's backup as if it were yours, so `--restore` could put the shell's own file back. Only files you had before the run are saved now
+
 ## V6.82: Frame fixed for real
 - **Frame**: the bar sat a whole bar higher than the edge, with the wallpaper under it. Quickshell sets a window back to "keep clear of the others" whenever its reserved room is set, so the bar's "ignore the others" did not hold and it moved above the room the frame keeps for it. The bar now asks for that directly (`exclusiveZone: -1`), so it lies on the edge, corner to corner, and the frame joins it
 

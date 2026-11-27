@@ -575,7 +575,8 @@ def apply_terms(c):
     res = {}
     # kitty: the shell (kitty.conf has "shell fish"; ours comes last and wins)
     kc = CFG + "/kitty/kitty.conf"
-    if os.path.exists(kc):
+    # V6.83: kitty left out at install (~/.config/rice/skip): your kitty.conf is not touched
+    if os.path.exists(kc) and "kitty" not in read(CFG + "/rice/skip").split():
         write(CFG + "/kitty/rice-shell.conf", "# %s\nshell %s\n" % (MARK, shp))
         s = read(kc)
         if "rice-shell.conf" not in s:

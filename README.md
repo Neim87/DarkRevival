@@ -119,6 +119,13 @@ The installer asks which window manager you want (Hyprland, niri or both), insta
 | `--no-packages` | skip the package step |
 | `--dry-run` | show what would happen, change nothing |
 | `--restore` | put back the files from the last backup |
+| `--skip=kitty,fish,...` / `--minimal` | leave out extras you do not want (Waybar, kitty, fish, Nautilus, fastfetch, btop, cava, terminal toys, GNOME Calendar, pavucontrol, live wallpapers); `--all-extras` brings them back. **Choose what to install** in the menu asks one by one |
+| `--reinstall` | every file written again, your own edits too (they are backed up first) |
+| `--uninstall` | take the shell off this computer (same as `rice-uninstall`) |
+
+**No installer?** [docs/MANUAL.md](docs/MANUAL.md) installs the shell by hand on any distro (Chimera, Void, Alpine, Debian ...), piece by piece, with only the parts you want.
+
+**Uninstall:** `rice-uninstall` (or `./install.sh --uninstall`). It stops the shell, puts back the files you had before the first install and moves everything the shell added to `~/darkshadows-shell-removed-<time>/`, so nothing is lost until you delete that folder. `--keep-settings` keeps your Settings for later, `--packages` also offers to remove the shell's programs (your package manager shows the list and asks), `-n` only shows what it would do.
 
 **Updating:** Settings > **Update Center** > Update now (the steps show live, no terminal), the update notification, or `rice-update` in a terminal.
 

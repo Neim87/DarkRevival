@@ -145,7 +145,13 @@ gentoo_wanted() {
   if declare -F has_hypr >/dev/null && has_hypr; then list+=("${GENTOO_HYPR[@]}"); fi
   if declare -F has_niri >/dev/null && has_niri; then list+=("${GENTOO_NIRI[@]}"); fi
   [ "$INIT_SYS" = systemd ] || list+=("${GENTOO_NOSYSTEMD[@]}")
-  printf '%s\n' "${list[@]}"
+  # V6.83: the extras you left out (Choose what to install, --skip=, --minimal)
+  local w d keep=()
+  for w in "${list[@]}"; do
+    for d in ${GENTOO_DROP[@]+"${GENTOO_DROP[@]}"}; do [ "$w" = "$d" ] && continue 2; done
+    keep+=("$w")
+  done
+  printf '%s\n' "${keep[@]}"
 }
 # sorts what the shell needs into: to emerge, installed already, not in your repositories
 gentoo_pick() {

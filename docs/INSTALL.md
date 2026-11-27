@@ -40,8 +40,32 @@ DarkShadowShell.nixosModules.default
 ```
 Run `sudo nixos-rebuild switch`, then `./install.sh` and choose Tools, Apps and Dotfiles.
 
-## Backups and undo
-Every file the installer replaces is copied to `~/.config/darkshadows-shell-backup-<time>/`. Undo with `./install.sh --restore`.
+## Gentoo
+Same commands as Arch, after `sudo emerge --noreplace dev-vcs/git`. `install/gentoo.sh` turns on the GURU and hyproverlay repositories, writes the keywords and USE flags the shell needs and emerges everything (the first run compiles for an hour or more).
 
-## Other distros
-The installer lists missing programs (Hyprland, Waybar, Quickshell `qs`, swaync, cava, rofi, jq, python3, awww, hyprlock). Install them with your package manager, then run `./install.sh`.
+## Pick what you want (no bloat)
+Choose **Choose what to install** in the menu: first whole parts (packages, fonts, configs, apps, saved settings), then the extras one by one. Or from the command line:
+```bash
+./install.sh --minimal                 # without Waybar, kitty, fish, Nautilus, fastfetch, btop, cava, cmatrix/peaclock, GNOME Calendar, pavucontrol and live wallpapers
+./install.sh --skip=kitty,fish,btop    # without only these
+./install.sh --all-extras              # bring back what you left out
+```
+What you leave out is neither installed nor configured, and updates remember it (`~/.config/rice/skip`).
+
+## Other distros (Chimera, Void, Alpine, Debian ...)
+Install the programs yourself (the list is in [MANUAL.md](MANUAL.md)), then `./install.sh --no-packages` puts the files in place. MANUAL.md also shows how to do it fully by hand.
+
+## Backups and undo
+Every file of yours that the installer replaces or changes is copied to `~/.config/darkshadows-shell-backup-<time>/` first (the end of the install shows the folder). Undo the last run with `./install.sh --restore`.
+
+## Reinstall
+```bash
+./install.sh --reinstall
+```
+Writes every file again, also the ones you changed yourself (an update keeps those). Your versions go to the backup first.
+
+## Uninstall
+```bash
+rice-uninstall          # or: ./install.sh --uninstall
+```
+It asks first, stops the shell, puts back the files you had before the first install and moves everything the shell added to `~/darkshadows-shell-removed-<time>/` (look through it, then delete it). Options: `-n` shows what it would do, `--keep-settings` keeps your Settings for a reinstall, `--packages` also offers to remove the shell's programs (your package manager lists them and asks; NetworkManager, PipeWire and the like are never in that list), `-y` asks nothing.
