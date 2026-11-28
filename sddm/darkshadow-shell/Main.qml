@@ -95,7 +95,7 @@ Rectangle {
             shake.restart()
             pw.forceActiveFocus()
         }
-        function onLoginSucceeded() { root.message = "" }
+        function onLoginSucceeded() { root.message = ""; live.leaving = true }
     }
 
     // ---------------- wallpaper ----------------
@@ -116,7 +116,12 @@ Rectangle {
         anchors.fill: parent
         readonly property string file: root.cfg("backgroundVideo", "")
         property int tryNo: 0
-        active: file !== "" && tryNo < 2
+        // V7.0 (issue #33): SDDM makes this screen once for every monitor, and each one decoded the video. With two
+        // monitors that was two players at once on the greeter's software path, and the login froze the computer.
+        // The video plays on the main screen only, and stops the moment the password is right
+        readonly property bool mainScreen: typeof primaryScreen === "undefined" || primaryScreen === true
+        property bool leaving: false
+        active: file !== "" && tryNo < 2 && mainScreen && !leaving
         source: tryNo === 0 ? "LiveBg6.qml" : "LiveBg5.qml"
         onStatusChanged: if (status === Loader.Error) tryNo++
         onLoaded: item.file = file
