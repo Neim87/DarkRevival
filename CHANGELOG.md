@@ -1,5 +1,12 @@
 # Changelog
 
+## V6.85: Three fixes from notwafel's #44
+From **notwafel**'s pull request #44, taken as his own commits (the whole PR could not be merged, see the PR):
+- **The dock's pin button starts off**: a config written before the setting existed got the button, because it was on unless switched off. Now it is off unless you turn it on
+- **Widgets stay on the Infinite Desktop**: with auto-hide on, a floating window anywhere on the canvas (even far off the screen) counted as a window over the desktop and hid every widget. Only a tiled window on that screen hides them now
+- **An update brings the new login screen**: only the `.qml` files of the SDDM theme were compared, so a new `theme.conf` or picture kept the old login screen. Every file is compared now, and an update in a terminal puts the new one in (it asks for your password)
+- `tests/qml-syntax.sh` also fails on a property bound twice (that stops a whole component from loading)
+
 ## V6.84: The notch, a sideways visualizer, and a check of Hyprland, niri and Gentoo
 - **Notch** looks like its picture in Settings: the notch holds the middle (the island and the center modules), a little roomier, and the left and right modules are pills of their own beside it. Before, every module sat in one notch almost as wide as the screen. Bar styles > **Everything in the notch** brings the wide one back
 - **The visualizer on any screen edge**: Bottom, Top, **Left** or **Right** (Edit mode > Visualizer, or Settings > Desktop). At the sides the bars grow sideways out of the edge; the slider sets how far they reach

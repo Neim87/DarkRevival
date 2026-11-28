@@ -1150,6 +1150,12 @@ step_finish() {
   # the login screen (SDDM): it follows your wallpaper; a fresh install asks whether to use it
   if [ -x "$BIN/rice-sddm" ] && [ "$DRY_RUN" != 1 ]; then
     if [ -w /usr/share/sddm/themes/darkshadow-shell/user ]; then
+      # V6.85 (from notwafel's #44): an update with a newer login screen puts it in. It lives in /usr/share, so
+      # this needs the password: only in a terminal (an update from Settings leaves it to Settings' own card)
+      if [ -t 0 ] && "$BIN/rice-sddm" state 2>/dev/null | grep -q '"outdated": true'; then
+        info "The login screen has a new version: putting it in (it asks for your password)"
+        "$BIN/rice-sddm" install >/dev/null || warn "The new login screen was not put in (Settings > Desktop > Idle & Lockscreen can do it)"
+      fi
       task "Login screen (SDDM): your wallpaper and colors" t "$BIN/rice-sddm" sync
     elif [ "$MODE" != update ] && [ "$ASSUME_YES" != 1 ] && command -v sddm >/dev/null 2>&1 && [ ! -e /etc/NIXOS ] \
          && confirm "Use the shell's login screen for SDDM? (it asks for your password)"; then
