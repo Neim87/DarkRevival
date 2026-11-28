@@ -18,12 +18,17 @@ Singleton {
     property string songKey: ""
     readonly property bool on: users > 0
     readonly property string want: Player.has && on ? Player.artist + "|" + Player.title : ""
-    onWantChanged: lookT.restart()
+    onWantChanged: { tries = 0; againT.stop(); lookT.restart() }
     property Timer lookT: Timer { interval: 500; onTriggered: ly.look() }
+    // V7.0 (from M4rtwy's #31): LRCLIB could not be asked: again 10 s later, at most 3 times; an answer for a song
+    // that is no longer playing is dropped, and the current one asked
+    property int tries: 0
+    property Timer againT: Timer { interval: 10000; onTriggered: { ly.songKey = ""; ly.look() } }
     readonly property bool hasSong: Player.has
     onHasSongChanged: if (!hasSong) { lines = []; plain = ""; songKey = ""; loading = false }
     function look() {
-        if (want === "" || want === songKey) return
+        if (want === "" || want === songKey || fetch.running) return
+        againT.stop()
         songKey = want; lines = []; plain = ""
         loading = true
         fetch.command = [Quickshell.env("HOME") + "/.local/bin/rice-lyrics", Player.artist, Player.title, Player.album, String(Math.round(Player.length))]
@@ -32,8 +37,13 @@ Singleton {
     property Process fetch: Process {
         stdout: StdioCollector { onStreamFinished: {
             ly.loading = false
-            try { const j = JSON.parse(text); ly.lines = j.synced || []; ly.plain = j.plain || ""; ly.lyOff = j.off === true } catch (e) { }
+            if (ly.songKey !== ly.want) return          // another song by now: onExited asks for that one
+            try {
+                const j = JSON.parse(text); ly.lines = j.synced || []; ly.plain = j.plain || ""; ly.lyOff = j.off === true
+                if (j.error === true && ly.tries < 3) { ly.tries++; ly.againT.restart() }
+            } catch (e) { }
         } }
+        onExited: ly.lookT.restart()
     }
 
     // ---------- the time, smooth ----------
