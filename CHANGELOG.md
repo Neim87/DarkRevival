@@ -1,5 +1,42 @@
 # Changelog
 
+## V7.0: Stable
+Every open issue and pull request went through: what was still broken is fixed, the good pull requests are in as
+their authors' commits, and the project has the docs to go on without me in the room. From here on the shell is in
+maintenance mode: fixes and small improvements welcome ([CONTRIBUTING.md](CONTRIBUTING.md)).
+
+**Crashes and freezes**
+- **The shell no longer crashes when a window closes or apps are installed** (#21): the dock, its app grid, the launcher and Settings kept Quickshell's window and app objects in their lists, and reading one after Quickshell deleted it crashed the shell. They keep names and ids now and look the object up when it is used (notwafel's fix from #25, carried to today's code)
+- **Login with two screens froze the computer** (#33): the login screen played its live wallpaper on every screen at once. It plays on the main screen only and stops the moment the password is right
+- **The launcher opened 1.2 s late after a Quickshell crash, and a second shell could start** (#30, #14: "two Quickshell processes"): after a crash Quickshell restarts itself without its arguments, so the scripts did not see it. `rice-running` finds it (by **M4rtwy**)
+
+**Hyprland**
+- **Touchpad tap-to-click did nothing, and every reload showed "unknown config key 'input.touchpad.tap-to-click'"** (#47): Hyprland's Lua spells it `tap_to_click`. Settings writes it that way, and an update writes your settings again
+- **Auto-hide no longer leaves the bar's room empty** (#45, by **Patrick-M3ndes**): with auto-hide on, windows kept clear of a bar that was hidden
+- Settings and updates write Hyprland's files under one lock and atomically, so an update during a Settings change cannot undo it, and a stopped install never leaves an empty config (notwafel, #25)
+
+**Infinite Desktop** (notwafel's work from #44)
+- Smooth SUPER + ALT dragging (every 4 ms: smooth on 165 / 240 Hz screens), no stepped moves (#47)
+- Every screen is one canvas by default; a workspace you switch to joins it; turning it on restores the canvas
+- Turning it off never leaves a floating window off screen, and lays windows back out on the screen instead of piling them in a corner; a window that got its place on a panned canvas comes back on screen
+
+**The bar and the desktop**
+- **Island style: the island fits in the bar** (#43): in the one-piece styles (Island, Flat, Frame, Floating) it is part of the bar, like in the notch, and its music light stays inside
+- **Keybinds: a key you give an action is taken over** (#46): Super + T for the terminal turned the stacking key off instead of both running. Settings also says how to give a key with Super (the window manager catches Super + a key before Settings sees it)
+- **The file manager chosen in Settings is the one that opens** (#23, notwafel)
+- **Lyrics**: better YouTube title matches, and a lookup that failed is tried again (#31, by **M4rtwy**)
+- Settings search jumps to the right setting again after a page was made again (notwafel)
+
+**Security and downloads** (notwafel, #25 and #44)
+- Every font download is pinned to a commit or release and checked against its SHA-256
+- The weather is asked over HTTPS; a quarantined file keeps its own name and comes back with its permissions; "Open to the network" is not red on a firewalled desktop; the Update Center no longer stays on "already updating" for ever
+- 1 404 lines of unused vendored scripts removed
+
+**For contributors**
+- `docs/ARCHITECTURE.md` (how the shell is put together), `CONTRIBUTING.md`, a bug template that asks for `rice-report`
+- `community/add-theme.py`: a theme from a "Theme:" issue into Explore in one command
+- `rice-uninstall`: a first install that replaced nothing puts nothing back
+
 ## V6.85: Three fixes from notwafel's #44
 From **notwafel**'s pull request #44, taken as his own commits (the whole PR could not be merged, see the PR):
 - **The dock's pin button starts off**: a config written before the setting existed got the button, because it was on unless switched off. Now it is off unless you turn it on
