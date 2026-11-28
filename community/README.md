@@ -14,7 +14,14 @@ Only send wallpapers you made yourself or whose license lets them be shared.
 
 ## Adding one (for the maintainer)
 
-Put the file in `themes/ID.dstheme` and a 960x540 JPG in `previews/ID.jpg`, then add an entry to `index.json`
-with its `sha256` (`sha256sum themes/ID.dstheme`) and `size` (`stat -c %s themes/ID.dstheme`).
+Download the `-for-github.zip` from the issue, then:
+
+```bash
+python3 community/add-theme.py ~/Downloads/user-s-setup-for-github.zip lake-maggiore "Lake Maggiore" "aLiveOS-Project" "Slow animations, an island bar and Lake Maggiore from above" cool,soft
+```
+
+It checks the file (a theme, a picture wallpaper, at most 60 MB), copies it to `themes/ID.dstheme`, makes
+`previews/ID.jpg` and writes the entry with its `sha256` and `size` into `index.json`. Look at the preview, commit,
+push, and close the issue. A theme with a live (video) wallpaper is refused: Explore takes pictures only.
 
 The first four themes (Polar Lights, Dunes, Orbit, Mesh) have wallpapers drawn by a script, free to use.
