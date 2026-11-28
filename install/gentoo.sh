@@ -79,7 +79,7 @@ GENTOO_USE='# DarkShadow'"'"'s Shell (install/gentoo.sh): the features the shell
 # the crash handler needs dev-cpp/cpptrace[unwind], which Gentoo does not build that way: off (the shell does not use it)
 gui-apps/quickshell wayland layer-shell session-lock screencopy toplevel-management hyprland i3 sockets jemalloc tray pipewire mpris pam policykit upower notifications bluetooth networkmanager -crash-handler
 gui-apps/waybar network tray mpris pipewire pulseaudio wifi upower
-media-video/ffmpeg x264 encode gpl lame opus vorbis vpx webp
+media-video/ffmpeg x264 gpl lame opus vorbis vpx webp
 media-video/mpv libmpv wayland
 media-gfx/imagemagick jpeg png webp svg
 x11-terms/kitty wayland
@@ -87,6 +87,8 @@ media-sound/cava pipewire
 net-wireless/bluez obex
 gnome-base/nautilus previewer
 dev-qt/qtmultimedia ffmpeg
+# the terminal and icon font (the one the shell asks for first), next to the symbols
+media-fonts/nerdfonts jetbrainsmono nerdfontssymbolsonly
 # what their dependencies need (swaync, the tray in waybar, Qt Multimedia)
 gui-libs/gtk4-layer-shell introspection vala
 dev-libs/libdbusmenu gtk3

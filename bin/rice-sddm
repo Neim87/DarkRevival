@@ -106,6 +106,19 @@ root_install() {   # root-install SRC USER [use-sddm]
   if [ "${3:-}" = use-sddm ]; then
     if [ -d /run/systemd/system ] && command -v systemctl >/dev/null 2>&1; then
       systemctl enable --force sddm.service && echo "SDDM starts at the next boot"
+    elif [ -x /etc/init.d/display-manager ] && [ ! -x /etc/init.d/sddm ]; then
+      # Gentoo (OpenRC): one display-manager service, and the program it starts is set in its conf.d file
+      # (xdm when nothing was chosen). V6.84: before, the service was turned on and started with xdm, so no SDDM
+      # came at boot, and starting it right away took the screen from the running session
+      local dmf=/etc/conf.d/display-manager
+      [ -f "$dmf" ] && [ ! -f "$dmf.bak-darkshadow" ] && cp -f "$dmf" "$dmf.bak-darkshadow"
+      if grep -qE '^[[:space:]]*DISPLAYMANAGER=' "$dmf" 2>/dev/null; then
+        sed -i -E 's/^[[:space:]]*DISPLAYMANAGER=.*/DISPLAYMANAGER="sddm"/' "$dmf"
+      else
+        printf 'DISPLAYMANAGER="sddm"\n' >>"$dmf"
+      fi
+      rc-update add display-manager default >/dev/null 2>&1 || rc-update show default 2>/dev/null | grep -qw display-manager
+      echo "SDDM starts at the next boot"
     elif [ -x "$(dirname "$0")/rice-sys" ]; then
       # no systemd (Artix: OpenRC, runit, s6, dinit): needs Artix's sddm-<init> package, the installer puts it in
       "$(dirname "$0")/rice-sys" service-enable "sddm|display-manager|xdm" && echo "SDDM starts at the next boot"

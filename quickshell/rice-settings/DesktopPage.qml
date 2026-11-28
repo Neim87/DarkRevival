@@ -384,11 +384,11 @@ Item {
                 onChosen: function(v) { page.ctl.dwset("visualizer", "color", v) }
             }
             SegRow {
-                label: I18n.t("Direction")
-                desc: I18n.t("Grow up from the bottom, or hang down from the top")
-                options: [{ label: I18n.t("Up"), value: "off" }, { label: I18n.t("Down"), value: "on" }]
-                current: (page.wv("visualizer", "flip", false) === true || page.wv("visualizer", "flip", false) === "on") ? "on" : "off"
-                onChosen: function(v) { page.ctl.dwset("visualizer", "flip", v) }
+                label: I18n.t("Screen edge")
+                desc: I18n.t("The edge the bars grow out of: at the left and right they grow sideways")
+                options: [{ label: I18n.t("Bottom"), value: "bottom" }, { label: I18n.t("Top"), value: "top" }, { label: I18n.t("Left"), value: "left" }, { label: I18n.t("Right"), value: "right" }]
+                current: page.wv("visualizer", "edge", (page.wv("visualizer", "flip", false) === true || page.wv("visualizer", "flip", false) === "on") ? "top" : "bottom")
+                onChosen: function(v) { page.ctl.dwset("visualizer", "flip", v === "top" ? "on" : "off"); page.ctl.dwset("visualizer", "edge", v) }
             }
 
             // ---------- to-do ----------

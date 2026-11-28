@@ -563,14 +563,28 @@ Item {
                 readonly property var w: ep.root && ep.root.wins["visualizer"] ? ep.root.wins["visualizer"] : null
                 readonly property bool vOn: ep.root ? ep.root.enabledOf("visualizer") : false
                 icon: "graphic_eq"; glyph: ""; title: Tr.t("Visualizer")
-                sub: vOn ? ((viz.w && viz.w.flp ? Tr.t("Top") : Tr.t("Bottom")) + "  ·  " + (ep.root ? ep.root.styleOf("visualizer") : "")) : Tr.t("Off")
+                // V6.84: any screen edge (left and right: the bars grow sideways out of it)
+                readonly property string edge: ep.root ? ep.root.optOf("visualizer", "edge", viz.w && viz.w.flp ? "top" : "bottom") : "bottom"
+                readonly property bool side: edge === "left" || edge === "right"
+                // how far the bars reach from the edge: the height at the top and bottom, the width at the sides
+                readonly property real thick: viz.w ? (side ? viz.w.fw : viz.w.fh) : 180
+                function place(e, t) {
+                    const w = viz.w; if (!w || !ep.root) return
+                    const sw = ep.root.sw, sh = ep.root.sh
+                    if (e === "left" || e === "right") { w.fw = t; w.fh = sh; w.py = 0; w.px = e === "left" ? 0 : sw - t }
+                    else { w.fw = sw; w.fh = t; w.px = 0; w.py = e === "top" ? 0 : sh - t }
+                }
+                sub: vOn ? (Tr.t(ep.cap(viz.edge)) + "  ·  " + (ep.root ? ep.root.styleOf("visualizer") : "")) : Tr.t("Off")
                 Switchy { label: Tr.t("On"); on: viz.vOn; onFlipped: function(v) { if (v) ep.root.addWidget("visualizer"); else ep.root.removeWidget("visualizer") } }
                 Label { text: Tr.t("Screen edge") }
-                Pills { options: [["bottom", "Bottom"], ["top", "Top"]]; current: viz.w && viz.w.flp ? "top" : "bottom"
+                Pills { options: [["bottom", "Bottom"], ["top", "Top"], ["left", "Left"], ["right", "Right"]]; current: viz.edge
                     onChosen: function(v) {
                         const w = viz.w; if (!w) return
-                        w.flp = v === "top"; w.py = v === "top" ? 0 : ep.root.sh - w.fh
-                        ep.root.wset("visualizer", "flip", w.flp ? "on" : "off"); ep.root.saveGeom("visualizer")
+                        const t = Math.round(viz.thick)
+                        w.flp = v === "top"
+                        ep.root.setOpt("visualizer", "edge", v)
+                        ep.root.wset("visualizer", "flip", w.flp ? "on" : "off")
+                        viz.place(v, t); ep.root.saveGeom("visualizer")
                     } }
                 Label { text: Tr.t("Style") }
                 Pills { options: [["bars", "Bars"], ["mirror", "Mirror"], ["wave", "Wave"], ["dots", "Dots"], ["liquid", "Liquid"], ["orb", "Orb"]]; current: ep.root ? ep.root.styleOf("visualizer") : "bars"
@@ -595,10 +609,10 @@ Item {
                 Pills { options: [["thin", "Thin"], ["normal", "Normal"], ["wide", "Wide"]]
                     current: ep.root ? ep.root.optOf("visualizer", "gap", "normal") : "normal"
                     onChosen: function(v) { ep.root.setOpt("visualizer", "gap", v) } }
-                Label { text: Tr.t("Height  ·  ") + Math.round(viz.w ? viz.w.fh : 180) + Tr.t(" px") }
+                Label { text: Tr.t(viz.side ? "Width  ·  " : "Height  ·  ") + Math.round(viz.thick) + Tr.t(" px") }
                 Item {
                     width: parent.width; height: 30
-                    readonly property real f: viz.w ? Math.max(0, Math.min(1, (viz.w.fh - 60) / 640)) : 0.2
+                    readonly property real f: viz.w ? Math.max(0, Math.min(1, (viz.thick - 60) / 640)) : 0.2
                     Rectangle { anchors.verticalCenter: parent.verticalCenter; width: parent.width; height: 10; radius: Look.sq ? 0 : (5); color: pal.cardHi }
                     Rectangle { anchors.verticalCenter: parent.verticalCenter; width: Math.max(10, parent.width * parent.f); height: 10; radius: Look.sq ? 0 : (5); color: pal.primary }
                     Rectangle { x: parent.width * parent.f - 2; anchors.verticalCenter: parent.verticalCenter; width: 4; height: 24; radius: Look.sq ? 0 : (2); color: pal.primary }
@@ -607,7 +621,7 @@ Item {
                         function set(x) {
                             const w = viz.w; if (!w) return
                             const h = Math.round(60 + Math.max(0, Math.min(1, x / width)) * 640)
-                            w.fh = h; if (!w.flp) w.py = ep.root.sh - h
+                            viz.place(viz.edge, h)
                         }
                         onPressed: function(m) { set(m.x) }
                         onPositionChanged: function(m) { if (pressed) set(m.x) }

@@ -699,7 +699,27 @@ ShellRoot {
             defW: root.sw; defH: 180; defX: 0; defY: root.sh - 180
             Component.onCompleted: root.reg(wid, vizWin)
             Component.onDestruction: root.unreg(wid)
-            VizWidget { anchors.fill: parent; running: root.on("visualizer") && !root.hideWidgets && !Look.lite; style: vizWin.sty !== "" ? vizWin.sty : "bars"; flip: vizWin.flp; pal: vizWin.pal; colorMode: vizWin.vcolor !== "" ? vizWin.vcolor : "accent"
+            // V6.84: on any screen edge. Left and right are the bottom one turned on its side (the bars grow out of
+            // that edge); the orb stays upright
+            readonly property string edge: root.optOf("visualizer", "edge", vizWin.flp ? "top" : "bottom")
+            readonly property bool side: (edge === "left" || edge === "right") && style0 !== "orb"
+            readonly property string style0: vizWin.sty !== "" ? vizWin.sty : "bars"
+            // the edge changed somewhere else (Settings > Desktop): the window moves to that edge, as thick as before
+            onEdgeChanged: Qt.callLater(vizWin.fitEdge)
+            function fitEdge() {
+                if (vizWin.dragging) return
+                const e = vizWin.edge, sd = e === "left" || e === "right", sw = root.sw, sh = root.sh
+                if (sw <= 0 || sh <= 0) return
+                const t = Math.round(Math.max(60, Math.min(700, sd ? (vizWin.fw < vizWin.fh ? vizWin.fw : vizWin.fh) : (vizWin.fh < vizWin.fw ? vizWin.fh : vizWin.fw))))
+                const want = sd ? [e === "left" ? 0 : sw - t, 0, t, sh] : [0, e === "top" ? 0 : sh - t, sw, t]
+                if (Math.abs(vizWin.px - want[0]) < 2 && Math.abs(vizWin.py - want[1]) < 2 && Math.abs(vizWin.fw - want[2]) < 2 && Math.abs(vizWin.fh - want[3]) < 2) return
+                vizWin.px = want[0]; vizWin.py = want[1]; vizWin.fw = want[2]; vizWin.fh = want[3]
+                root.saveGeom("visualizer")
+            }
+            VizWidget { anchors.centerIn: parent
+                width: vizWin.side ? parent.height : parent.width; height: vizWin.side ? parent.width : parent.height
+                rotation: !vizWin.side ? 0 : (vizWin.edge === "left" ? 90 : -90)
+                running: root.on("visualizer") && !root.hideWidgets && !Look.lite; style: vizWin.style0; flip: vizWin.edge === "top"; pal: vizWin.pal; colorMode: vizWin.vcolor !== "" ? vizWin.vcolor : "accent"
                 nBars: Number(root.optOf("visualizer", "bars", 64)); shape: root.optOf("visualizer", "shape", "square"); spacing: root.optOf("visualizer", "gap", "normal")
                 gain: Number(root.optOf("visualizer", "gain", "1.4")) }
         }

@@ -1,5 +1,13 @@
 # Changelog
 
+## V6.84: The notch, a sideways visualizer, and a check of Hyprland, niri and Gentoo
+- **Notch** looks like its picture in Settings: the notch holds the middle (the island and the center modules), a little roomier, and the left and right modules are pills of their own beside it. Before, every module sat in one notch almost as wide as the screen. Bar styles > **Everything in the notch** brings the wide one back
+- **The visualizer on any screen edge**: Bottom, Top, **Left** or **Right** (Edit mode > Visualizer, or Settings > Desktop). At the sides the bars grow sideways out of the edge; the slider sets how far they reach
+- **Gentoo with OpenRC: "Use SDDM" starts SDDM at boot**. Gentoo has one display-manager service that starts what `/etc/conf.d/display-manager` names (xdm when nothing was chosen): it was turned on without SDDM in that file, and started at once. Now SDDM is written there (your file is kept as `.bak-darkshadow`) and it starts at the next boot
+- **Gentoo**: every package the shell asks for was checked against today's Gentoo tree, GURU and hyproverlay, and every USE flag against its ebuild. ffmpeg's `encode` flag is gone from Gentoo (dropped); the Nerd Fonts from GURU now come with JetBrains Mono Nerd Font (the terminal and icon font), so nothing has to be downloaded for it
+- **Hyprland**: every `hl.*` function, dispatcher, event, config key, window rule and layer rule the shell writes was checked against Hyprland's own source, also after setting every Settings value to its lowest and highest (all fine). The frame's blur rules were in `rice-desktop.lua` three times: once now
+- **niri**: the config the shell writes for niri 25.05, 25.08, 25.11 and 26.04 was checked against each version's own config parser, after the same round of settings (all fine)
+
 ## V6.83: Uninstall, reinstall, a manual install and no bloat
 - **Uninstall**: `rice-uninstall` (or `./install.sh --uninstall`, or Settings > Update Center > Uninstall). It asks first, stops the shell, puts back the files you had before your first install and moves everything the shell added (configs, scripts, the shell's apps, its look files, the line in your `.bashrc`, our wallpapers, fonts and cursors, the login screen theme) to `~/darkshadows-shell-removed-<time>/`. Nothing is deleted until you delete that folder. `-n` shows what it would do, `--keep-settings` keeps your Settings, `--packages` also offers to remove the shell's programs (your package manager lists them and asks; NetworkManager, PipeWire and the like are never in that list)
 - **Reinstall**: `./install.sh --reinstall` (or Settings > Update Center > Reinstall) writes every file again, the ones you changed too (an update keeps those); your versions go to the backup first

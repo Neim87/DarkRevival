@@ -65,6 +65,10 @@ PanelWindow {
         NumberAnimation { target: bar; property: "swap"; to: 0; duration: 520; easing.type: Easing.BezierSpline; easing.bezierCurve: Look.decel }
     }
     readonly property bool notch: sty === "notch"
+    // V6.84: the notch holds the middle (the island and the center modules); the left and right modules are pills
+    // of their own beside it, as Settings shows it. notch_all puts every module in one wide notch (before V6.84)
+    readonly property bool notchAll: notch && bc.notch_all === true
+    readonly property bool notchSides: notch && !notchAll
     // edge: the Dynamic style's look and island, but every side of the bar is one piece with the screen edge
     // (HugShape.qml): the left part reaches the screen's left side, the right part its right side, the middle hangs
     // from the edge with soft curves; the modules sit on tonal pills inside them
@@ -227,7 +231,10 @@ PanelWindow {
             const pill = bar.barH / 2
             if (!bar.on) { }
             else if (bar.sty === "island" || bar.sty === "flat" || bar.framed || bar.card) { l.push(bodyBg); r.push(bar.sty === "island" ? pill : (bar.card ? 18 : 0)) }
-            else if (bar.notch) { l.push(notchBody); r.push(notchBg.corner) }
+            else if (bar.notch) {
+                if (notchBg.visible) { l.push(notchBody); r.push(notchBg.corner) }
+                if (bar.notchSides) for (const z of [zl, zr]) if (z.any && !z.onlyIsland) { l.push(z); r.push(pill) }
+            }
             else if (bar.hugFrame) { for (const z of [hl, hc, hr]) if (z.visible) { l.push(z); r.push(18) } }
             else if (bar.hug) { for (const z of [zl, zc, zr]) if (z.any && !z.onlyIsland) { l.push(z); r.push(pill) } }
             else if (body.soft) {
@@ -872,14 +879,16 @@ PanelWindow {
         readonly property color frameFill: Look.sq ? gp.minSurface : Qt.rgba(body.hbase.r, body.hbase.g, body.hbase.b, Look.flat ? 1 : Math.min(1, bar.alpha + 0.12))
         // notch: every zone sits inside one notch in the middle of the edge
         readonly property real ngap: 22
-        readonly property real nW: (zl.any ? zl.width : 0) + (zc.any ? zc.width : 0) + (zr.any ? zr.width : 0)
-                                   + ngap * Math.max(0, (zl.any ? 1 : 0) + (zc.any ? 1 : 0) + (zr.any ? 1 : 0) - 1)
+        readonly property real nW: !bar.notchAll ? (zc.any ? zc.width : 0)
+            : (zl.any ? zl.width : 0) + (zc.any ? zc.width : 0) + (zr.any ? zr.width : 0)
+              + ngap * Math.max(0, (zl.any ? 1 : 0) + (zc.any ? 1 : 0) + (zr.any ? 1 : 0) - 1)
         // with the island in the notch, the island sits exactly in the middle of the screen and the notch
         // reaches as far to both sides (the shorter side gets a little more room)
         readonly property string islZone: !bar.notch || !bar.islSlot ? ""
             : ((bar.lay.left || []).indexOf("island") >= 0 ? "left" : ((bar.lay.center || []).indexOf("island") >= 0 ? "center"
             : ((bar.lay.right || []).indexOf("island") >= 0 ? "right" : "")))
-        readonly property real islRel: islZone === "" ? -1
+        readonly property real islRel: islZone === "" || (bar.notchSides && islZone !== "center") ? -1
+            : bar.notchSides ? bar.islSlot.inZone + bar.islSlot.width / 2
             : (islZone === "left" ? 0 : (islZone === "center" ? (zl.any ? zl.width + ngap : 0) : nW - zr.width)) + bar.islSlot.inZone + bar.islSlot.width / 2
         readonly property bool islMid: islRel >= 0
         readonly property real nX: islMid ? Math.round(width / 2 - islRel) : Math.round((width - nW) / 2)
@@ -905,12 +914,14 @@ PanelWindow {
         // ---------- notch background (and its shadow) ----------
         NotchShape {
             id: notchBg
-            visible: bar.notch && bar.barK > 0.01
+            visible: bar.notch && bar.barK > 0.01 && body.nW > 0
             opacity: bar.barK
             flip: bar.atBottom
-            width: Math.round(2 * body.nHalf) + 2 * ear + 40
+            // a little more room round the middle alone, so it reads as a notch and not a tight sleeve
+            readonly property real pad: bar.notchSides ? 34 : 20
+            width: Math.round(2 * body.nHalf) + 2 * ear + 2 * pad
             height: bar.barH + bar.gap
-            x: Math.round(body.width / 2 - body.nHalf) - ear - 20
+            x: Math.round(body.width / 2 - body.nHalf) - ear - pad
             y: bar.atBottom ? 0 : -bar.gap
             fill: Look.sq ? gp.minSurface : Qt.rgba(0.02, 0.02, 0.025, Look.flat ? 1 : bar.alpha)
             shadow: bar.shadowOn
@@ -949,12 +960,12 @@ PanelWindow {
         Hug { id: hc; zn: zc; x: Math.round(sp[0] - body.hpad - ear); width: Math.round(sp[1] - sp[0] + 2 * (body.hpad + ear)) }
         Hug { id: hr; zn: zr; openR: true; x: Math.round(sp[0] - body.hpad - ear); width: body.width - x + bar.gap }
 
-        Zone { id: zl; mods: bar.lay.left || []; soft: body.soft; opacity: bar.barK; visible: bar.barK > 0.01
-            x: bar.notch ? body.nX : (bar.hug ? 8 : body.edge) }
+        Zone { id: zl; mods: bar.lay.left || []; soft: body.soft || bar.notchSides; opacity: bar.barK; visible: bar.barK > 0.01
+            x: bar.notchAll ? body.nX : (bar.hug ? 8 : body.edge) }
         Zone { id: zc; mods: bar.lay.center || []; soft: body.soft; opacity: bar.barK; visible: bar.barK > 0.01
-            x: Math.round(bar.notch ? body.nX + (zl.any ? zl.width + body.ngap : 0) : (body.width - width) / 2) }
-        Zone { id: zr; mods: bar.lay.right || []; soft: body.soft; opacity: bar.barK; visible: bar.barK > 0.01
-            x: bar.notch ? body.nX + body.nW - width : body.width - width - (bar.hug ? 8 : body.edge) }
+            x: Math.round(bar.notch ? body.nX + (bar.notchAll && zl.any ? zl.width + body.ngap : 0) : (body.width - width) / 2) }
+        Zone { id: zr; mods: bar.lay.right || []; soft: body.soft || bar.notchSides; opacity: bar.barK; visible: bar.barK > 0.01
+            x: bar.notchAll ? body.nX + body.nW - width : body.width - width - (bar.hug ? 8 : body.edge) }
 
         // ---------- V6.60 frame: the other three sides of the screen ----------
         ScreenFrame {

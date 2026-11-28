@@ -17,9 +17,10 @@ WIDGETS = ["weather", "media", "resources", "usercard", "calendar", "visualizer"
            "gauge", "date", "sky", "nowring", "player", "playpill", "lyrics", "storage", "trio",
            "forecast", "music", "datepill", "wpills", "progress"]
 # what the widget editor stores per widget (Settings > Desktop > Edit widgets, or SUPER+ALT+W)
-GEOM = ("x", "y", "scale", "w", "h", "opacity", "bg", "style", "flip", "color", "font", "focus", "metric", "bars", "shape", "gap", "gain")
+GEOM = ("x", "y", "scale", "w", "h", "opacity", "bg", "style", "flip", "color", "font", "focus", "metric", "bars", "shape", "gap", "gain", "edge")
 # the visualizer's bars (Edit mode > Visualizer)
-VIZ = {"bars": ["16", "32", "48", "64"], "shape": ["square", "rounded", "pill"], "gap": ["thin", "normal", "wide"], "gain": ["1", "1.4", "2", "2.8"]}
+VIZ = {"bars": ["16", "32", "48", "64"], "shape": ["square", "rounded", "pill"], "gap": ["thin", "normal", "wide"], "gain": ["1", "1.4", "2", "2.8"],
+       "edge": ["bottom", "top", "left", "right"]}
 STYLES = {"visualizer": ["bars", "mirror", "wave", "dots", "liquid", "orb"], "clock": ["expressive", "stacked", "shape", "analog", "digital", "line", "cookie", "pixel"],
           "gauge": ["water", "pentagon", "cookie", "flower", "clover", "hexagon", "sun", "circle"],
           "date": ["flower", "cookie", "clover", "sun", "square", "circle"]}
@@ -457,6 +458,9 @@ def main(a):
         for w in WIDGETS:
             for k in ("x", "y", "scale", "w", "h"):
                 c["widgets"][w].pop(k, None)
+        # the visualizer's edge goes with its place (a side edge with the default place across the bottom: sideways)
+        c["widgets"].get("visualizer", {}).pop("edge", None)
+        c["widgets"].get("visualizer", {}).pop("flip", None)
         for k in ("x", "y", "scale", "w", "h"):
             c["clock"].pop(k, None)
     else:

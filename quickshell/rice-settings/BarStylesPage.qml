@@ -33,6 +33,7 @@ Item {
     onVisibleChanged: if (visible && !stateP.running) stateP.running = true
 
     readonly property string sty: { const s = v("style", "dynamic"); return s === "google" ? "dynamic" : s }
+    readonly property bool notchAll: v("notch_all", false) === true
     readonly property string wst: v("ws_style", "dots")
     readonly property string anim: v("ws_anim", "bouncy")
     readonly property int ease: anim === "bouncy" ? Easing.OutBack : (anim === "snappy" ? Easing.OutQuint : Easing.OutCubic)
@@ -212,7 +213,7 @@ Item {
         height: ms.tonal || ms.st === "islands" || ms.st === "notch" ? ms.u * (ms.st === "islands" || ms.st === "notch" ? 1 : 0.76) : ms.u
         anchors.verticalCenter: parent.verticalCenter
         radius: M3.sq ? 0 : height / 2
-        readonly property bool own: ms.st === "islands" || (ms.st === "notch" && (px < aw * 0.3 || px > aw * 0.65))
+        readonly property bool own: ms.st === "islands" || (ms.st === "notch" && !page.notchAll && (px < aw * 0.3 || px > aw * 0.65))
         color: own ? ms.barC : (ms.tonal ? ms.pillC : "transparent")
         border.width: own ? 1 : 0; border.color: Qt.rgba(1, 1, 1, 0.1)
     }
@@ -291,7 +292,8 @@ Item {
             // notch / edge: the parts hanging from the edge
             Rectangle {
                 visible: ms.st === "notch" || ms.st === "edge"
-                x: parent.width * 0.32; y: -ms.g; width: parent.width * 0.36; height: ms.u + ms.g
+                readonly property bool wide: ms.st === "notch" && page.notchAll
+                x: parent.width * (wide ? 0.06 : 0.32); y: -ms.g; width: parent.width * (wide ? 0.88 : 0.36); height: ms.u + ms.g
                 radius: M3.sq ? 0 : ms.u * 0.42; color: ms.barC
                 Rectangle { anchors.top: parent.top; width: parent.width; height: parent.radius; color: parent.color }
             }
@@ -405,6 +407,13 @@ Item {
                         onClicked: if (!sc.on) page.setv("style", sc.modelData.k, I18n.t("The bar is %1 now", I18n.t(sc.modelData.n))) }
                 }
             }
+        }
+        ToggleRow {
+            visible: page.sty === "notch"
+            label: I18n.t("Everything in the notch")
+            desc: I18n.t("Off: the notch holds the middle, the left and right modules are pills of their own. On: one wide notch with every module")
+            dflt: false; checked: page.v("notch_all", false) === true
+            onToggled: function(x) { page.setv("notch_all", x ? "on" : "off") }
         }
         SliderRow {
             visible: page.sty === "frame"
