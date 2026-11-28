@@ -238,6 +238,9 @@ The installer asks which window manager you want (Hyprland, niri or both), insta
 | `nix/`, `flake.nix` | NixOS module |
 | `.github/` | CI (shellcheck, dry-run install) and issue template |
 
+## Contributing
+Bug fixes and small improvements are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md), and [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for how the shell is put together. Report a problem with `rice-report` (or Settings > About > Report a problem).
+
 ## Maintainers
 `./sync.sh` copies your current setup from this machine into the repo (paths become `@HOME@`, no username is stored) and scans for secrets. Your choices in Settings go to `settings/`; `./install.sh` applies them on other computers, keeps files you changed there, and `./install.sh --update --use-saved-settings` takes the saved ones anyway.
 
@@ -249,6 +252,8 @@ To release a new version, put the new number in `VERSION` (for example `2.03`) a
 - The redesign of Settings and the shell in V3.23 was inspired by his **Iridium** shell.
 
 Thank you for the time and work you put into them. Please check out and star his projects.
+
+**notwafel** for the audits, fixes and tests (#15, #25, #26, #28, #36, #38, #42, #44), and **M4rtwy**, **Patrick-M3ndes** and everyone who sent a fix or a report.
 
 The idea of the Dynamic bar's island, a clock that grows into the player, notifications and more, comes from [hyprdots](https://github.com/fedyaqq34356/hyprdots) by fedyaqq34356. The island here is written from scratch.
 
