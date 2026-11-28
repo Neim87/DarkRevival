@@ -258,8 +258,11 @@ Item {
     // the music's colors), only at rest
     readonly property bool breathe: Vibe.island && Player.playing && !isl.ghost && !Look.lite && !isl.big && isl.pillMode === "idle"
     VibeUser { active: isl.breathe }
+    // V7.0 (issue #43): inside a bar that is one piece (Island, Flat, Frame, Floating, the notch) the light stays
+    // inside the bar's edge instead of reaching over it
+    readonly property bool inside: flatRest
     Rectangle {
-        anchors.fill: bg; anchors.margins: -2 - 3 * Vibe.level
+        anchors.fill: bg; anchors.margins: isl.inside ? 3 - 1.5 * Vibe.level : -2 - 3 * Vibe.level
         radius: Look.sq ? 0 : height / 2
         color: "transparent"
         border.width: 1.5 + 1.5 * Vibe.level
@@ -274,7 +277,7 @@ Item {
         color: "transparent"
         border.width: 4
         border.color: isl.pal ? isl.pal.primary : Look.accentHi
-        opacity: isl.breathe ? 0.18 * Vibe.level + 0.2 * Vibe.kick : 0
+        opacity: isl.breathe && !isl.inside ? 0.18 * Vibe.level + 0.2 * Vibe.kick : 0
         visible: opacity > 0.01
     }
     Shadow { anchors.fill: bg; radius: Look.sq ? 0 : (bg.radius); on: Look.shadows && Look.shadowBar && !isl.flatRest && !isl.ghost; size: Look.shadowSize * 0.5; strength: Look.shadowStrength }

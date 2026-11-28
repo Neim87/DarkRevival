@@ -997,7 +997,9 @@ PanelWindow {
             areaW: body.width
             fill: bar.notch ? notchBg.fill : (bar.hug ? body.hpill : (bar.goo ? gp.surface : Qt.rgba(bar.bg.r, bar.bg.g, bar.bg.b, Math.min(1, bar.alpha + 0.14))))
             // at rest it only casts a shadow when it stands alone (not inside the notch or a pill with modules)
-            flatRest: bar.notch || !bar.islAlone
+            // V7.0 (issue #43): a bar that is one background (Island, Flat, Frame, Floating) holds the island like the
+            // notch does: no darker pill of its own, which stood as tall as the bar and over its outline
+            flatRest: bar.notch || bar.sty === "island" || bar.sty === "flat" || bar.framed || bar.card || !bar.islAlone
             readonly property real cx: bar.islSlot ? bar.islSlot.bx + bar.islSlot.width / 2 : body.width / 2
             x: Math.round(Math.max(0, Math.min(body.width - width, cx - width / 2)))
             y: bar.atBottom ? bar.barH - height : 0
