@@ -67,15 +67,16 @@ function RK.apply()
         if a[3] and not RK.own[id] then
             RK.own[id] = true
             local ok, d = pcall(a[2])
-            if ok and d then pcall(hl.bind, want[id] or a[1], d) end
+            -- OFF (V7.0): another action took this key in Settings; this one has none
+            if ok and d and want[id] ~= "OFF" then pcall(hl.bind, want[id] or a[1], d) end
             if want[id] and want[id] ~= a[1] then RK.cur[id] = want[id] end
         end
         local now = RK.cur[id] or a[1]
         local new = want[id] or a[1]
         if now ~= new then
-            pcall(hl.unbind, now)
+            if now ~= "OFF" then pcall(hl.unbind, now) end
             local ok, d = pcall(a[2])
-            if ok and d then pcall(hl.bind, new, d) end
+            if ok and d and new ~= "OFF" then pcall(hl.bind, new, d) end
             -- back to the default: the default key was taken away above when it was changed, give it back
             RK.cur[id] = (new ~= a[1]) and new or nil
         end

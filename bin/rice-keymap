@@ -227,6 +227,13 @@ def main():
             d.pop(a[1], None)
         else:
             d[a[1]] = keys
+        # V7.0 (issue #46): "Saving takes it over" for real: another of the shell's actions on these keys gives them up
+        # (OFF: no key, until you give it one or reset it). Before, both ran on one press (Super + T opened the
+        # terminal and stacked the windows). A key of your own config is turned off under "Turn a key off"
+        nk = norm(keys)
+        for other, dflt in defaults().items():
+            if other != a[1] and norm(d.get(other, dflt)) == nk:
+                d[other] = "OFF"
         write(d)
         apply()
     elif a[0] == "reset" and len(a) == 2:

@@ -371,6 +371,12 @@ Item {
                         e.accepted = true
                     }
                 }
+                // V7.0 (issue #46): Super + a key never reaches this window: the window manager runs its action first
+                // (Super + T stacked windows instead of being typed here). The keys to hold are switched above
+                T {
+                    width: parent.width; wrapMode: Text.WordWrap; font.pixelSize: 12; color: M3.inkDim
+                    text: I18n.t("Tip: Super + a key is caught by the window manager before it gets here. Turn Super (or Ctrl, Alt, Shift) on above, then press only the key, like T or Return.")
+                }
                 T {
                     width: parent.width; wrapMode: Text.WordWrap; font.pixelSize: 12
                     visible: text !== ""

@@ -355,6 +355,9 @@ def action_keys():
         for line in open(RICE + "/keys.conf"):
             m = re.match(r"^\s*(\w+)\s*=\s*(.*?)\s*$", line)
             if m and m.group(1) in ACTION_KEYS and m.group(2):
+                if m.group(2).upper() == "OFF":          # V7.0: another action took its key (rice-keymap set)
+                    out[norm_key(ACTION_KEYS[m.group(1)])] = None
+                    continue
                 k = hypr_keys(m.group(2))
                 if k:
                     out[norm_key(ACTION_KEYS[m.group(1)])] = k
@@ -409,7 +412,8 @@ def binds_section(f, s, term, files):
     for k, props, act in default_binds(f, term, files):
         nk = norm_key(k)
         if nk in ak:
-            moved.append((ak[nk], props, act))
+            if ak[nk]:
+                moved.append((ak[nk], props, act))
         else:
             rest.append((k, props, act))
     seen, lines = set(), []

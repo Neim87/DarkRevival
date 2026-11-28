@@ -637,6 +637,7 @@ Singleton {
             "The full update in a terminal: packages too (asks for your password).": "Pełna aktualizacja w terminalu, także pakiety (pyta o hasło).",
             "Reinstall": "Zainstaluj ponownie",
             "Everything in the notch": "Wszystko w notchu",
+            "Tip: Super + a key is caught by the window manager before it gets here. Turn Super (or Ctrl, Alt, Shift) on above, then press only the key, like T or Return.": "Wskazówka: Super + klawisz przechwytuje menedżer okien, zanim dotrze tutaj. Włącz Super (albo Ctrl, Alt, Shift) powyżej i naciśnij sam klawisz, np. T albo Return.",
             "Screen edge": "Krawędź ekranu",
             "The edge the bars grow out of: at the left and right they grow sideways": "Krawędź, z której rosną słupki: po lewej i prawej rosną w bok",
             "Off: the notch holds the middle, the left and right modules are pills of their own. On: one wide notch with every module": "Wyłączone: notch trzyma środek, moduły z lewej i prawej to osobne pigułki. Włączone: jeden szeroki notch ze wszystkimi modułami",
