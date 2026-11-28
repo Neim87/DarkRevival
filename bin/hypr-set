@@ -142,7 +142,10 @@ def lua(v):
 def nest(key, v):
     s = lua(v)
     for p in reversed(key.split(".")):
-        name = p if re.match(r"^[A-Za-z_][A-Za-z0-9_]*$", p) else '["%s"]' % p     # tap-to-click is not a Lua name
+        # V7.0: Hyprland's Lua names its options with _ where hyprland.conf had - (input.touchpad.tap_to_click):
+        # "tap-to-click" was an unknown key, so the setting never reached Hyprland and every reload showed an error
+        p = p.replace("-", "_")
+        name = p if re.match(r"^[A-Za-z_][A-Za-z0-9_]*$", p) else '["%s"]' % p
         s = "{ %s = %s }" % (name, s)
     return s
 

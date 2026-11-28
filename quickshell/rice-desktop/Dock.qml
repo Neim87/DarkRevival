@@ -82,7 +82,26 @@ Scope {
     // while a slider in Edit mode moves: the dock follows at once, desktop.json only when it is let go (setKey)
     function preview(k, v) { const n = JSON.parse(JSON.stringify(dc)); n[k] = v; dc = n }
     // a pinned icon is known by the name it was pinned under (its entry may have been found another way)
-    function idOf(it) { return it.pin ? it.key : (it.entry ? (it.entry.id || "").replace(/\.desktop$/, "") : it.key) }
+    function idOf(it) { return it.pin ? it.key : (it.eid ? it.eid.replace(/\.desktop$/, "") : it.key) }
+    // V7.0 (issue #21): a row holds strings and yes/no only (key, eid, icon, ename, tkey, running, act). Quickshell
+    // deletes a Toplevel when its window closes and a DesktopEntry when the desktop files reload: a row that kept
+    // one made a later binding read a dead object, and the whole shell crashed. They are looked up when used
+    function tlOf(it) {
+        if (!it || !it.tkey) return null
+        const tl = ToplevelManager.toplevels.values
+        for (let j = 0; j < tl.length; j++) if (tid(tl[j]) === it.tkey) return tl[j]
+        return null
+    }
+    function entryOf(it) {
+        if (!it || !it.eid) return null
+        const all = DesktopEntries.applications.values
+        for (let i = 0; i < all.length; i++) if (all[i].id === it.eid) return all[i]
+        return DesktopEntries.heuristicLookup(it.eid.replace(/\.desktop$/, ""))
+    }
+    function row(e, t, key, pin) {
+        return { key: key, pin: pin === true, eid: e ? (e.id || "") : "", icon: e ? (e.icon || "") : "", ename: e ? (e.name || "") : "",
+                 tkey: t ? tid(t) : "", running: t !== null, act: t !== null && t.activated === true }
+    }
     function isPinned(it) { return (dc.apps || []).indexOf(idOf(it)) >= 0 }
     function setApps(l) {
         const n = JSON.parse(JSON.stringify(dc)); n.apps = l; dc = n
@@ -177,13 +196,13 @@ Scope {
                 if (id !== "" && ids.indexOf(id) >= 0) { t = tl[j]; break }
             }
             if (t) used[tid(t)] = true
-            out.push({ entry: e, tl: t, key: apps[i], pin: true })
+            out.push(row(e, t, apps[i], true))
         }
         for (let j = 0; j < tl.length; j++) {
             const id = tid(tl[j])
             if (id === "" || used[id]) continue
             used[id] = true
-            out.push({ entry: DesktopEntries.heuristicLookup(id.indexOf("darkshadow-") === 0 ? id : tl[j].appId), tl: tl[j], key: id })
+            out.push(row(DesktopEntries.heuristicLookup(id.indexOf("darkshadow-") === 0 ? id : tl[j].appId), tl[j], id, false))
         }
         return out
     }
@@ -209,7 +228,7 @@ Scope {
         Quickshell.execDetached(["bash", "-c", "command -v \"$1\" >/dev/null 2>&1 && exec setsid -f \"$1\"", "_", k])
     }
     function iconFor(it) {
-        const n = it.entry ? it.entry.icon : (it.tl ? tid(it.tl) : (it.key || ""))
+        const n = it.eid ? it.icon : (it.tkey || it.key || "")
         const p = n !== "" ? Icons.get(n, true) : ""
         return p !== "" ? p : Icons.get("application-x-executable", true)
     }
@@ -452,16 +471,16 @@ Scope {
                         width: dock.vert ? dock.thick - 12 : len
                         height: dock.vert ? len : dock.thick - 12
                         z: k > 0.01 ? 2 : 1
-                        readonly property bool running: modelData.tl !== null
-                        readonly property bool act: !!modelData.tl && modelData.tl.activated
+                        readonly property bool running: modelData.running
+                        readonly property bool act: modelData.act
                         AppIcon {
                             id: ico
                             readonly property real s: dock.tile * (1 + app.k)
                             x: dock.edge === "left" ? (app.width - dock.tile) / 2 + 2 : (dock.edge === "right" ? (app.width + dock.tile) / 2 - s - 2 : (app.width - s) / 2)
                             y: dock.vert ? (app.height - s) / 2 : (app.height + dock.tile) / 2 - s - 2
                             size: s
-                            name: modelData.entry ? (modelData.entry.icon || "") : (modelData.tl ? dock.tid(modelData.tl) : (modelData.key || ""))
-                            keys: [modelData.key, modelData.entry ? modelData.entry.id : "", modelData.entry ? modelData.entry.name : "", modelData.tl ? dock.tid(modelData.tl) : ""]
+                            name: modelData.eid ? modelData.icon : (modelData.tkey || modelData.key || "")
+                            keys: [modelData.key, modelData.eid, modelData.ename, modelData.tkey]
                             look: dock.look
                             shape: dock.shape
                             colors: pal
@@ -490,8 +509,9 @@ Scope {
                             acceptedButtons: Qt.LeftButton | Qt.RightButton
                             onClicked: function(m) {
                                 if (m.button === Qt.RightButton) { const p = mapToItem(null, m.x, m.y); edit.menuAt(modelData, p.x, p.y, dockWin); return }
-                                if (modelData.tl) modelData.tl.activate()
-                                else if (modelData.entry) modelData.entry.execute()
+                                const t = dock.tlOf(modelData), e = t ? null : dock.entryOf(modelData)
+                                if (t) t.activate()
+                                else if (e) e.execute()
                                 else dock.runKey(modelData.key)
                             }
                         }

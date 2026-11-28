@@ -36,7 +36,9 @@ Item {
     readonly property var found: {
         const s = q.trim().toLowerCase()
         const l = DesktopEntries.applications.values.filter(function(e) { return !e.noDisplay && (s === "" || (e.name || "").toLowerCase().indexOf(s) >= 0) })
+        // plain rows, not the DesktopEntry objects (Quickshell deletes those when the desktop files reload: issue #21)
         return l.slice().sort(function(a, b) { return (a.name || "").localeCompare(b.name || "") }).slice(0, 48)
+                .map(function(e) { return { id: e.id || "", name: e.name || "", icon: e.icon || "" } })
     }
 
     function lv(k) {
@@ -227,7 +229,7 @@ Item {
                     model: page.pins
                     delegate: Rectangle {
                         id: chip
-                        readonly property var e: page.entry(modelData)
+                        readonly property var e: { const x = page.entry(modelData); return x ? { icon: x.icon || "", name: x.name || "" } : null }
                         readonly property int pi: index
                         readonly property string pid: modelData
                         height: 52; width: pr.implicitWidth + 24; radius: M3.sq ? 0 : (26)

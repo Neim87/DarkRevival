@@ -42,12 +42,21 @@ PanelWindow {
             return (e.name || "").toLowerCase().indexOf(q) >= 0 || (e.genericName || "").toLowerCase().indexOf(q) >= 0
                 || (e.keywords || []).join(" ").toLowerCase().indexOf(q) >= 0
         })
+        // plain rows (id, name, icon), not the DesktopEntry objects: those are deleted when the desktop files reload,
+        // and a binding that read a dead one crashed the shell (issue #21). The entry is looked up when started
         return f.slice().sort(function(a, b) {
             const pa = am.isPinned(a) ? 0 : 1, pb = am.isPinned(b) ? 0 : 1
             return pa !== pb ? pa - pb : (a.name || "").localeCompare(b.name || "")
-        })
+        }).map(function(e) { return { id: e.id || "", name: e.name || "", icon: e.icon || "" } })
     }
-    function launch(e) { e.execute(); open = false }
+    function launch(r) {
+        const all = DesktopEntries.applications.values
+        let e = null
+        for (let i = 0; i < all.length; i++) if (all[i].id === r.id) { e = all[i]; break }
+        if (!e) e = DesktopEntries.heuristicLookup((r.id || "").replace(/\.desktop$/, ""))
+        if (e) e.execute()
+        open = false
+    }
 
     visible: open || (t > 0.01 && !closeT.done)
     // if the closing animation ever stalls (the compositor sent no frames for a moment), it still goes away

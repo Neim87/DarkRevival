@@ -147,7 +147,7 @@ PanelWindow {
         // the drawer and the side sheet before you type: the grid goes A to Z (the most used are the big icons above it)
         const az = lay !== "spotlight" && q === ""
         if (az) { freqList = list.slice().sort(function(a, b) { return b.s - a.s }).filter(function(x) { return x.s > 0 }).slice(0, 8).map(function(x) {
-                      return { kind: "app", name: x.e.name, sub: "", entry: x.e, id: x.e.id } }) }
+                      return { kind: "app", name: x.e.name, sub: "", icon: x.e.icon || "", id: x.e.id } }) }
         list.sort(function(a, b) { return !az && b.s !== a.s ? b.s - a.s : (a.e.name || "").localeCompare(b.e.name || "") })
         const c = q !== "" ? calc(query) : null
         if (c !== null) out.push({ kind: "calc", name: "= " + c, sub: Tr.t("Press Enter to copy the result"), val: c })
@@ -158,7 +158,7 @@ PanelWindow {
             if (cvr) out.push({ kind: "calc", name: "= " + cvr.text, sub: cvr.from + "  ·  " + Tr.t("Press Enter to copy the result"), val: cvr.val })
         }
         for (let i = 0; i < list.length && i < 80; i++)
-            out.push({ kind: "app", name: list[i].e.name, sub: list[i].e.genericName || list[i].e.comment || "", entry: list[i].e, id: list[i].e.id })
+            out.push({ kind: "app", name: list[i].e.name, sub: list[i].e.genericName || list[i].e.comment || "", icon: list[i].e.icon || "", id: list[i].e.id })
         // files in your home (rice-find files), after a few letters; "/" in front: only files
         const fq = query.trim().replace(/^\//, "").trim()
         if (fq === filesFor) for (let i = 0; i < files.length; i++)
@@ -300,7 +300,7 @@ PanelWindow {
         hide()
         try { Sfx.play("select") } catch (e) { }
         try {
-            if (r.kind === "app") { r.entry.execute(); bump(r.id) }
+            if (r.kind === "app") { const e = entryOf(r.id); if (e) e.execute(); bump(r.id) }
             else if (r.kind === "calc") Quickshell.execDetached(["bash", "-c", "printf %s \"$1\" | wl-copy", "_", r.val])
             // an emoji: on the clipboard, then typed into the window you were in (wtype, when it is here)
             else if (r.kind === "emoji") Quickshell.execDetached(["bash", "-c", "printf %s \"$1\" | wl-copy; command -v wtype >/dev/null 2>&1 && { sleep 0.25; wtype -- \"$1\"; }", "_", r.val])
@@ -329,7 +329,15 @@ PanelWindow {
         onFileChanged: reload()
         onLoaded: { try { const j = JSON.parse(text()); ln.dockApps = j.dock && j.dock.apps ? j.dock.apps : []; ln.iconCfg = j.icons || ({}) } catch (e) { } }
     }
-    function appId(r) { return r && r.entry ? (r.entry.id || "").replace(/\.desktop$/, "") : "" }
+    function appId(r) { return r && r.kind === "app" ? (r.id || "").replace(/\.desktop$/, "") : "" }
+    // V7.0 (issue #21): the results keep the app's id, name and icon, never its DesktopEntry. Quickshell deletes the
+    // entries when the desktop files are read again, and a binding that read a dead one crashed the whole shell
+    // (QObjectWrapper::wrap). The entry is looked up when the app is started
+    function entryOf(id) {
+        const all = DesktopEntries.applications.values
+        for (let i = 0; i < all.length; i++) if (all[i].id === id) return all[i]
+        return DesktopEntries.heuristicLookup((id || "").replace(/\.desktop$/, ""))
+    }
     function onDock(r) { return dockApps.indexOf(appId(r)) >= 0 }
     function togglePin(r) {
         const id = appId(r), on = onDock(r)

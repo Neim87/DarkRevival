@@ -113,7 +113,7 @@ Item {
             const x = it[i]
             if (seen[x.key]) continue
             seen[x.key] = true
-            out.push({ n: x.entry ? (x.entry.icon || x.key) : x.key, k: [x.key, x.entry ? x.entry.id : ""] })
+            out.push({ n: x.eid ? (x.icon || x.key) : x.key, k: [x.key, x.eid] })
         }
         const def = ["firefox", "org.gnome.Nautilus", "kitty", "spotify", "discord"]
         for (let j = 0; j < def.length && out.length < 5; j++) if (!seen[def[j]]) out.push({ n: def[j], k: [def[j]] })
