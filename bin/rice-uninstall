@@ -53,8 +53,13 @@ find_repo() {
 # the backup made by the very first install: the files you had before the shell came
 first_backup() {
   local f
-  f="$(cat "$HOME/.config/rice/.first-backup" 2>/dev/null)"
-  [ -n "$f" ] && [ -d "$f" ] && { echo "$f"; return 0; }
+  # the installer names it even when the first install replaced nothing (then the folder was never made): that means
+  # nothing of yours to put back. A later backup holds the shell's own files of that time, never yours (V7.0)
+  if [ -f "$HOME/.config/rice/.first-backup" ]; then
+    f="$(cat "$HOME/.config/rice/.first-backup" 2>/dev/null)"
+    [ -n "$f" ] && [ -d "$f" ] && echo "$f"
+    return 0
+  fi
   find "$HOME/.config" -maxdepth 1 -type d -name 'darkshadows-shell-backup-*' 2>/dev/null | sort | head -n1
 }
 
