@@ -1111,6 +1111,9 @@ step_finish() {
   rm -f "$fx"
   [ "${WANT[4]:-0}" = 1 ] && have_settings && step_settings
   if [ "$MODE" = update ]; then
+    # V7.0: your Hyprland settings written again by this version (V6.x wrote touchpad tap-to-click with a name
+    # Hyprland's Lua does not know: the setting did nothing and every reload showed an error)
+    has_hypr && task "Your Hyprland settings" python3 "$BIN/hypr-set" regen
     # an update re-applies your settings quietly: one line instead of ten
     task "Refreshing your settings (bar, dock, blur, notifications, lock screen)" refresh_look
   else
