@@ -171,7 +171,7 @@ face_sync() {
   for f in "$HOME/.face" "$HOME/.face.icon" "/var/lib/AccountsService/icons/$(id -un)"; do [ -s "$f" ] && { face="$f"; break; }; done
   if [ -z "$face" ]; then rm -f "$out"; return 0; fi
   # written next to it and swapped in, so the login screen never reads half a picture
-  if [ -n "$im" ] && $im "$face[0]" -auto-orient -resize '256x256^' -gravity center -extent 256x256 "PNG:$out.tmp" 2>/dev/null; then
+  if [ -n "$im" ] && $im "${face}[0]" -auto-orient -resize '256x256^' -gravity center -extent 256x256 "PNG:$out.tmp" 2>/dev/null; then
     mv -f "$out.tmp" "$out"
   else
     rm -f "$out.tmp"; cp -f "$face" "$out"
@@ -216,8 +216,8 @@ sync() {
   if [ -n "$w" ]; then
     if [ -n "$im" ]; then
       # a sharp one at screen size, and a blurred one (made small first: fast)
-      $im "$w[0]" -resize '2560x1440^' -quality 90 "$U/bg.jpg.tmp.jpg" 2>/dev/null && mv -f "$U/bg.jpg.tmp.jpg" "$U/bg.jpg"
-      $im "$w[0]" -resize '640x360^' -blur 0x10 -resize '1920x1080^' -quality 85 "$U/blur.jpg.tmp.jpg" 2>/dev/null && mv -f "$U/blur.jpg.tmp.jpg" "$U/blur.jpg"
+      $im "${w}[0]" -resize '2560x1440^' -quality 90 "$U/bg.jpg.tmp.jpg" 2>/dev/null && mv -f "$U/bg.jpg.tmp.jpg" "$U/bg.jpg"
+      $im "${w}[0]" -resize '640x360^' -blur 0x10 -resize '1920x1080^' -quality 85 "$U/blur.jpg.tmp.jpg" 2>/dev/null && mv -f "$U/blur.jpg.tmp.jpg" "$U/blur.jpg"
     else
       cp -f "$w" "$U/bg.jpg"; rm -f "$U/blur.jpg"
     fi
