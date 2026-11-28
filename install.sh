@@ -1371,12 +1371,12 @@ if [ "$MENU_CHOICE" = 2 ]; then
 fi
 # shellcheck disable=SC2086
 drop_extras $SKIP_NOW
-# shellcheck disable=SC2086
-SKIP_NOW="$(echo $SKIP_NOW)"
+read -r -a skip_list <<<"$SKIP_NOW"
+SKIP_NOW="${skip_list[*]}"
 [ -n "$SKIP_NOW" ] && info "Left out: $SKIP_NOW  (bring them back: ./install.sh --all-extras)"
 if [ "$SKIP_SET" != 0 ] && [ "$DRY_RUN" != 1 ]; then
   mkdir -p "$HOME/.config/rice"
-  if [ -n "$SKIP_NOW" ]; then printf '%s\n' $SKIP_NOW >"$SKIP_FILE"; else rm -f "$SKIP_FILE"; fi
+  if [ -n "$SKIP_NOW" ]; then printf '%s\n' "${skip_list[@]}" >"$SKIP_FILE"; else rm -f "$SKIP_FILE"; fi
 fi
 
 if [ "$MODE" != update ]; then
