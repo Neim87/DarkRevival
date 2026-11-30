@@ -756,11 +756,8 @@ PanelWindow {
                     Row { visible: mu.playing; anchors.verticalCenter: parent.verticalCenter; spacing: 2; height: 12
                         Repeater { model: 3
                             Rectangle { width: 3; radius: Look.sq ? 0 : (1.5); anchors.bottom: parent.bottom; color: mu.ic
-                                property real h: 4
-                                height: h
-                                SequentialAnimation on h { running: mu.playing && !Look.lite; loops: Animation.Infinite
-                                    NumberAnimation { to: 12; duration: 280 + index * 80; easing.type: Easing.InOutSine }
-                                    NumberAnimation { to: 3; duration: 320 + index * 60; easing.type: Easing.InOutSine } } } } }
+                                height: 3 + 9 * (Look.lite ? 0.3 : muPulse.lv(index))
+                                Pulse { id: muPulse; running: mu.playing && !Look.lite } } } }
                 }
             }
             MouseArea { id: mum; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { Sfx.play("click"); bar.popAt(parent, "music") } }

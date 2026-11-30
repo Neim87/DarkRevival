@@ -131,7 +131,7 @@ Item {
             width: 270; height: 270
             kind: "cookie"
             color: ck.pal ? ck.pal.shapeFill : "#334"
-            RotationAnimator on rotation { from: 0; to: 360; duration: 90000; loops: Animation.Infinite; running: ck.sty === "shape" && !Look.lite && !Look.sq }
+            RotationAnimator on rotation { from: 0; to: 360; duration: 90000; loops: Animation.Infinite; running: ck.sty === "shape" && !Look.lite && !Look.sq && !Look.covered }
         }
         Column {
             anchors.centerIn: parent

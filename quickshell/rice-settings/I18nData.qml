@@ -7,6 +7,11 @@ import QtQuick
 Singleton {
     readonly property var d: ({
         "pl": ({
+        "Profile": "Profil", "Light": "Lekki",
+        "Profile applied": "Profil zastosowany", "Suited to this computer": "Pasuje do tego komputera",
+        "Suggested for this computer: ": "Zalecany dla tego komputera: ",
+        "One switch for how heavy the shell is. Light turns off blur, shadows, weather and the edge glow; leaving it gives them back.": "Jeden przełącznik: jak ciężka jest powłoka. Lekki wyłącza rozmycie, cienie, pogodę i poświatę krawędzi; po wyjściu wracają.",
+        "Added: ": "Dodano: ", "Removed": "Usunięto", "Web browser": "Przeglądarka", "Maximize (keep the bar)": "Zmaksymalizuj (z paskiem)",
         "Shooting stars over a still lake: a full-width bar, a Spotlight launcher, the time stacked and soft motion": "Spadające gwiazdy nad spokojnym jeziorem: pasek na całą szerokość, launcher Spotlight, piętrowy zegar i miękki ruch",
         "Mount Fuji at dusk: a notch at the top, a full dock that grows under the pointer and an analog clock": "Fudżi o zmierzchu: notch u góry, pełny dock, który rośnie pod kursorem, i zegar analogowy",
         "Black and white ink: pills on the bar, a pixel clock, sharp shapes and windows that pop up": "Czarno-biały tusz: pigułki na pasku, pikselowy zegar, ostre kształty i okna, które wyskakują",

@@ -17,6 +17,8 @@ Item {
     property var backups: ({ folder: "", backups: [] })
     property string confirm: ""          // the backup asked to restore, waiting for "sure?"
     property bool busy: false
+    property string pf: "balanced"       // V7.10: the performance profile
+    property string pfSuggest: "balanced"
     property string waiting: ""          // V6.01: "clean" or "update" while its terminal works (then it looks again)
 
     function mb(b) { return b >= 1073741824 ? (b / 1073741824).toFixed(1) + " GB" : Math.max(0, Math.round(b / 1048576)) + " MB" }
@@ -29,6 +31,20 @@ Item {
         stdout: StdioCollector { onStreamFinished: { try { page.perf = JSON.parse(text) } catch (e) { } } }
     }
     Timer { interval: 5000; repeat: true; triggeredOnStart: true; running: page.visible; onTriggered: if (!perfP.running) perfP.running = true }
+
+    // ---------- performance profiles (rice-performance) ----------
+    Process {
+        id: pfP
+        command: ["bash", "-c", "\"$HOME/.local/bin/rice-performance\" state 2>/dev/null"]
+        running: true
+        stdout: StdioCollector { onStreamFinished: { try { const j = JSON.parse(text); page.pf = j.profile; page.pfSuggest = j.suggest } catch (e) { } } }
+    }
+    Process {
+        id: pfSet
+        property string want: "balanced"
+        command: ["bash", "-c", "\"$HOME/.local/bin/rice-performance\" set " + want]
+        onRunningChanged: if (!running) { pfP.running = true; page.status(I18n.t("Profile applied")) }
+    }
 
     // ---------- the commands ----------
     Process {
@@ -108,6 +124,17 @@ Item {
 
         SectionTitle { text: I18n.t("Care"); sym: "health_and_safety"
             sub: I18n.t("Keep the shell light, and the computer up to date and clean. Whatever needs your password opens in a terminal.") }
+
+        // ==================== performance profile ====================
+        SectionTitle { text: I18n.t("Performance"); sym: "speed"
+            sub: I18n.t("One switch for how heavy the shell is. Light turns off blur, shadows, weather and the edge glow; leaving it gives them back.") }
+        SegRow {
+            label: I18n.t("Profile")
+            desc: page.pfSuggest !== page.pf ? I18n.t("Suggested for this computer: ") + I18n.t(page.pfSuggest === "light" ? "Light" : "Balanced") : I18n.t("Suited to this computer")
+            options: [ { label: I18n.t("Full"), value: "full" }, { label: I18n.t("Balanced"), value: "balanced" }, { label: I18n.t("Light"), value: "light" } ]
+            dflt: "balanced"; current: page.pf
+            onChosen: function(x) { page.pf = x; pfSet.want = x; pfSet.running = true }
+        }
 
         // ==================== what the shell uses ====================
         SectionTitle { text: I18n.t("What the shell uses"); sym: "memory"

@@ -900,15 +900,9 @@ Item {
                 id: bb
                 width: 3.5; radius: Look.sq ? 0 : (2); anchors.verticalCenter: parent.verticalCenter
                 color: isl.pal ? isl.pal.primary : "white"
-                property real lv: 0.4
+                property real lv: Look.lite ? 0.4 : 0.3 + 0.7 * eqPulse.lv(index)
                 height: Math.max(4, eq.h * lv)
-                SequentialAnimation on lv {
-                    running: eq.go && eq.visible && !Look.lite; loops: Animation.Infinite
-                    NumberAnimation { to: 1.0; duration: 260 + index * 70; easing.type: Easing.InOutSine }
-                    NumberAnimation { to: 0.3 + (index % 2) * 0.15; duration: 300 + index * 50; easing.type: Easing.InOutSine }
-                    NumberAnimation { to: 0.75; duration: 220 + index * 90; easing.type: Easing.InOutSine }
-                    NumberAnimation { to: 0.35; duration: 280 + index * 40; easing.type: Easing.InOutSine }
-                }
+                Pulse { id: eqPulse; running: eq.go && eq.visible && !Look.lite }
             }
         }
     }

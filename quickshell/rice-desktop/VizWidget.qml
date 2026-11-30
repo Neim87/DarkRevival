@@ -118,7 +118,7 @@ Item {
             width: Math.min(parent.width, parent.height); height: width
             radius: width * 0.3; amp: width * 0.19
             c1: vz.k1; c2: vz.k2; fillA: 0.45; lineW: 2.5; points: 30
-            NumberAnimation on spin { running: vz.style === "orb" && vz.listening && Player.playing && !Look.lite; from: 0; to: 360; duration: 60000; loops: Animation.Infinite }
+            NumberAnimation on spin { running: vz.style === "orb" && vz.listening && Player.playing && !Look.lite && !Look.covered; from: 0; to: 360; duration: 60000; loops: Animation.Infinite }
         }
         ShapeImage {
             anchors.centerIn: parent

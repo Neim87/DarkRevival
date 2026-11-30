@@ -67,11 +67,8 @@ Item {
                     Row { anchors.centerIn: parent; spacing: 1.5
                         Repeater { model: 3
                             Rectangle { width: 2.5; radius: Look.sq ? 0 : (1.25); anchors.bottom: parent.bottom; color: mp.acc
-                                property real h: 4
-                                height: h
-                                SequentialAnimation on h { running: mp.on && Player.playing && !Look.lite; loops: Animation.Infinite
-                                    NumberAnimation { to: 12; duration: 260 + index * 90; easing.type: Easing.InOutSine }
-                                    NumberAnimation { to: 3; duration: 300 + index * 70; easing.type: Easing.InOutSine } } } } } }
+                                height: 3 + 9 * (Look.lite ? 0.3 : mpPulse.lv(index))
+                                Pulse { id: mpPulse; running: mp.on && Player.playing && !Look.lite } } } } }
                 Text { id: idt; anchors.verticalCenter: parent.verticalCenter; text: Player.p ? (Player.p.identity || "Music") : ""; color: mp.acc
                     font.family: Fonts.main; font.pixelSize: 11; font.weight: Font.DemiBold } }
         }

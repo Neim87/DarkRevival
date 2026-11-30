@@ -8,7 +8,7 @@ import QtQuick
 Item {
     id: logo
     property real size: 140
-    property bool running: visible
+    property bool running: visible && !Look.covered
     property bool intro: false
     // the stars and the shooting star around it (off for small places, like the bar)
     property bool extras: true
