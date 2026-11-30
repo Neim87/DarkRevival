@@ -36,9 +36,8 @@ Usage: ./install.sh [options]
       --aur          Arch: get yay and every AUR package (without it: only when the shell needs one)
       --no-aur       Arch: never build yay; AUR packages are skipped (the cursor and fonts come from GitHub)
       --input-group  join the input group (Infinite Desktop: the push at the edge, and before Hyprland 0.56 its
-                     whole mouse). That lets every program you run read every keyboard on this computer; off
-                     unless you ask for it
-      --no-input-group  keep it off (the default; same thing)
+                     whole mouse). This is the default since V7.10
+      --no-input-group  do not join it (remembered: updates leave it alone too)
       --restore      put back the files from the newest backup
       --reinstall    install everything again, over your own edits too (they are backed up first)
       --uninstall    take DarkShadow's Shell off this computer (same as: rice-uninstall; --help shows its options)
@@ -71,8 +70,8 @@ for a in "$@"; do
     --no-aur) AUR_ARG=no ;;
     --helper=yay|--helper=paru) HELPER_ARG="${a#--helper=}" ;;
     --doctor) DOCTOR=1 ;;
-    --no-input-group) NO_INPUT=1 ;;
-    --input-group) NO_INPUT=0 ;;
+    --no-input-group) NO_INPUT=1; mkdir -p "$HOME/.config/rice" 2>/dev/null && : >"$HOME/.config/rice/no-input-group" ;;
+    --input-group) NO_INPUT=0; rm -f "$HOME/.config/rice/no-input-group" ;;
     --reinstall) REINSTALL=1; export RICE_OVERWRITE=1 ;;
     --skip=*) SKIP_ARG="$SKIP_ARG ${a#--skip=}"; SKIP_SET=1 ;;
     --minimal) SKIP_ARG="$SKIP_ARG all"; SKIP_SET=1 ;;
@@ -626,7 +625,7 @@ step_packages() {
       fi
       task "COPR support for dnf" sudo dnf install -y 'dnf-command(copr)'
       local c
-      for c in "${FEDORA_COPRS[@]}"; do task "Enabling COPR $c" sudo dnf copr enable -y "$c"; done
+      for c in "${FEDORA_COPRS[@]}"; do task "Enabling COPR $c" fedora_copr "$c"; done
       task "Checking which packages your Fedora has" fedora_check
       local have=() absent=() p n
       for p in "${FEDORA_PKGS[@]}"; do
@@ -969,12 +968,24 @@ LUA
 # Infinite Desktop: the push at the edge reads the mouse and the keyboard directly (rice-canvasd), which needs the
 # input group (before Hyprland 0.56 its whole mouse does). NixOS keeps groups in its configuration: it gets the line
 # to add instead.
+# Fedora: a COPR that has no build for this (new) release yet: the one or two releases before it
+fedora_copr() {
+  local c="$1" n arch k
+  sudo dnf copr enable -y "$c" && return 0
+  n="$(rpm -E %fedora 2>/dev/null)"; arch="$(uname -m)"
+  case "$n" in ''|*[!0-9]*) return 1 ;; esac
+  for k in 1 2; do
+    sudo dnf copr enable -y "$c" "fedora-$((n - k))-$arch" && { echo "COPR $c: using the build for Fedora $((n - k))"; return 0; }
+  done
+  return 1
+}
 ensure_input_group() {
   [ "$DRY_RUN" = 1 ] && return 0
   if id -nG "$USER" 2>/dev/null | tr ' ' '\n' | grep -qx input; then echo "input group: yes"; return 0; fi
-  if [ "${NO_INPUT:-1}" = 1 ]; then
-    echo "input group: not joined (off by default: it lets any program you run read every keyboard)"
-    echo "  Infinite Desktop's push at the edge needs it (its mouse on 0.55): ./install.sh --input-group, or Settings > Desktop > Infinite Desktop > Allow"
+  [ -f "$HOME/.config/rice/no-input-group" ] && NO_INPUT=1
+  if [ "${NO_INPUT:-0}" = 1 ]; then
+    echo "input group: not joined (you chose --no-input-group)"
+    echo "  Infinite Desktop's push at the edge needs it: ./install.sh --input-group, or Settings > Desktop > Infinite Desktop > Allow"
     return 0
   fi
   if [ "$FAMILY" = nixos ]; then

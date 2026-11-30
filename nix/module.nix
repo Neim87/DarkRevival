@@ -3,7 +3,7 @@
 #
 #   imports = [ /path/to/shadows-shell/nix/module.nix ];      (or the flake: inputs.shadows-shell.nixosModules.default)
 #   programs.shadows-shell.user = "shadow";                   your user (login screen wallpaper follows it)
-#   programs.shadows-shell.inputGroup = true;                 Infinite Desktop: the push at the edge (see the option)
+#   programs.shadows-shell.inputGroup = false;                the default is true (Infinite Desktop: the push at the edge); false keeps it off
 #
 # Options (all optional): enable (true), user (null), niri (true), extras (true: live wallpapers, video previews),
 # sddm (false: the shell's login screen; it follows your wallpaper when user is set).
@@ -30,7 +30,7 @@ in
     };
     inputGroup = lib.mkOption {
       type = lib.types.bool;
-      default = false;
+      default = true;
       description = ''
         Put the user in the "input" group, so Infinite Desktop can read the keyboard and the mouse directly. Hyprland
         0.56+ moves the canvas with the pointer without it; this is for the push at the edge (SUPER + drag a window
