@@ -34,6 +34,7 @@ SCHEMES = [
     ("ash",    "Ash",     "mono",   "scheme-neutral",    "#8a8a8a", G, ["#141414", "#a8a8a8", "#ececec"]),
     ("ink",    "Ink",     "mono",   "scheme-neutral",    "#202020", G, ["#050505", "#707070", "#d0d0d0"]),
     # colors
+    ("christmas", "Christmas", "color", "scheme-fidelity", "#c8343f", A, ["#0f1d17", "#e0464f", "#f6efe2"]),
     ("ocean",  "Ocean",   "color",  "scheme-tonal-spot", "#0a84c8", A, ["#08121c", "#4db5f0", "#e4f2fb"]),
     ("sky",    "Sky",     "color",  "scheme-tonal-spot", "#4aa8ff", A, ["#0b1420", "#7fc0ff", "#e6f1ff"]),
     ("teal",   "Teal",    "color",  "scheme-tonal-spot", "#00897b", A, ["#08171a", "#3cc7b6", "#dff5f2"]),

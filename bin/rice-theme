@@ -61,6 +61,13 @@ THEMES = {
         "bar": "islands", "bar_opacity": 0.45, "widgets": "shadow", "notify": "glass", "notify_radius": 24,
         "rounding": 16, "gaps_in": 6, "gaps_out": 14, "border": 1, "font": UI_FONT,
         "preview": ["#1b2230", "#9fc4ff", "#eef3ff"]},
+    "christmas": {
+        "name": "Christmas", "desc": "A snowy night: red and pine, falling snow, a cabin and a lit tree on the wallpaper",
+        "colors": "christmas", "corners": 1.2, "shape": "flower", "wavy": True, "motion": "expressive", "bounce": 0.9,
+        "bar": "islands", "bar_opacity": 0.6, "widgets": "shadow", "notify": "glass", "notify_radius": 20,
+        "rounding": 14, "gaps_in": 5, "gaps_out": 12, "border": 1, "font": UI_FONT,
+        "extra": {"snow": True}, "wallpaper_name": "christmas-night.jpg",
+        "preview": ["#0f1d17", "#e0464f", "#f6efe2"]},
     "neon": {
         "name": "Neon", "desc": "Outlines that glow in violet, angled shapes, pills on the bar",
         "colors": "orchid", "corners": 0.6, "shape": "diamond", "wavy": False, "motion": "expressive", "bounce": 0.6,
@@ -150,11 +157,11 @@ THEMES = {
         "rounding": 8, "gaps_in": 4, "gaps_out": 9, "border": 2, "font": UI_FONT,
         "preview": ["#1f1f28", "#7e9cd8", "#dcd7ba"]},
 }
-ORDER = ["darkshadow", "terminal", "glass", "neon", "ember", "frost", "luxe", "oled", "brutal", "sakura",
+ORDER = ["darkshadow", "christmas", "terminal", "glass", "neon", "ember", "frost", "luxe", "oled", "brutal", "sakura",
          "catppuccin", "rosepine", "tokyonight", "gruvbox", "nord", "everforest", "kanagawa"]
 # V6.55: what a style changes beyond its own keys (Minimal mode, the notification colors, the lock screen style) goes
 # back to how you had it when the next style does not set it, so leaving Brutal gives your round corners back
-EXTRA_KEYS = ("minimal", "notify_colors", "lock_style")
+EXTRA_KEYS = ("minimal", "notify_colors", "lock_style", "snow")
 PRESETS = DIR + "/presets.json"
 
 
@@ -223,6 +230,8 @@ def clean_extra(e):
         out["notify_colors"] = e["notify_colors"]
     if e.get("lock_style") in LOCK_STYLES:
         out["lock_style"] = e["lock_style"]
+    if isinstance(e.get("snow"), bool):
+        out["snow"] = e["snow"]
     return out
 
 
@@ -269,6 +278,10 @@ def apply_extra(ex):
         tool("rice-notify", "set", "colors", ex["notify_colors"])
     if ex.get("lock_style"):
         tool("rice-lock", "set", "style", ex["lock_style"])
+    if "snow" in ex:      # falling snow on the desktop (the weather effect), off again when the next style has none
+        if ex["snow"]:
+            tool("rice-vibe", "set", "weather_mode", "snow")
+        tool("rice-vibe", "set", "weather", "on" if ex["snow"] else "off")
 
 
 def current_extra(k):
@@ -282,6 +295,8 @@ def current_extra(k):
     if k == "lock_style":
         v = jread(DIR + "/lock.json").get("style", "cards")
         return v if v in LOCK_STYLES else "cards"
+    if k == "snow":
+        return jread(DIR + "/vibe.json").get("weather") is True
     return None
 
 
@@ -741,7 +756,9 @@ def apply(key):
     # the colors last: the wallpaper's colors are made again, and the apps follow (sync)
     # your own theme: its wallpaper too (that makes the colors as well)
     w = t.get("wallpaper", "")
-    if t.get("user") and w and os.path.isfile(w):
+    if t.get("wallpaper_name"):
+        w = repo_wallpaper(t["wallpaper_name"]) or ""
+    if (t.get("user") or t.get("wallpaper_name")) and w and os.path.isfile(w):
         hp = HOME + "/.config/quickshell/hyprquickpaper/commands.sh"
         # the color mode first without making colors (the wallpaper below makes them, once)
         try:
