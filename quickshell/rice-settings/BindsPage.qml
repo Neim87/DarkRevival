@@ -70,7 +70,7 @@ Column {
                     anchors.fill: parent
                     hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor
-                    onClicked: { page.ctl.hrun(["bind-del", index], "Removed (reload to apply)"); refresh.restart() }
+                    onClicked: { page.ctl.hrun(["bind-del", index], I18n.t("Removed")); refresh.restart() }
                 }
             }
         }
@@ -100,7 +100,7 @@ Column {
                 const k = keysField.text.trim()
                 const c = cmdField.text.trim()
                 if (k.length === 0 || c.length === 0) { page.ctl.status = I18n.t("Type keys and a command"); return }
-                page.ctl.hrun(["bind-add", k, c], "Added: " + k)
+                page.ctl.hrun(["bind-add", k, c], I18n.t("Added: ") + k)
                 keysField.text = ""
                 cmdField.text = ""
                 refresh.restart()
@@ -114,7 +114,8 @@ Column {
         Repeater {
             model: page.niri ? [] : [
                 { n: "Minimize the window", c: "~/.local/bin/rice-win minimize" }, { n: "Bring back a minimized window", c: "~/.local/bin/rice-win restore" },
-                { n: "Stack windows (tabs)", c: "~/.local/bin/rice-win stack" }, { n: "Fullscreen", c: "hyprctl dispatch 'hl.dsp.window.fullscreen()'" },
+                { n: "Stack windows (tabs)", c: "~/.local/bin/rice-win stack" }, { n: "Fullscreen", c: "hyprctl dispatch fullscreen 0" }, { n: "Maximize (keep the bar)", c: "hyprctl dispatch fullscreen 1" },
+                { n: "Web browser", c: "~/.local/bin/rice-browser open" },
                 { n: "Close the window", c: "hyprctl dispatch 'hl.dsp.window.close()'" }, { n: "Float / tile", c: "hyprctl dispatch 'hl.dsp.window.float({ action = \"toggle\" })'" },
                 { n: "Pin on every workspace", c: "hyprctl dispatch 'hl.dsp.window.pin()'" }, { n: "Screenshot tool", c: "~/.local/bin/rice-hotcorner shot region" },
                 { n: "Files", c: "xdg-open ~" } ]

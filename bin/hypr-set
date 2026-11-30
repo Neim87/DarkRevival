@@ -305,11 +305,61 @@ def generate(s):
     for k in s["off"]:
         L.append("pcall(hl.unbind, %s)" % json.dumps(k))
     for bd in s["binds"]:
-        L.append("pcall(function() hl.bind(%s, hl.dsp.exec_cmd(%s)) end)"
-                 % (lua(bd["keys"]), lua(bd["cmd"])))
+        L.append("pcall(hl.unbind, %s)" % lua(bd["keys"]))
+        L.append("pcall(function() hl.bind(%s, %s) end)" % (lua(bd["keys"]), bind_action(bd["cmd"])))
     for c in s["autostart"]:
         L.append('hl.on("hyprland.start", function() hl.exec_cmd(%s) end)' % lua(c))
     return "\n".join(L) + "\n"
+
+
+MOD_ALIAS = {"SUPER": "SUPER", "WIN": "SUPER", "META": "SUPER", "MOD": "SUPER", "LOGO": "SUPER", "CTRL": "CTRL", "CONTROL": "CTRL",
+             "ALT": "ALT", "SHIFT": "SHIFT"}
+MOD_ORDER = ["SUPER", "CTRL", "ALT", "SHIFT"]
+# a command that is really a Hyprland dispatcher (what Settings > Keybinds presets give) is bound as one, not run as a program
+DSP_RX = re.compile(r"^(?:hyprctl\s+dispatch\s+)?(fullscreen|maximize|killactive|togglefloating|pin)(?:\s+(\d))?$")
+
+
+def canon_keys(keys):
+    """'super+shift+f' -> 'SUPER + SHIFT + F': one spelling, so a key you add always matches the one it replaces"""
+    parts = [p.strip() for p in keys.split("+") if p.strip()]
+    if not parts:
+        die("bad keys")
+    mods = []
+    for p in parts[:-1]:
+        m = MOD_ALIAS.get(p.upper())
+        if not m:
+            die("bad modifier: " + p)
+        if m not in mods:
+            mods.append(m)
+    mods.sort(key=MOD_ORDER.index)
+    k = parts[-1]
+    k = k.upper() if len(k) == 1 else k
+    return " + ".join(mods + [k])
+
+
+LEGACY_DSP_RX = re.compile(r"""^hyprctl\s+dispatch\s+['"]?(hl\.dsp\.window\.(?:fullscreen|close|float|pin)\(([A-Za-z0-9_ ={}".]*)\))['"]?$""")
+
+
+def bind_action(cmd):
+    cmd = cmd.strip()
+    m = LEGACY_DSP_RX.match(cmd)
+    if m:      # what the presets gave before: the dispatcher itself, not a program that calls hyprctl
+        expr = m.group(1)
+        return expr.replace("fullscreen()", 'fullscreen({ mode = "fullscreen" })')
+    m = DSP_RX.match(cmd)
+    if m:
+        d, arg = m.group(1), m.group(2)
+        if d == "fullscreen":
+            return "hl.dsp.window.fullscreen({ mode = %s })" % ('"maximized"' if arg == "1" else '"fullscreen"')
+        if d == "maximize":
+            return 'hl.dsp.window.fullscreen({ mode = "maximized" })'
+        if d == "killactive":
+            return "hl.dsp.window.close()"
+        if d == "togglefloating":
+            return 'hl.dsp.window.float({ action = "toggle" })'
+        if d == "pin":
+            return "hl.dsp.window.pin()"
+    return "hl.dsp.exec_cmd(%s)" % lua(cmd)
 
 
 def write_atomic(path, text):
@@ -559,10 +609,15 @@ def cmd_keycheck(fix=""):
 def cmd_bind_add(keys, cmd):
     if not re.match(r"^[A-Za-z0-9_+ .:-]+$", keys) or not cmd.strip():
         die("bad keys or command")
+    keys = canon_keys(keys)
     s = load()
+    s["binds"] = [b for b in s["binds"] if canon_keys(b["keys"]) != keys]     # same key again: the new one replaces it
+    s["off"] = [k for k in s["off"] if canon_keys(k) != keys]
     s["binds"].append({"keys": keys, "cmd": cmd})
     save(s)
-    ev("hl.bind(%s, hl.dsp.exec_cmd(%s))" % (lua(keys), lua(cmd)))
+    ev("hl.unbind(%s)" % lua(keys))
+    ev("hl.bind(%s, %s)" % (lua(keys), bind_action(cmd)))
+    print(json.dumps({"keys": keys}))
 
 
 def cmd_bind_off(keys):
