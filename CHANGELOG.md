@@ -1,5 +1,23 @@
 # Changelog
 
+## V7.10: Keys that work, a lighter shell, Christmas
+**Keybinds**
+- **A fullscreen key made in Settings now works** ("it doesn't work when I put it through settings"): the preset ran `hyprctl dispatch` as a program, which Hyprland 0.55+ does not take. Fullscreen, maximize, close, float and pin are now bound as real dispatchers, and the keys are written in one spelling (`super+shift+f` is `SUPER + SHIFT + F`), so a key you add always replaces the one that had it.
+- **Your key takes a key over**, also from the shell's own keys (Settings > Keybinds > Add). Adding the same key twice replaces the first.
+- **Super + Shift + F is Fullscreen, Super + Ctrl + F is Maximize** (both can be changed with the pencil in the list).
+- **Super + B opens your web browser** (#52); pick the browser in Settings > Look & Feel (`rice-browser list | set`).
+
+**Lighter**
+- **Performance profiles** (Settings > System > Care): Full, Balanced, Light. Light turns off blur, shadows, weather and the edge glow and runs the widgets at 30 frames; leaving it gives your choices back. The profile suggested for the computer is shown.
+- The dancing bars in the bar, the island and the music popup no longer redraw on every frame of the screen, and the logo, clock and orb visualizer stop moving while a window covers the desktop.
+
+**Themes**
+- **Christmas theme** (Settings > Themes, and a preset): red and pine colors, its own snowy night wallpaper and falling snow (the weather effect, given back when you change theme).
+
+**Install**
+- The installer puts you in the **input group** by default (Infinite Desktop's push at the edge); `--no-input-group` keeps it off and is remembered. NixOS: `programs.shadows-shell.inputGroup` is now `true` by default.
+- Fedora: a COPR without a build for your release yet falls back to the one or two releases before it; the wallpaper daemon may be awww or swww.
+
 ## V7.0: Stable
 Every open issue and pull request went through: what was still broken is fixed, the good pull requests are in as
 their authors' commits, and the project has the docs to go on without me in the room. From here on the shell is in

@@ -209,6 +209,8 @@ The installer asks which window manager you want (Hyprland, niri or both), insta
 | `SUPER + H` / `SUPER + SHIFT + H` | minimize / bring back the window |
 | `SUPER + T` | stack windows (tabs) |
 | `SUPER + F` | Infinite Desktop |
+| `SUPER + SHIFT + F` / `SUPER + CTRL + F` | fullscreen / maximize (keep the bar) |
+| `SUPER + B` | web browser (pick it in Settings > Look & Feel) |
 | `SUPER + X` | toolbox: tasks, note, timer, converter, chat |
 | `SUPER + /` | all the keys |
 | `ALT + ]` / `ALT + [` | volume up / down |
