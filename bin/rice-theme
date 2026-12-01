@@ -911,7 +911,9 @@ def repo_wallpaper(name):
         if c and os.path.isdir(c):
             d = c.rstrip("/")
             break
-    d = d or HOME + "/Pictures/Wallpapers"
+    # no Wallpapers folder yet: keep it in our own cache. A new ~/Pictures/Wallpapers made here would take over from
+    # the folder your pictures are really in, and the picker would show only this one
+    d = d or HOME + "/.cache/rice/wallpapers"
     f = os.path.join(d, name)
     if os.path.isfile(f):
         return f
