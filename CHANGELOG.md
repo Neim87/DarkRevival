@@ -1,6 +1,6 @@
 # Changelog
 
-## V7.20: Keys that work, a lighter shell, Christmas
+## V7.21: Keys that work, a lighter shell, Christmas
 **Keybinds**
 - **A fullscreen key made in Settings now works** ("it doesn't work when I put it through settings"): the preset ran `hyprctl dispatch` as a program, which Hyprland 0.55+ does not take. Fullscreen, maximize, close, float and pin are now bound as real dispatchers, and the keys are written in one spelling (`super+shift+f` is `SUPER + SHIFT + F`), so a key you add always replaces the one that had it.
 - **Your key takes a key over**, also from the shell's own keys (Settings > Keybinds > Add). Adding the same key twice replaces the first.
@@ -11,8 +11,11 @@
 - **Performance profiles** (Settings > System > Care): Full, Balanced, Light. Light turns off blur, shadows, weather and the edge glow and runs the widgets at 30 frames; leaving it gives your choices back. The profile suggested for the computer is shown.
 - The dancing bars in the bar, the island and the music popup no longer redraw on every frame of the screen, and the logo, clock and orb visualizer stop moving while a window covers the desktop.
 
+**Wallpapers**
+- **The Christmas theme no longer hides your wallpapers.** It could start a new `~/Pictures/Wallpapers` with one picture in it, and that folder took over from the one your pictures are in (for example `~/Wallpapers`). The wallpaper folder is now the one with the most pictures, the other usual folders are listed too, and the theme keeps its own wallpaper in the cache when you have no Wallpapers folder.
+
 **Themes**
-- **Christmas theme** (Settings > Themes, and a preset): red and pine colors, falling snow (the weather effect, given back when you change theme) and a festive look all over: twinkling lights along the bar and on notifications, the clipboard and the Control Center; festive icons for the same jobs (the launcher button is a tree, notifications a party popper, the clipboard a gift, home a cottage, the weather a snowflake); and the days left to Christmas next to the time in the Dynamic Island. Four wallpapers: Night (the theme's), Aurora, Cozy and Red, all in the wallpaper list. The lights stop in Lite mode and while a window covers the desktop.
+- **Christmas theme** (Settings > Themes, and a preset): red and pine colors, falling snow (the weather effect, given back when you change theme) and a festive look all over: twinkling lights along the bar and on notifications, the clipboard and the Control Center; festive icons for the same jobs (the launcher button is a tree, notifications a party popper, the clipboard a gift, home a cottage, the weather a snowflake); the days left to Christmas next to the time in the Dynamic Island; and lights on every desktop widget card. Four wallpapers: Night (the theme's), Aurora, Cozy and Red, all in the wallpaper list. The lights stop in Lite mode and while a window covers the desktop.
 
 **Install**
 - The installer puts you in the **input group** by default (Infinite Desktop's push at the edge); `--no-input-group` keeps it off and is remembered. NixOS: `programs.shadows-shell.inputGroup` is now `true` by default.

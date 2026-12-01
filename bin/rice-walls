@@ -126,13 +126,29 @@ def waypaper_dirs():
     return out
 
 
-def default_dir():
+def pics_root():
+    return xdg_pictures().rstrip("/")
+
+
+def candidate_dirs():
     pics = xdg_pictures()
-    for d in (os.environ.get("WALLPAPER_DIR", ""), HOME + "/Pictures/Wallpapers", HOME + "/Wallpapers",
-              pics + "/Wallpapers", pics):
-        if d and os.path.isdir(d):
-            return d.rstrip("/")
-    return ""
+    out = []
+    for d in (os.environ.get("WALLPAPER_DIR", ""), HOME + "/Pictures/Wallpapers", HOME + "/Wallpapers", pics + "/Wallpapers", pics):
+        d = d.rstrip("/") if d else ""
+        if d and os.path.isdir(d) and d not in out:
+            out.append(d)
+    return out
+
+
+def default_dir():
+    """V7.21: the folder with the most pictures, not just the first that exists: a theme or the installer that starts
+    ~/Pictures/Wallpapers with one picture must not hide the folder your wallpapers are really in"""
+    best, n = "", -1
+    for d in candidate_dirs():
+        k = len(files_of(d))
+        if k > n:
+            best, n = d, k
+    return best
 
 
 def dirs(c=None):
@@ -142,6 +158,9 @@ def dirs(c=None):
     d = default_dir()
     if d:
         out.append((d, "default"))
+    for d in candidate_dirs():       # the other usual folders that have pictures in them too (V7.21)
+        if d != pics_root() and files_of(d):
+            out.append((d, "yours"))
     for d in c.get("folders") or []:
         d = os.path.expanduser(str(d)).rstrip("/")
         if d and os.path.isdir(d):

@@ -22,6 +22,9 @@ Rectangle {
     // a soft shadow under the card (Settings > Desktop > Windows > Shell shadows)
     Shadow { z: -1; anchors.fill: parent; radius: Look.sq ? 0 : (parent.radius); on: Look.shadows && Look.shadowWidgets && parent.k > 0.02 && parent.color.a > 0.05
         size: Look.shadowSize * 0.8; strength: Look.shadowStrength * 0.8 }
+    // Christmas look: small lights along the top of every widget card
+    Garland { z: 5; x: Math.min(24, parent.radius); y: -1; width: parent.width - 2 * x; sag: 2; bulb: 4; spacing: 26
+        visible: Look.xmas && parent.k > 0.5 && parent.width > 150 }
     // a soft light along the top edge of the glass
     Rectangle {
         visible: (pal ? pal.shine : parent.glass) && parent.k > 0.02
