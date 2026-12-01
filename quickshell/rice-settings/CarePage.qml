@@ -17,7 +17,7 @@ Item {
     property var backups: ({ folder: "", backups: [] })
     property string confirm: ""          // the backup asked to restore, waiting for "sure?"
     property bool busy: false
-    property string pf: "balanced"       // V7.10: the performance profile
+    property string pf: "balanced"       // V7.20: the performance profile
     property string pfSuggest: "balanced"
     property string waiting: ""          // V6.01: "clean" or "update" while its terminal works (then it looks again)
 

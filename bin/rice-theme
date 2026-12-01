@@ -903,7 +903,15 @@ def repo_wallpaper(name):
         pics = subprocess.run(["xdg-user-dir", "PICTURES"], capture_output=True, text=True, timeout=3).stdout.strip()
     except Exception:
         pics = ""
-    d = (pics if pics and pics != HOME else HOME + "/Pictures") + "/Wallpapers"
+    pics = pics if pics and pics != HOME else HOME + "/Pictures"
+    # the same folder rice-walls and the wallpaper picker use: the first one that exists, in their order. A new
+    # folder is made only when none exists, so the theme can never start a second Wallpapers folder next to yours
+    d = ""
+    for c in (os.environ.get("WALLPAPER_DIR", ""), HOME + "/Pictures/Wallpapers", HOME + "/Wallpapers", pics + "/Wallpapers"):
+        if c and os.path.isdir(c):
+            d = c.rstrip("/")
+            break
+    d = d or HOME + "/Pictures/Wallpapers"
     f = os.path.join(d, name)
     if os.path.isfile(f):
         return f

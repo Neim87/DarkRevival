@@ -216,7 +216,7 @@ PRESETS = {
 }
 # a light wallpaper: the picture of the preset draws its desktop clock dark
 PRESETS["torii"]["clock_ink"] = "#262626"
-# V7.10: Christmas, built from DarkShadow's layout: its own wallpaper, red and pine colors, falling snow
+# V7.20: Christmas, built from DarkShadow's layout: its own wallpaper, red and pine colors, falling snow
 PRESETS["christmas"] = dict(PRESETS["shadow"], name="Christmas", wallpaper="christmas-night.jpg",
                             desc="A snowy night: a cabin, a lit tree, falling snow, red and pine colors",
                             tags=["Snow", "Christmas"],

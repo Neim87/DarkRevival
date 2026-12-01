@@ -1,6 +1,6 @@
 # Changelog
 
-## V7.10: Keys that work, a lighter shell, Christmas
+## V7.20: Keys that work, a lighter shell, Christmas
 **Keybinds**
 - **A fullscreen key made in Settings now works** ("it doesn't work when I put it through settings"): the preset ran `hyprctl dispatch` as a program, which Hyprland 0.55+ does not take. Fullscreen, maximize, close, float and pin are now bound as real dispatchers, and the keys are written in one spelling (`super+shift+f` is `SUPER + SHIFT + F`), so a key you add always replaces the one that had it.
 - **Your key takes a key over**, also from the shell's own keys (Settings > Keybinds > Add). Adding the same key twice replaces the first.
