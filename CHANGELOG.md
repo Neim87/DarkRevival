@@ -1,6 +1,6 @@
 # Changelog
 
-## V7.21: Keys that work, a lighter shell, Christmas
+## V7.22: Keys that work, a lighter shell, Christmas
 **Keybinds**
 - **A fullscreen key made in Settings now works** ("it doesn't work when I put it through settings"): the preset ran `hyprctl dispatch` as a program, which Hyprland 0.55+ does not take. Fullscreen, maximize, close, float and pin are now bound as real dispatchers, and the keys are written in one spelling (`super+shift+f` is `SUPER + SHIFT + F`), so a key you add always replaces the one that had it.
 - **Your key takes a key over**, also from the shell's own keys (Settings > Keybinds > Add). Adding the same key twice replaces the first.
@@ -10,6 +10,8 @@
 **Lighter**
 - **Performance profiles** (Settings > System > Care): Full, Balanced, Light. Light turns off blur, shadows, weather and the edge glow and runs the widgets at 30 frames; leaving it gives your choices back. The profile suggested for the computer is shown.
 - The dancing bars in the bar, the island and the music popup no longer redraw on every frame of the screen, and the logo, clock and orb visualizer stop moving while a window covers the desktop.
+
+**Fix** the Dynamic Island failed to load in the first V7.21 build (a name clash in the Christmas countdown), so the shell did not start.
 
 **Wallpapers**
 - **The Christmas theme no longer hides your wallpapers.** It could start a new `~/Pictures/Wallpapers` with one picture in it, and that folder took over from the one your pictures are in (for example `~/Wallpapers`). The wallpaper folder is now the one with the most pictures, the other usual folders are listed too, and the theme keeps its own wallpaper in the cache when you have no Wallpapers folder.

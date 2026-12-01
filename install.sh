@@ -36,7 +36,7 @@ Usage: ./install.sh [options]
       --aur          Arch: get yay and every AUR package (without it: only when the shell needs one)
       --no-aur       Arch: never build yay; AUR packages are skipped (the cursor and fonts come from GitHub)
       --input-group  join the input group (Infinite Desktop: the push at the edge, and before Hyprland 0.56 its
-                     whole mouse). This is the default since V7.21
+                     whole mouse). This is the default since V7.22
       --no-input-group  do not join it (remembered: updates leave it alone too)
       --restore      put back the files from the newest backup
       --reinstall    install everything again, over your own edits too (they are backed up first)
