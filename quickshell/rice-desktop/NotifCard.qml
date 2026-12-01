@@ -53,6 +53,7 @@ Item {
         border.width: nc.urgent ? 1.5 : (nc.popup ? 1 : 0)
         border.color: nc.urgent ? "#FFB4AB" : nc.pal.line
         clip: true
+        Garland { z: 20; x: 24; y: 0; width: parent.width - 48; spacing: 30; bulb: 5; sag: 3; visible: Look.xmas && nc.popup }
         // the time it has left, as a thin line along the bottom
         Rectangle {
             visible: nc.popup && !(nc.urgent && (!nc.nf || nc.nf.sticky))

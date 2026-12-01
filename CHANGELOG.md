@@ -12,7 +12,7 @@
 - The dancing bars in the bar, the island and the music popup no longer redraw on every frame of the screen, and the logo, clock and orb visualizer stop moving while a window covers the desktop.
 
 **Themes**
-- **Christmas theme** (Settings > Themes, and a preset): red and pine colors, its own snowy night wallpaper and falling snow (the weather effect, given back when you change theme).
+- **Christmas theme** (Settings > Themes, and a preset): red and pine colors, falling snow (the weather effect, given back when you change theme) and a festive look all over: twinkling lights along the bar and on notifications, the clipboard and the Control Center; festive icons for the same jobs (the launcher button is a tree, notifications a party popper, the clipboard a gift, home a cottage, the weather a snowflake); and the days left to Christmas next to the time in the Dynamic Island. Four wallpapers: Night (the theme's), Aurora, Cozy and Red, all in the wallpaper list. The lights stop in Lite mode and while a window covers the desktop.
 
 **Install**
 - The installer puts you in the **input group** by default (Infinite Desktop's push at the edge); `--no-input-group` keeps it off and is remembered. NixOS: `programs.shadows-shell.inputGroup` is now `true` by default.

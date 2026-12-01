@@ -13,6 +13,8 @@ Singleton {
     property bool flat: false
     // Light mode (Settings > Home): the visualizer stops and widgets pause while a window covers them
     property bool lite: false
+    // the Christmas look (desktop.json "xmas", set by the Christmas theme): lights on the bar and cards, festive icons
+    property bool xmas: false
     // windows cover the desktop (rice-busy): the widgets' decorative motion pauses (nobody sees it, and the
     // compositor does not have to redraw the desktop under the windows)
     property bool covered: false

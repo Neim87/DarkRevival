@@ -282,7 +282,7 @@ def ensure_shell():
 def main(a):
     if len(a) < 2:
         die("usage: desktop-set state|widget ID on|off|pos ID X Y|geom ID X Y [SCALE] [W H]|wset ID KEY VAL|"
-            "reset-widget ID|edit on|off|toggle|clock KEY VAL|dock KEY VAL|icons look|shape|theme VAL|lock KEY VAL|dock-blur|widgets-blur on|off|gamebar opacity N|blur on|off|widgets-theme shadow|google|outline|widgets-adapt on|off|auto-hide on|off|reset-pos")
+            "reset-widget ID|edit on|off|toggle|clock KEY VAL|dock KEY VAL|icons look|shape|theme VAL|lock KEY VAL|dock-blur|widgets-blur on|off|gamebar opacity N|blur on|off|widgets-theme shadow|google|outline|widgets-adapt on|off|xmas on|off|auto-hide on|off|reset-pos")
     cmd = a[1]
     os.makedirs(DIR, exist_ok=True)
     lk = open(LOCK, "w")
@@ -420,6 +420,8 @@ def main(a):
         c["fps"] = 0 if v <= 0 else max(20, min(240, v))
     elif cmd == "widgets-adapt":
         c["widgetAdapt"] = tobool(a[2] if len(a) > 2 else "on")
+    elif cmd == "xmas":
+        c["xmas"] = tobool(a[2] if len(a) > 2 else "on")
     elif cmd == "auto-hide":
         c["autoHide"] = tobool(a[2] if len(a) > 2 else "on")
     elif cmd == "geom":
@@ -473,7 +475,7 @@ def main(a):
         lock_conf(c)
     if cmd == "dock" and a[2] == "blur" or cmd in ("dock-blur", "widgets-blur") or (cmd == "gamebar" and a[2] == "blur"):
         dock_blur(c)
-    elif cmd not in ("pos", "geom", "wset", "edit", "reset-widget", "widgets-theme", "widgets-adapt", "widgets-opacity", "widgets-fps", "dock-apps", "dock-pin", "dock-unpin", "gamebar", "icons"):
+    elif cmd not in ("pos", "geom", "wset", "edit", "reset-widget", "widgets-theme", "widgets-adapt", "xmas", "widgets-opacity", "widgets-fps", "dock-apps", "dock-pin", "dock-unpin", "gamebar", "icons"):
         ensure_shell()
     elif cmd == "edit" and c["editing"]:
         ensure_shell()

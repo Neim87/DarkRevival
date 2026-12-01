@@ -243,6 +243,7 @@ PanelWindow {
         opacity: Math.min(1, cc.et * 1.5)
         clip: true
         MouseArea { anchors.fill: parent }
+        Garland { z: 20; x: 34; y: 0; width: parent.width - 68; spacing: 34 }
 
         // header: close, the two tabs, Settings
         Item {

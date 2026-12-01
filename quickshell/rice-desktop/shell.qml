@@ -205,6 +205,7 @@ ShellRoot {
             Look.theme = "google"
             Look.fps = j.fps !== undefined ? Math.max(0, Number(j.fps)) : 30   // V4.95: 30 by default (the slow decorative turns look the same, half the redraws)
             Look.adapt = j.widgetAdapt !== false
+            Look.xmas = j.xmas === true
         } catch (e) { }
     }
     // a flag file there or not (rice-effects writes them): no program needed to look

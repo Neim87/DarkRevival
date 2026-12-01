@@ -317,6 +317,12 @@ Item {
                     width: tp.implicitWidth + 18; height: isl.bh - 14; radius: Look.sq ? 0 : (height / 2); color: isl.pal ? isl.pal.primary : "#8f8"
                     Text { id: tp; anchors.centerIn: parent; text: isl.bar ? isl.bar.timeText : ""; color: isl.pal ? isl.pal.inkPrimary : "black"
                         font.family: Fonts.numbers; font.pixelSize: 13; font.weight: Font.DemiBold } }
+                // Christmas look: the days left (or a greeting on the day)
+                Text { visible: Look.xmas; anchors.verticalCenter: parent.verticalCenter
+                    readonly property int left: { const n = isl.bar ? isl.bar.now : new Date(); const y = n.getMonth() === 11 && n.getDate() > 26 ? n.getFullYear() + 1 : n.getFullYear()
+                        return Math.round((new Date(y, 11, 25) - new Date(n.getFullYear(), n.getMonth(), n.getDate())) / 86400000) }
+                    text: left === 0 ? "🎄" : (left > 0 && left < 100 ? "🎄 " + left : "")
+                    color: isl.pal ? isl.pal.primary : "white"; font.family: Fonts.main; font.pixelSize: 12; font.weight: Font.Medium }
                 Text { visible: !isl.showDate; anchors.verticalCenter: parent.verticalCenter; text: isl.bar ? isl.bar.timeText : ""
                     color: isl.pal ? isl.pal.fg : "white"; font.family: Fonts.main; font.pixelSize: 14; font.weight: Font.DemiBold }
                 Row {

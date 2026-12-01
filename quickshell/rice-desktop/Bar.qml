@@ -857,6 +857,9 @@ PanelWindow {
             Behavior on y { NumberAnimation { duration: 360; easing.type: bar.shownBar ? Easing.OutBack : Easing.InCubic; easing.overshoot: 0.8 } }
         }]
 
+        // Christmas: lights along the bar (Look.xmas)
+        Garland { z: 20; x: 28; y: bar.atBottom ? body.height - height + 1 : -1; width: body.width - 56; sag: 3; bulb: 5; spacing: 30; flip: bar.atBottom; opacity: 0.95 }
+
         // island / flat: one background behind everything
         Rectangle {
             id: bodyBg

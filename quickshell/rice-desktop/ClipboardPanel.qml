@@ -132,6 +132,7 @@ PanelWindow {
         transformOrigin: Item.Bottom
         clip: true
         MouseArea { anchors.fill: parent }
+        Garland { z: 20; x: 30; y: 0; width: parent.width - 60; spacing: 34 }
 
         // ---- the head: your shape with the clipboard in it, the name, how many, the bin
         Item {

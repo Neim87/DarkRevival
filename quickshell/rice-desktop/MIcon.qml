@@ -9,7 +9,13 @@ Text {
     property string glyph: ""
     property real size: 20
     property bool filled: false
-    text: DashFont.symbols ? name : glyph
+    // the Christmas look swaps some icons for festive ones of the same job
+    readonly property var xm: ({ "apps": "park", "notifications": "celebration", "notifications_active": "celebration",
+                                 "content_paste": "redeem", "content_paste_go": "redeem", "home": "cottage", "star": "star",
+                                 "wb_sunny": "ac_unit", "light_mode": "ac_unit", "cloud": "snowing", "partly_cloudy_day": "snowing",
+                                 "bookmark": "card_giftcard", "favorite": "favorite", "local_fire_department": "local_fire_department",
+                                 "dark_mode": "bedtime", "history": "schedule" })
+    text: DashFont.symbols ? (Look.xmas && xm[name] ? xm[name] : name) : glyph
     font.family: DashFont.symbols ? "Material Symbols Rounded" : DashFont.nerd
     font.pixelSize: DashFont.symbols ? size * 1.12 : size * 0.92
     color: "#F6F5F4"

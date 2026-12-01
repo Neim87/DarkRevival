@@ -66,7 +66,7 @@ THEMES = {
         "colors": "christmas", "corners": 1.2, "shape": "flower", "wavy": True, "motion": "expressive", "bounce": 0.9,
         "bar": "islands", "bar_opacity": 0.6, "widgets": "shadow", "notify": "glass", "notify_radius": 20,
         "rounding": 14, "gaps_in": 5, "gaps_out": 12, "border": 1, "font": UI_FONT,
-        "extra": {"snow": True}, "wallpaper_name": "christmas-night.jpg",
+        "extra": {"snow": True, "xmas": True}, "wallpaper_name": "christmas-night.jpg",
         "preview": ["#0f1d17", "#e0464f", "#f6efe2"]},
     "neon": {
         "name": "Neon", "desc": "Outlines that glow in violet, angled shapes, pills on the bar",
@@ -161,7 +161,7 @@ ORDER = ["darkshadow", "christmas", "terminal", "glass", "neon", "ember", "frost
          "catppuccin", "rosepine", "tokyonight", "gruvbox", "nord", "everforest", "kanagawa"]
 # V6.55: what a style changes beyond its own keys (Minimal mode, the notification colors, the lock screen style) goes
 # back to how you had it when the next style does not set it, so leaving Brutal gives your round corners back
-EXTRA_KEYS = ("minimal", "notify_colors", "lock_style", "snow")
+EXTRA_KEYS = ("minimal", "notify_colors", "lock_style", "snow", "xmas")
 PRESETS = DIR + "/presets.json"
 
 
@@ -230,8 +230,9 @@ def clean_extra(e):
         out["notify_colors"] = e["notify_colors"]
     if e.get("lock_style") in LOCK_STYLES:
         out["lock_style"] = e["lock_style"]
-    if isinstance(e.get("snow"), bool):
-        out["snow"] = e["snow"]
+    for bk in ("snow", "xmas"):
+        if isinstance(e.get(bk), bool):
+            out[bk] = e[bk]
     return out
 
 
@@ -278,6 +279,8 @@ def apply_extra(ex):
         tool("rice-notify", "set", "colors", ex["notify_colors"])
     if ex.get("lock_style"):
         tool("rice-lock", "set", "style", ex["lock_style"])
+    if "xmas" in ex:      # the Christmas look: lights on the bar and cards, festive icons (desktop.json "xmas")
+        tool("desktop-set", "xmas", "on" if ex["xmas"] else "off")
     if "snow" in ex:      # falling snow on the desktop (the weather effect), off again when the next style has none
         if ex["snow"]:
             tool("rice-vibe", "set", "weather_mode", "snow")
@@ -295,6 +298,8 @@ def current_extra(k):
     if k == "lock_style":
         v = jread(DIR + "/lock.json").get("style", "cards")
         return v if v in LOCK_STYLES else "cards"
+    if k == "xmas":
+        return jread(DIR + "/desktop.json").get("xmas") is True
     if k == "snow":
         return jread(DIR + "/vibe.json").get("weather") is True
     return None
