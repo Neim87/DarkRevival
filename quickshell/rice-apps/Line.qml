@@ -29,7 +29,7 @@ Item {
     readonly property bool cut: fa.cutSet[filePath] === true
     readonly property string kind: Theme.kind(fileName, fileIsDir)
     readonly property bool dropOn: da.containsDrag && !(selected && da.drag.source)
-    function want() { if (kind === "video" || kind === "pdf") fv.needThumb(filePath) }
+    function want() { if (["video", "pdf", "audio", "doc", "app"].indexOf(kind) >= 0) fv.needThumb(filePath) }
     onFilePathChanged: want()
     Component.onCompleted: want()
 
@@ -104,7 +104,7 @@ Item {
         Drag.active: ma.drag.active
         Drag.dragType: Drag.Automatic
         Drag.supportedActions: Qt.CopyAction | Qt.MoveAction
-        Drag.proposedAction: Qt.MoveAction
+        Drag.proposedAction: Qt.CopyAction   // into other apps: a copy (Files decides by drive itself)
         Drag.hotSpot: Qt.point(20, 20)
         Drag.mimeData: ma.drag.active ? { "text/uri-list": c.fv.uris() } : ({})
         Drag.onDragFinished: function(a) { ghost.x = 0; ghost.y = 0 }

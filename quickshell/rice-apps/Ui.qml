@@ -10,7 +10,7 @@ Singleton {
     function tip(src, text) { if (host) host.showTip(src, text) }
     function untip(src) { if (host) host.hideTip(src) }
     function snack(text, action, fn) { if (host) host.snack(text, action, fn) }
-    function progress(text, v) { if (host) host.progress(text, v) }
+    function progress(text, v, cancel) { if (host) host.progress(text, v, cancel) }
     function ask(o) { if (host) host.ask(o) }
     function busy() { return host ? host.modal : false }
 }

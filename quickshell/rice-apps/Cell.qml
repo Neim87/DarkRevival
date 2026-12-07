@@ -18,7 +18,7 @@ Item {
     readonly property string kind: Theme.kind(fileName, fileIsDir)
     readonly property bool dropOn: da.containsDrag && !(selected && da.drag.source)
     readonly property real tileW: width - 28
-    function want() { if (kind === "video" || kind === "pdf") fv.needThumb(filePath) }
+    function want() { if (["video", "pdf", "audio", "doc", "app"].indexOf(kind) >= 0) fv.needThumb(filePath) }
     // V4.93: it pops in when a folder opens (one after another, from the top left of what you see)
     property real pop: 1
     SequentialAnimation {
@@ -106,7 +106,7 @@ Item {
         Drag.active: ma.drag.active
         Drag.dragType: Drag.Automatic
         Drag.supportedActions: Qt.CopyAction | Qt.MoveAction
-        Drag.proposedAction: Qt.MoveAction
+        Drag.proposedAction: Qt.CopyAction   // into other apps: a copy (Files decides by drive itself)
         Drag.hotSpot: Qt.point(32, 28)
         Drag.mimeData: ma.drag.active ? { "text/uri-list": c.fv.uris() } : ({})
         Drag.onDragFinished: function(a) { ghost.x = 0; ghost.y = 0 }

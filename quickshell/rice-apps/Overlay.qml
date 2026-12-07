@@ -138,6 +138,7 @@ Item {
             field.select(s[0], s[1])
         } else dlg.forceActiveFocus()
     }
+    function dlg_close() { if (!dlg.open) return; dlg.open = false; giveBack() }
     function answer(ok) {
         if (!dlg.open) return
         const o = dlgO, v = field.text
@@ -205,6 +206,12 @@ Item {
                 anchors.right: parent.right
                 spacing: 8
                 Btn { kind: "text"; text: ov.dlgO.cancel || "Cancel"; visible: ov.dlgO.cancel !== ""; onClicked: ov.answer(false) }
+                // more answers next to OK: alts: [{ text, fn }]
+                Repeater {
+                    model: ov.dlgO.alts || []
+                    Btn { required property var modelData; kind: "tonal"; text: modelData.text
+                          onClicked: { const f = modelData.fn; ov.dlg_close(); if (typeof f === "function") f() } }
+                }
                 Btn { kind: ov.dlgO.danger ? "danger" : "filled"; text: ov.dlgO.ok || "OK"; onClicked: ov.answer(true) }
             }
         }
@@ -216,9 +223,11 @@ Item {
     property var snackFn: null
     property real prog: -2            // -2: no progress; -1: busy without a number; 0..1
     function snack(text, action, fn) { prog = -2; snackText = text; snackAct = action || ""; snackFn = fn || null; sb.open = true; sbT.restart() }
-    function progress(text, v) {
+    // cancel: a function; the snackbar shows "Cancel" next to the progress (copying, moving)
+    function progress(text, v, cancel) {
         if (v === null || v === undefined || v >= 1) { if (prog > -2) { prog = -2; sb.open = false } return }
-        prog = v; snackText = text; snackAct = ""; sb.open = true; sbT.stop()
+        prog = v; snackText = text; sb.open = true; sbT.stop()
+        if (typeof cancel === "function") { snackAct = "Cancel"; snackFn = cancel } else { snackAct = ""; snackFn = null }
     }
     Timer { id: sbT; interval: 4200; onTriggered: sb.open = false }
     Rectangle {

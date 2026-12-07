@@ -23,12 +23,15 @@
 """
 import concurrent.futures as cf
 import configparser
+import fcntl
 import hashlib
 import json
 import mimetypes
 import os
 import re
 import shutil
+import signal
+import stat
 import subprocess
 import sys
 import tarfile
@@ -159,7 +162,117 @@ def places():
         n = len(os.listdir(TRASH + "/files"))
     except OSError:
         pass
-    out({"home": HOME, "dirs": dirs, "bookmarks": marks, "drives": drives, "trash": n, "trashPath": TRASH + "/files"})
+    out({"home": HOME, "dirs": dirs, "bookmarks": marks, "drives": drives, "devices": devices(),
+         "trash": n, "trashPath": TRASH + "/files"})
+
+
+# ---------------------------------------------------------------- devices (gvfs: drives not mounted yet, phones, network)
+
+def _gio():
+    import gi
+    gi.require_version("Gio", "2.0")
+    from gi.repository import Gio, GLib
+    return Gio, GLib
+
+
+def _kind(icon, uri):
+    t = (icon or "") + " " + (uri or "")
+    if re.search(r"phone|mtp:|afc:|gphoto", t):
+        return "smartphone"
+    if re.search(r"smb:|sftp:|ftp:|dav|nfs:|network|folder-remote", t):
+        return "lan"
+    if re.search(r"optical|cdrom|dvd", t):
+        return "album"
+    return "usb"
+
+
+def devices():
+    """what gvfs knows besides mounted disks: drives you can mount with a click, phones, network folders"""
+    try:
+        Gio, _ = _gio()
+        vm = Gio.VolumeMonitor.get()
+    except Exception:
+        return []
+    res, gv = [], "/run/user/%d/gvfs" % os.getuid()
+    for v in vm.get_volumes():
+        if v.get_mount() is not None or not v.can_mount():
+            continue
+        ic = v.get_icon().to_string() if v.get_icon() else ""
+        root = v.get_activation_root()
+        res.append({"name": v.get_name(), "key": v.get_uuid() or v.get_identifier("unix-device") or v.get_name(),
+                    "icon": _kind(ic, root.get_uri() if root else ""), "mounted": False, "path": ""})
+    for m in vm.get_mounts():
+        r = m.get_root()
+        path = r.get_path() or ""
+        if path and not path.startswith(gv):
+            continue       # a disk: it is in "drives" already
+        ic = m.get_icon().to_string() if m.get_icon() else ""
+        res.append({"name": m.get_name(), "key": r.get_uri(), "icon": _kind(ic, r.get_uri()), "mounted": True,
+                    "path": path, "uri": r.get_uri()})
+    return res
+
+
+def _run_async(begin):
+    """begin(done) starts one Gio call; done(ok, error) ends it. Waits at most a minute."""
+    Gio, GLib = _gio()
+    loop, res = GLib.MainLoop(), {"ok": False, "e": "it took too long"}
+
+    def done(ok, err=""):
+        res["ok"], res["e"] = ok, err
+        loop.quit()
+    begin(done)
+    GLib.timeout_add_seconds(60, loop.quit)
+    loop.run()
+    return res["ok"], res["e"]
+
+
+def mount_dev(key):
+    Gio, _ = _gio()
+    for v in Gio.VolumeMonitor.get().get_volumes():
+        if key not in (v.get_uuid(), v.get_identifier("unix-device"), v.get_name()):
+            continue
+
+        def begin(done):
+            def fin(o, r):
+                try:
+                    o.mount_finish(r)
+                    done(True)
+                except Exception as e:
+                    done(False, getattr(e, "message", str(e)))
+            v.mount(Gio.MountMountFlags.NONE, Gio.MountOperation(), None, fin)
+        ok, err = _run_async(begin)
+        m = v.get_mount()
+        path = m.get_root().get_path() if m else ""
+        return out({"ok": ok and bool(path), "path": path, "error": "" if ok else err})
+    out({"ok": False, "error": "That drive is not here any more"})
+
+
+def connect(uri):
+    """a network folder (smb://, sftp://, ftp://, dav://) through gvfs. One that wants a password answers
+    "password": true, and Files opens a terminal where gio asks for it"""
+    Gio, _ = _gio()
+    f = Gio.File.new_for_uri(uri)
+    op = Gio.MountOperation()
+    asked = {"pw": False}
+
+    def ask(o, *a):
+        asked["pw"] = True
+        o.reply(Gio.MountOperationResult.ABORTED)
+    op.connect("ask-password", ask)
+
+    def begin(done):
+        def fin(o, r):
+            try:
+                o.mount_enclosing_volume_finish(r)
+                done(True)
+            except Exception as e:
+                msg = getattr(e, "message", str(e))
+                done("already mounted" in msg.lower(), msg)
+        f.mount_enclosing_volume(Gio.MountMountFlags.NONE, op, None, fin)
+    ok, err = _run_async(begin)
+    if ok:
+        return out({"ok": True, "path": f.get_path() or ""})
+    out({"ok": False, "password": asked["pw"], "error": err or "It could not be opened"})
 
 
 def recent():
@@ -220,28 +333,64 @@ class Prog:
             sys.stdout.flush()
 
 
+class Cancelled(Exception):
+    """Files' Cancel button (the job gets SIGTERM): the item being copied is taken away again"""
+
+
+def _on_term(sig, frame):
+    raise Cancelled()
+
+
+FICLONE = 0x40049409       # btrfs / XFS: the copy shares the blocks (instant, no space used until one changes)
+
+
 def copy_file(s, d, pr):
-    if os.path.islink(s):
+    st = os.lstat(s)
+    if stat.S_ISLNK(st.st_mode):
         os.symlink(os.readlink(s), d)
         return
+    if not stat.S_ISREG(st.st_mode):
+        # a pipe, a socket or a device: reading it would wait forever (or read a whole disk)
+        raise OSError(0, "not a plain file, left out: " + os.path.basename(s))
     with open(s, "rb") as a, open(d, "wb") as b:
-        while True:
-            buf = a.read(1 << 20)
-            if not buf:
+        done = False
+        try:
+            fcntl.ioctl(b.fileno(), FICLONE, a.fileno())
+            pr.add(st.st_size)
+            done = True
+        except OSError:
+            pass
+        while not done:
+            try:   # in the kernel, no trip through Python's memory
+                n = os.copy_file_range(a.fileno(), b.fileno(), 8 << 20)
+            except OSError:
+                buf = a.read(1 << 20)
+                if buf:
+                    b.write(buf)
+                n = len(buf)
+            if not n:
                 break
-            b.write(buf)
-            pr.add(len(buf))
+            pr.add(n)
     try:
         shutil.copystat(s, d)
     except OSError:
         pass
 
 
-def copy_any(s, d, pr):
+def copy_any(s, d, pr, policy="keep"):
+    """copy s to d. d may be there already only as a folder to merge into (policy replace)"""
     if os.path.isdir(s) and not os.path.islink(s):
-        os.makedirs(d)
+        if not os.path.isdir(d):
+            os.makedirs(d)
         for e in os.scandir(s):
-            copy_any(e.path, os.path.join(d, e.name), pr)
+            t = os.path.join(d, e.name)
+            if os.path.lexists(t):
+                if policy == "skip":
+                    continue
+                if not (os.path.isdir(t) and e.is_dir(follow_symlinks=False)):
+                    replace_with(e.path, t, pr)
+                    continue
+            copy_any(e.path, t, pr, policy)
         try:
             shutil.copystat(s, d)
         except OSError:
@@ -250,35 +399,97 @@ def copy_any(s, d, pr):
         copy_file(s, d, pr)
 
 
-def transfer(op, dest, srcs):
+def replace_with(s, d, pr):
+    """a file over another one: written next to it first, then swapped in (the old one is never half gone)"""
+    tmp = os.path.join(os.path.dirname(d), ".%s.rice-part" % os.path.basename(d))
+    try:
+        copy_any(s, tmp, pr)
+        if os.path.isdir(d) and not os.path.islink(d):
+            shutil.rmtree(d)
+        os.replace(tmp, d)
+    finally:
+        if os.path.lexists(tmp):
+            rm(tmp)
+
+
+def conflicts(dest, srcs):
+    """the names that are in dest already (what Files asks about before it copies)"""
+    names = []
+    for s in srcs:
+        s = os.path.abspath(s)
+        n = os.path.basename(s)
+        if os.path.lexists(os.path.join(dest, n)) and os.path.dirname(os.path.realpath(s)) != os.path.realpath(dest):
+            names.append(n)
+    return names
+
+
+def drop_op(dest, srcs):
+    """dragging: within one drive it moves, onto another drive it copies (as Nautilus does)"""
+    try:
+        dd = os.stat(dest).st_dev
+        return "move" if all(os.stat(s).st_dev == dd for s in srcs) else "copy"
+    except OSError:
+        return "copy"
+
+
+def transfer(op, dest, srcs, policy="keep"):
     srcs = [os.path.abspath(s) for s in srcs if os.path.lexists(s)]
     if not os.path.isdir(dest):
         return out({"ok": False, "error": "Not a folder: " + dest})
+    signal.signal(signal.SIGTERM, _on_term)
     made, errs = [], []
     dreal = os.path.realpath(dest)
     pr = Prog(total_size(srcs) if op == "copy" else 1)
+    cancelled = False
     for s in srcs:
         sreal = os.path.realpath(s)
-        if os.path.isdir(s) and (dreal == sreal or dreal.startswith(sreal + "/")):
+        if os.path.isdir(s) and not os.path.islink(s) and (dreal == sreal or dreal.startswith(sreal + "/")):
             errs.append("A folder cannot go into itself: " + os.path.basename(s))
             continue
         if op == "move" and os.path.dirname(sreal) == dreal:
             continue
-        d = unique(dest, os.path.basename(s))
+        target = os.path.join(dest, os.path.basename(s))
+        there = os.path.lexists(target)
+        if there and policy == "skip":
+            continue
+        d = unique(dest, os.path.basename(s)) if there and policy == "keep" else target
+        merge = there and policy == "replace"
+        new = not os.path.lexists(d)
         try:
-            if op == "move":
+            if op == "move" and not merge:
                 try:
                     os.rename(s, d)
                 except OSError:
                     pr.total = total_size([s])
                     copy_any(s, d, pr)
-                    shutil.rmtree(s) if os.path.isdir(s) and not os.path.islink(s) else os.remove(s)
+                    rm(s)      # only once the copy is whole
+            elif op == "move":
+                pr.total = total_size([s])
+                if os.path.isdir(s) and os.path.isdir(d):
+                    copy_any(s, d, pr, "replace")
+                else:
+                    replace_with(s, d, pr)
+                rm(s)
+            elif merge:
+                if os.path.isdir(s) and os.path.isdir(d):
+                    copy_any(s, d, pr, "replace")
+                else:
+                    replace_with(s, d, pr)
             else:
                 copy_any(s, d, pr)
             made.append(d)
-        except Exception as e:
-            errs.append("%s: %s" % (os.path.basename(s), e.strerror if hasattr(e, "strerror") and e.strerror else e))
-    out({"ok": not errs, "made": made, "error": "; ".join(errs)})
+        except (Cancelled, Exception) as e:
+            # what was half made for this item goes again (a merge keeps what was there before)
+            if new and os.path.lexists(d):
+                try:
+                    rm(d)
+                except OSError:
+                    pass
+            if isinstance(e, Cancelled):
+                cancelled = True
+                break
+            errs.append("%s: %s" % (os.path.basename(s), e.strerror if getattr(e, "strerror", None) else e))
+    out({"ok": not errs and not cancelled, "made": made, "cancelled": cancelled, "error": "; ".join(errs)})
 
 
 CLIPF = CACHE + "/files-clip.json"
@@ -327,12 +538,12 @@ def clip_read():
     return "copy", []
 
 
-def paste(dest):
+def paste(dest, policy="keep"):
     op, ps = clip_read()
     ps = [p for p in ps if os.path.lexists(p)]
     if not ps:
         return out({"ok": False, "error": "Nothing to paste"})
-    transfer(op, dest, ps)
+    transfer(op, dest, ps, policy)
     if op == "move" and not any(os.path.lexists(p) for p in ps):
         try:
             os.remove(CLIPF)
@@ -439,16 +650,32 @@ def delete(srcs):
     out({"ok": not errs, "error": "; ".join(errs)})
 
 
+def rm_hard(p):
+    """rm, and when a read-only folder stops it (some apps make their files so): writable first, then again"""
+    try:
+        rm(p)
+    except PermissionError:
+        for r, ds, fs in os.walk(p):
+            for n in ds + fs:
+                try:
+                    os.chmod(os.path.join(r, n), 0o700, follow_symlinks=False)
+                except (OSError, NotImplementedError):
+                    pass
+        os.chmod(p, 0o700)
+        rm(p)
+
+
 def empty_trash():
+    errs = []
     for sub in ("files", "info", "expunged"):
         d = TRASH + "/" + sub
         if os.path.isdir(d):
             for e in os.scandir(d):
                 try:
-                    rm(e.path)
-                except Exception:
-                    pass
-    out({"ok": True})
+                    rm_hard(e.path)
+                except Exception as x:
+                    errs.append("%s: %s" % (e.name, getattr(x, "strerror", None) or x))
+    out({"ok": not errs, "error": ("Some could not be deleted: " + "; ".join(errs[:3])) if errs else ""})
 
 
 # ---------------------------------------------------------------- new, rename, archives
@@ -645,12 +872,89 @@ def thumb_path(p):
     return THUMBS + "/" + hashlib.md5(("%s|%d|%d" % (p, st.st_mtime, st.st_size)).encode()).hexdigest() + ".jpg"
 
 
+def shared_thumb(p):
+    """a thumbnail another app made already (the shared cache of the freedesktop spec), when it is not older"""
+    try:
+        mt = os.stat(p).st_mtime
+    except OSError:
+        return ""
+    h = hashlib.md5(("file://" + urllib.parse.quote(p)).encode()).hexdigest()
+    base = os.path.join(os.environ.get("XDG_CACHE_HOME", HOME + "/.cache"), "thumbnails")
+    for d in ("x-large", "large", "normal"):
+        f = os.path.join(base, d, h + ".png")
+        try:
+            if os.stat(f).st_mtime >= mt:
+                return f
+        except OSError:
+            pass
+    return ""
+
+
+_TH = None
+
+
+def thumbnailers():
+    """mime -> Exec of the system's thumbnailers (/usr/share/thumbnailers/*.thumbnailer: office files, audio
+    covers, HEIF, .exe icons ...); the first one whose program is here wins"""
+    global _TH
+    if _TH is not None:
+        return _TH
+    _TH = {}
+    dirs = [DATA + "/thumbnailers"] + [d + "/thumbnailers" for d in
+                                       os.environ.get("XDG_DATA_DIRS", "/usr/local/share:/usr/share").split(":") if d]
+    for d in dirs:
+        try:
+            names = sorted(os.listdir(d))
+        except OSError:
+            continue
+        for n in names:
+            if not n.endswith(".thumbnailer"):
+                continue
+            c = configparser.ConfigParser(interpolation=None)
+            try:
+                c.read(os.path.join(d, n))
+                e = c["Thumbnailer Entry"]
+            except Exception:
+                continue
+            ex, te = e.get("Exec", ""), e.get("TryExec", "")
+            prog = te or (ex.split() or [""])[0]
+            if not ex or not prog or not shutil.which(prog):
+                continue
+            for m in e.get("MimeType", "").split(";"):
+                if m.strip():
+                    _TH.setdefault(m.strip(), ex)
+    return _TH
+
+
+def system_thumb(p, t):
+    import shlex
+    ex = thumbnailers().get(mime_of(p))
+    if not ex:
+        return False
+    tmp = t + ".png"
+    sub = {"%i": p, "%u": "file://" + urllib.parse.quote(p), "%o": tmp, "%s": "256", "%%": "%"}
+    try:
+        cmd = [sub.get(x, x) for x in shlex.split(ex)]
+    except ValueError:
+        return False
+    rc, _, _ = run(cmd, 30)
+    if rc == 0 and os.path.exists(tmp) and os.path.getsize(tmp) > 0:
+        os.replace(tmp, t)        # PNG inside a .jpg name: Qt reads it by its content
+        return True
+    if os.path.exists(tmp):
+        os.remove(tmp)
+    return False
+
+
 def make_thumb(p):
     t = thumb_path(p)
     if not t:
         return p, ""
     if os.path.exists(t):
         return p, t
+    sh_ = shared_thumb(p)
+    if sh_:
+        return p, sh_
     e = ext(p)
     if e in VID and shutil.which("ffmpeg"):
         for ss in ("8", "1", "0"):
@@ -661,6 +965,8 @@ def make_thumb(p):
         rc, _, _ = run(["pdftoppm", "-jpeg", "-singlefile", "-scale-to", "360", "-f", "1", "-l", "1", p, t[:-4]], 30)
         if rc == 0 and os.path.exists(t):
             return p, t
+    if system_thumb(p, t):
+        return p, t
     return p, ""
 
 
@@ -1148,10 +1454,27 @@ def main():
         places()
     elif c == "recent":
         recent()
-    elif c in ("copy", "move") and len(a) >= 3:
-        transfer(c, a[1], a[2:])
-    elif c == "paste" and len(a) == 2:
-        paste(a[1])
+    elif c in ("copy", "move", "paste", "conflicts", "paste-conflicts", "drop-op"):
+        # --on-conflict=replace|skip|keep (keep: a "name (2)" next to it), for copy, move and paste
+        pol = "keep"
+        if len(a) > 1 and a[1].startswith("--on-conflict="):
+            pol = a[1].split("=", 1)[1]
+            a = [a[0]] + a[2:]
+        if pol not in ("replace", "skip", "keep"):
+            out({"ok": False, "error": "bad --on-conflict"})
+        elif c in ("copy", "move") and len(a) >= 3:
+            transfer(c, a[1], a[2:], pol)
+        elif c == "paste" and len(a) == 2:
+            paste(a[1], pol)
+        elif c == "conflicts" and len(a) >= 3:
+            out({"names": conflicts(a[1], a[2:])})
+        elif c == "paste-conflicts" and len(a) == 2:
+            op, ps = clip_read()
+            out({"names": conflicts(a[1], [p for p in ps if os.path.lexists(p)])})
+        elif c == "drop-op" and len(a) >= 3:
+            out({"op": drop_op(a[1], a[2:])})
+        else:
+            out({"ok": False, "error": "bad arguments"})
     elif c == "clip" and len(a) >= 3 and a[1] in ("copy", "cut"):
         clip(a[1], a[2:])
     elif c == "can-paste":
@@ -1165,6 +1488,12 @@ def main():
         trash_list()
     elif c == "restore" and len(a) >= 2:
         restore(a[1:])
+    elif c == "devices":
+        out(devices())
+    elif c == "mount-dev" and len(a) == 2:
+        mount_dev(a[1])
+    elif c == "connect" and len(a) == 2 and re.match(r"^(smb|sftp|ftp|ftps|dav|davs|nfs|afp|ssh)://[^\s]+$", a[1]):
+        connect(a[1])
     elif c == "empty-trash":
         empty_trash()
     elif c == "mkdir" and len(a) == 3:

@@ -59,6 +59,16 @@ Item {
                     on: side.fa.mode === "folder" && side.fa.cur === modelData.path; onClicked: side.fa.go(modelData.path)
                     onMenu: function(it) { if (modelData.removable) Ui.menu([{ icon: "eject", text: "Unmount", act: function() { side.fa.unmount(modelData.path) } }], it, it.width - 20, it.height / 2) } }
             }
+            // gvfs: drives not mounted yet (a click mounts them), phones, network folders
+            Head { text: "Devices"; visible: !side.rail && (side.p.devices || []).length > 0 }
+            Repeater {
+                model: side.p.devices || []
+                NavItem { required property var modelData; fa: side.fa; rail: side.rail; icon: modelData.icon; text: modelData.name; path: modelData.path || ""
+                    sub: modelData.mounted ? "" : "Not opened yet: click to open"
+                    on: modelData.mounted && side.fa.mode === "folder" && side.fa.cur === modelData.path; onClicked: side.fa.mountDev(modelData)
+                    onMenu: function(it) { if (modelData.mounted) Ui.menu([{ icon: "eject", text: "Unmount", act: function() { side.fa.unmount(modelData.path) } }], it, it.width - 20, it.height / 2) } }
+            }
+            NavItem { fa: side.fa; rail: side.rail; icon: "lan"; text: "Connect to server"; onClicked: side.fa.connectServer() }
             Item { width: 1; height: 8 }
             Rectangle { width: parent.width - 24; x: 12; height: 1; color: Theme.outlineVariant; visible: !side.rail }
             Item { width: 1; height: 8 }

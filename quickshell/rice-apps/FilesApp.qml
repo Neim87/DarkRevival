@@ -363,14 +363,39 @@ Item {
             Ui.snack(plural(ps.length, "item", "items") + (op === "cut" ? " cut: paste them where they should go" : " copied"))
         })
     }
+    // what is there already with the same names: Replace, Keep both (a "name (2)") or Skip; then run(policy)
+    function withConflicts(ask, run) {
+        Sys.run(ask, function(r) {
+            const n = r && r.names ? r.names : []
+            if (n.length === 0) { run("keep"); return }
+            Ui.ask({ icon: "content_copy", danger: true,
+                     title: n.length === 1 ? "“" + n[0] + "” is already here" : n.length + " items with these names are already here",
+                     text: n.length === 1 ? "Replace it with the new one, keep both, or skip it?" : "Replace them with the new ones, keep both, or skip them?",
+                     ok: "Replace", onOk: function() { run("replace") },
+                     alts: [{ text: "Keep both", fn: function() { run("keep") } }, { text: "Skip", fn: function() { run("skip") } }] })
+        })
+    }
+    // a copy or a move with its progress, and Cancel (the item being copied is taken away again)
+    function runJob(args, text, after) {
+        busy(text)
+        let job = null, stopped = false
+        const cancel = function() { if (job) { stopped = true; job.running = false } }
+        job = Sys.run(args, function(r) {
+            // stopped: its last answer can be lost with the process, it still was a cancel
+            if ((r && r.cancelled) || (!r && stopped)) { Ui.progress("", 1); Ui.snack("Cancelled: nothing half-copied was left"); if (after) after(r); return }
+            files.done(r)
+            if (after) after(r)
+        }, function(p) { Ui.progress(text, p, cancel) })
+        Ui.progress(text, -1, cancel)
+    }
     function paste(dest) {
         if (mode !== "folder" && !dest) return
         const d = dest || cur
-        busy("Pasting …")
-        Sys.run(["paste", d], function(r) {
-            files.done(r)
-            if (r && r.made && r.made.length > 0) { files.cutSet = ({}); if (d === files.cur) files.pendingSelect = r.made[0] }
-        }, function(p) { Ui.progress("Pasting …", p) })
+        withConflicts(["paste-conflicts", d], function(pol) {
+            runJob(["paste", "--on-conflict=" + pol, d], "Pasting …", function(r) {
+                if (r && r.made && r.made.length > 0) { files.cutSet = ({}); if (d === files.cur) files.pendingSelect = r.made[0] }
+            })
+        })
     }
     function dropInto(dest, drop) {
         if (!drop.hasUrls) return
@@ -382,9 +407,15 @@ Item {
         if (ps.length === 0) return
         drop.acceptProposedAction()
         if (dest === places.trashPath) { Sys.run(["trash"].concat(ps), function(r) { files.done(r); files.loadPlaces() }); return }
-        const op = drop.proposedAction === Qt.CopyAction ? "copy" : "move"
-        busy(op === "copy" ? "Copying …" : "Moving …")
-        Sys.run([op, dest].concat(ps), function(r) { files.done(r) }, function(p) { Ui.progress(op === "copy" ? "Copying …" : "Moving …", p) })
+        // Ctrl copies, Shift moves; else on the same drive it moves and onto another one it copies (as Nautilus does)
+        const forced = (drop.keys & Qt.ControlModifier) ? "copy" : ((drop.keys & Qt.ShiftModifier) ? "move" : "")
+        const go = function(op) {
+            withConflicts(["conflicts", dest].concat(ps), function(pol) {
+                runJob([op, "--on-conflict=" + pol, dest].concat(ps), op === "copy" ? "Copying …" : "Moving …")
+            })
+        }
+        if (forced) go(forced)
+        else Sys.run(["drop-op", dest].concat(ps), function(r) { go(r && r.op === "move" ? "move" : "copy") })
     }
     function newFolder() {
         if (mode !== "folder") return
@@ -431,6 +462,31 @@ Item {
         bmT.restart()
     }
     Timer { id: bmT; interval: 400; onTriggered: files.loadPlaces() }
+    // a drive that is not mounted yet (a USB stick, a phone): mounted through gvfs, then opened
+    function mountDev(d) {
+        if (d.mounted) { go(d.path); return }
+        busy("Opening " + d.name + " …")
+        Sys.run(["mount-dev", d.key], function(r) { if (files.done(r)) { files.loadPlaces(); files.go(r.path) } })
+    }
+    // a network folder: smb://, sftp://, ftp://, dav://. One that asks for a password opens a terminal for it
+    function connectServer() {
+        Ui.ask({ icon: "lan", title: "Connect to a server", text: "smb://computer/share, sftp://user@host/folder, ftp://, dav:// ...",
+                 field: "smb://", ok: "Connect", onOk: function(v) {
+            const u = v.trim()
+            busy("Connecting …")
+            Sys.run(["connect", u], function(r) {
+                Ui.progress("", 1)
+                if (r && r.ok) { files.loadPlaces(); if (r.path) files.go(r.path); return }
+                if (r && r.password) {
+                    Ui.snack("It wants a password: type it in the terminal, then it shows up under Devices")
+                    Sys.sh('exec "$HOME/.local/bin/rice-term" -e gio mount "$1"', [u])
+                    bmT.restart()
+                    return
+                }
+                Ui.snack(r && r.error ? r.error : "It could not be opened")
+            })
+        } })
+    }
     function unmount(p) {
         Sys.sh('d="$(findmnt -no SOURCE --target "$1")"; udisksctl unmount -b "$d" >/dev/null 2>&1 || gio mount -u "$1" >/dev/null 2>&1 || notify-send "Files" "It could not be unmounted (is something still using it?)"', [p])
         if (cur.indexOf(p) === 0) go(Theme.home)
