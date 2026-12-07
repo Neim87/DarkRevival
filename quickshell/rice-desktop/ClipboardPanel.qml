@@ -104,7 +104,7 @@ PanelWindow {
     // ---------- the window ----------
     visible: open || (t > 0.01 && !closeT.done)
     Timer { id: closeT; property bool done: false; interval: 600; running: !cb.open; onRunningChanged: if (running) done = false; onTriggered: done = true }
-    NiriBlur { win: cb; items: [card]; radius: Look.sq ? 0 : (card.radius); on: cb.open && cb.t > 0.15; visual: true; tick: cb.t }
+    NiriBlur { win: cb; items: [card]; radius: Look.sq ? 0 : (card.radius); on: cb.t > 0.15; visual: true; tick: cb.t }
     color: "transparent"
     anchors { top: true; left: true; right: true; bottom: true }
     exclusionMode: ExclusionMode.Ignore

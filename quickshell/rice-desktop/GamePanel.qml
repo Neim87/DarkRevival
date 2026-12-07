@@ -142,7 +142,7 @@ PanelWindow {
     // if the closing animation ever stalls (the compositor sent no frames for a moment), it still goes away
     Timer { id: closeT; property bool done: false; interval: 600; running: !open; onRunningChanged: if (running) done = false; onTriggered: done = true }
     // niri: blur behind it (Hyprland blurs this layer with its own rule)
-    NiriBlur { win: gp; items: [panel]; radius: Look.sq ? 0 : (panel.radius); on: gp.open && gp.et > 0.15 && gp.blurOn; visual: true; tick: gp.et }
+    NiriBlur { win: gp; items: [panel]; radius: Look.sq ? 0 : (panel.radius); on: gp.et > 0.15 && gp.blurOn; visual: true; tick: gp.et }
     color: "transparent"
     anchors { top: true; left: true; right: true; bottom: true }
     exclusionMode: ExclusionMode.Ignore

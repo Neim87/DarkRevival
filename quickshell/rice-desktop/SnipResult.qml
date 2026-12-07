@@ -59,7 +59,7 @@ PanelWindow {
     WlrLayershell.namespace: "rice-snip-result"
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
     mask: Region { item: card }
-    NiriBlur { win: sr; items: [card]; radius: Look.sq ? 0 : (card.radius); on: sr.open && sr.t > 0.4; visual: true; tick: sr.t }
+    NiriBlur { win: sr; items: [card]; radius: Look.sq ? 0 : (card.radius); on: sr.t > 0.4; visual: true; tick: sr.t }
 
     component Btn: Rectangle {
         id: b

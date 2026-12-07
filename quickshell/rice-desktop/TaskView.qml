@@ -151,7 +151,7 @@ PanelWindow {
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.namespace: "rice-taskview"
     WlrLayershell.keyboardFocus: open ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
-    NiriBlur { win: tv; items: [tv.mode === "overview" ? sheet : strip]; radius: Look.sq ? 0 : (30); on: tv.open && tv.t > 0.4; visual: true; tick: tv.t }
+    NiriBlur { win: tv; items: [tv.mode === "overview" ? sheet : strip]; radius: Look.sq ? 0 : (30); on: tv.t > 0.4; visual: true; tick: tv.t }
 
     // a dim veil over everything; a click on it closes
     Rectangle { anchors.fill: parent; color: Qt.rgba(0, 0, 0, 0.38 * tv.t) }

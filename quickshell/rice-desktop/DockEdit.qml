@@ -54,7 +54,7 @@ PanelWindow {
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.namespace: "rice-dock-edit"
     WlrLayershell.keyboardFocus: open ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
-    NiriBlur { win: de; items: [menu]; radius: Look.sq ? 0 : (24); on: de.open && de.t > 0.15; visual: true; tick: de.t }
+    NiriBlur { win: de; items: [menu]; radius: Look.sq ? 0 : (24); on: de.t > 0.15; visual: true; tick: de.t }
     MouseArea { anchors.fill: parent; acceptedButtons: Qt.LeftButton | Qt.RightButton; onClicked: de.close() }
     Item { focus: de.open; Keys.onEscapePressed: de.close() }
 
