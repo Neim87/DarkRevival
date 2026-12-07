@@ -285,11 +285,23 @@ def list_dir(d):
     out({"ok": True, "items": res})
 
 
-def admin(path):
-    """Open as administrator (as Nautilus does): gvfs's admin:// backend, unlocked by the system's password prompt
-    (polkit). Only that small system helper works as root; Files gets its folder as a path under ~/.. gvfs (FUSE)"""
+# ---------------------------------------------------------------- as administrator: admin:// through gvfs (Gio)
+# gvfs gives admin:// only to programs that use its library (no folder under ~/.. /gvfs), so in admin mode Files
+# works with admin:///… addresses and every file operation goes through here. Root work stays in gvfs's own
+# system helper (gvfsd-admin); this script stays your user.
+
+def is_uri(x):
+    return "://" in x
+
+
+def gfile(x):
     Gio, _ = _gio()
-    path = os.path.abspath(path)
+    return Gio.File.new_for_uri(x) if is_uri(x) else Gio.File.new_for_path(x)
+
+
+def admin_ready():
+    """admin:/// mounted (the system's password prompt the first time)"""
+    Gio, _ = _gio()
     root = Gio.File.new_for_uri("admin:///")
 
     def begin(done):
@@ -301,13 +313,174 @@ def admin(path):
                 msg = getattr(e, "message", str(e))
                 done("already mounted" in msg.lower(), msg)
         root.mount_enclosing_volume(Gio.MountMountFlags.NONE, Gio.MountOperation(), None, fin)
-    ok, err = _run_async(begin, 180)     # time for typing the password
+    return _run_async(begin, 180)
+
+
+ATTRS = "standard::name,standard::display-name,standard::type,standard::size,time::modified,standard::is-symlink"
+
+
+def g_entry(f, info):
+    Gio, _ = _gio()
+    d = info.get_file_type() == Gio.FileType.DIRECTORY
+    n = info.get_display_name() or info.get_name()
+    return {"fileName": n, "filePath": f.get_uri(), "fileIsDir": d, "fileSize": 0 if d else info.get_size(),
+            "fileModified": int(info.get_attribute_uint64("time::modified") * 1000), "fileSuffix": "" if d else ext(n)}
+
+
+def g_children(f):
+    Gio, _ = _gio()
+    en = f.enumerate_children(ATTRS, Gio.FileQueryInfoFlags.NOFOLLOW_SYMLINKS, None)
+    for info in iter(en.next_file, None):
+        yield f.get_child(info.get_name()), info
+    en.close(None)
+
+
+def g_is_dir(f):
+    Gio, _ = _gio()
+    try:
+        return f.query_file_type(Gio.FileQueryInfoFlags.NOFOLLOW_SYMLINKS, None) == Gio.FileType.DIRECTORY
+    except Exception:
+        return False
+
+
+def g_err(e):
+    return getattr(e, "message", None) or str(e)
+
+
+def alist(uri):
+    ok, err = admin_ready()
+    if not ok:
+        return out({"ok": False, "error": err or "Not allowed", "items": []})
+    try:
+        out({"ok": True, "items": [g_entry(c, i) for c, i in g_children(gfile(uri))]})
+    except Exception as e:
+        out({"ok": False, "error": g_err(e), "items": []})
+
+
+def g_unique(dest, name):
+    if not dest.get_child(name).query_exists(None):
+        return dest.get_child(name)
+    base, e = os.path.splitext(name)
+    n = 2
+    while dest.get_child("%s (%d)%s" % (base, n, e)).query_exists(None):
+        n += 1
+    return dest.get_child("%s (%d)%s" % (base, n, e))
+
+
+def g_size(f):
+    if not g_is_dir(f):
+        try:
+            return f.query_info("standard::size", 0, None).get_size()
+        except Exception:
+            return 0
+    return sum(g_size(c) for c, _ in g_children(f))
+
+
+def g_copy(src, dst, pr, overwrite=False):
+    Gio, _ = _gio()
+    if g_is_dir(src):
+        if not dst.query_exists(None):
+            dst.make_directory(None)
+        for c, _ in g_children(src):
+            g_copy(c, dst.get_child(c.get_basename()), pr, overwrite)
+        return
+    fl = Gio.FileCopyFlags.NOFOLLOW_SYMLINKS | Gio.FileCopyFlags.ALL_METADATA
+    if overwrite:
+        fl |= Gio.FileCopyFlags.OVERWRITE
+    last = [0]
+
+    def step(cur, tot, *a):
+        pr.add(cur - last[0])
+        last[0] = cur
+    src.copy(dst, fl, None, step, None)
+
+
+def g_delete(f):
+    if g_is_dir(f):
+        for c, _ in g_children(f):
+            g_delete(c)
+    f.delete(None)
+
+
+def g_transfer(op, dest, srcs, policy="keep"):
+    ok, err = admin_ready() if any(x.startswith("admin://") for x in [dest] + list(srcs)) else (True, "")
     if not ok:
         return out({"ok": False, "error": err or "Not allowed"})
-    fuse = Gio.File.new_for_uri("admin://" + urllib.parse.quote(path)).get_path() or ""
-    if not fuse or not os.path.exists(fuse):
-        return out({"ok": False, "error": "gvfs did not give a folder for it (is gvfsd-fuse running?)"})
-    out({"ok": True, "path": fuse})
+    signal.signal(signal.SIGTERM, _on_term)
+    Gio, _ = _gio()
+    D = gfile(dest)
+    made, errs, cancelled = [], [], False
+    pr = Prog(max(1, sum(g_size(gfile(x)) for x in srcs)) if op == "copy" else 1)
+    for x in srcs:
+        S = gfile(x)
+        name = S.get_basename()
+        T = D.get_child(name)
+        there = T.query_exists(None)
+        if there and policy == "skip":
+            continue
+        if there and policy == "keep":
+            T = g_unique(D, name)
+        new = not T.query_exists(None)
+        try:
+            if op == "move" and new:
+                try:
+                    S.move(T, Gio.FileCopyFlags.NOFOLLOW_SYMLINKS, None, None, None)
+                except Exception:
+                    pr.total = max(1, g_size(S))
+                    g_copy(S, T, pr)
+                    g_delete(S)
+            else:
+                g_copy(S, T, pr, overwrite=not new)
+                if op == "move":
+                    g_delete(S)
+            made.append(T.get_uri() if is_uri(T.get_uri()) and not T.get_path() else (T.get_path() or T.get_uri()))
+        except (Cancelled, Exception) as e:
+            if new and T.query_exists(None):
+                try:
+                    g_delete(T)
+                except Exception:
+                    pass
+            if isinstance(e, Cancelled):
+                cancelled = True
+                break
+            errs.append("%s: %s" % (name, g_err(e)))
+    out({"ok": not errs and not cancelled, "made": made, "pairs": [], "op": op, "admin": True,
+         "cancelled": cancelled, "error": "; ".join(errs)})
+
+
+def g_conflicts(dest, srcs):
+    D = gfile(dest)
+    return [gfile(x).get_basename() for x in srcs if D.get_child(gfile(x).get_basename()).query_exists(None)]
+
+
+def g_simple(c, a):
+    """delete, mkdir, newfile, rename for admin:// addresses"""
+    ok, err = admin_ready()
+    if not ok:
+        return out({"ok": False, "error": err or "Not allowed"})
+    try:
+        if c == "delete":
+            for x in a:
+                g_delete(gfile(x))
+            return out({"ok": True})
+        if c in ("mkdir", "newfile"):
+            if bad_name(a[1]):
+                return out({"ok": False, "error": "That name cannot be used"})
+            f = g_unique(gfile(a[0]), a[1])
+            if c == "mkdir":
+                f.make_directory(None)
+            else:
+                f.create(0, None).close(None)
+            return out({"ok": True, "path": f.get_uri()})
+        if c == "rename":
+            if bad_name(a[1]):
+                return out({"ok": False, "error": "That name cannot be used"})
+            f = gfile(a[0])
+            if f.get_parent().get_child(a[1]).query_exists(None):
+                return out({"ok": False, "error": "“%s” is already there" % a[1]})
+            return out({"ok": True, "path": f.set_display_name(a[1], None).get_uri()})
+    except Exception as e:
+        return out({"ok": False, "error": g_err(e)})
 
 
 def mount_dev(key):
@@ -583,8 +756,9 @@ CLIPF = CACHE + "/files-clip.json"
 
 
 def clip(op, srcs):
-    srcs = [os.path.abspath(s) for s in srcs]
-    uris = "\r\n".join("file://" + urllib.parse.quote(s) for s in srcs) + "\r\n"
+    srcs = [s if is_uri(s) else os.path.abspath(s) for s in srcs]
+    srcs = [s if is_uri(s) else s for s in srcs]
+    uris = "\r\n".join(s if is_uri(s) else "file://" + urllib.parse.quote(s) for s in srcs) + "\r\n"
     os.makedirs(CACHE, exist_ok=True)
     json.dump({"op": op, "paths": srcs, "uris": uris}, open(CLIPF, "w"))
     if shutil.which("wl-copy"):
@@ -614,7 +788,8 @@ def clip_read():
                 return op, [urllib.parse.unquote(x[7:]) for x in lines[1:] if x.startswith("file://")]
         if "text/uri-list" in types:
             rc, t, _ = run(["wl-paste", "-n", "-t", "text/uri-list"], 3)
-            ps = [urllib.parse.unquote(x.strip()[7:]) for x in t.splitlines() if x.strip().startswith("file://")]
+            ps = [urllib.parse.unquote(x.strip()[7:]) if x.strip().startswith("file://") else x.strip()
+                  for x in t.splitlines() if x.strip().startswith(("file://", "admin://"))]
             if ps:
                 op = "move" if mine.get("op") == "cut" and sorted(ps) == sorted(mine.get("paths", [])) else "copy"
                 return op, ps
@@ -650,6 +825,8 @@ def paste_picture(dest):
 
 def paste(dest, policy="keep"):
     op, ps = clip_read()
+    if is_uri(dest) or any(is_uri(p) for p in ps):
+        return g_transfer(op, dest, ps, policy)
     ps = [p for p in ps if os.path.lexists(p)]
     if not ps:
         pic = paste_picture(dest)
@@ -1848,8 +2025,15 @@ def main():
         if len(a) > 1 and a[1].startswith("--on-conflict="):
             pol = a[1].split("=", 1)[1]
             a = [a[0]] + a[2:]
+        anyuri = any(is_uri(x) for x in a[1:])
         if pol not in ("replace", "skip", "keep"):
             out({"ok": False, "error": "bad --on-conflict"})
+        elif anyuri and c in ("copy", "move") and len(a) >= 3:
+            g_transfer(c, a[1], a[2:], pol)
+        elif anyuri and c == "conflicts" and len(a) >= 3:
+            out({"names": g_conflicts(a[1], a[2:])})
+        elif anyuri and c == "drop-op":
+            out({"op": "copy"})
         elif c in ("copy", "move") and len(a) >= 3:
             transfer(c, a[1], a[2:], pol)
         elif c == "paste" and len(a) == 2:
@@ -1858,7 +2042,10 @@ def main():
             out({"names": conflicts(a[1], a[2:])})
         elif c == "paste-conflicts" and len(a) == 2:
             op, ps = clip_read()
-            out({"names": conflicts(a[1], [p for p in ps if os.path.lexists(p)])})
+            if is_uri(a[1]) or any(is_uri(p) for p in ps):
+                out({"names": g_conflicts(a[1], ps)})
+            else:
+                out({"names": conflicts(a[1], [p for p in ps if os.path.lexists(p)])})
         elif c == "drop-op" and len(a) >= 3:
             out({"op": drop_op(a[1], a[2:])})
         else:
@@ -1870,7 +2057,7 @@ def main():
         out({"op": op, "n": len([p for p in ps if os.path.lexists(p)])})
     elif c == "trash" and len(a) >= 2:
         trash(a[1:])
-    elif c == "delete" and len(a) >= 2:
+    elif c == "delete" and len(a) >= 2 and not any(is_uri(x) for x in a[1:]):
         delete(a[1:])
     elif c == "trash-list":
         trash_list()
@@ -1888,8 +2075,10 @@ def main():
             move_pairs(ps)
     elif c == "rename-many" and len(a) >= 3:
         rename_many(a[1], a[2:])
-    elif c == "admin" and len(a) == 2:
-        admin(a[1])
+    elif c == "alist" and len(a) == 2 and a[1].startswith("admin://"):
+        alist(a[1])
+    elif c in ("delete", "mkdir", "newfile", "rename") and any(x.startswith("admin://") for x in a[1:2]):
+        g_simple(c, a[1:])
     elif c == "eject" and len(a) == 2:
         eject(a[1])
     elif c == "mount-image" and len(a) == 2:

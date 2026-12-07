@@ -12,7 +12,7 @@ Item {
     property bool hover: false
     property bool big: width >= 64
     readonly property string kind: Theme.kind(name, isDir)
-    readonly property bool picture: kind === "image" && !/\.svg$/i.test(name) || thumb !== ""
+    readonly property bool picture: kind === "image" && !/\.svg$/i.test(name) && path.indexOf("://") < 0 || thumb !== ""
     readonly property color kc: Theme.kindColor(kind)
 
     FolderGlyph {

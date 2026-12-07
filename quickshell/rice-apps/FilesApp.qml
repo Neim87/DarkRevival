@@ -10,12 +10,21 @@ Item {
     objectName: "app"
     focus: true
     readonly property string title: "Files — " + (pick !== "" ? pickHead : placeName) + (adminHere ? " (as administrator)" : "")
-    // Open as administrator: gvfs's admin:// folders (under ~/.. /gvfs/admin…); everything done there is done as root
-    readonly property bool adminHere: cur.indexOf("/gvfs/admin") >= 0
+    // Open as administrator: everything done in admin:// folders is done as root
+    // admin:///… addresses: listed and changed by the helper through gvfs (the system asks for the password once)
+    readonly property bool adminHere: cur.indexOf("admin://") === 0
     function openAdmin(p) {
-        busy("Asking for the password …")
-        Sys.run(["admin", p], function(r) {
-            if (files.done(r)) { files.go(r.path); Ui.snack("As administrator: what you change here changes the system") }
+        go("admin://" + String(p).split("/").map(encodeURIComponent).join("/"))
+        Ui.snack("As administrator: what you change here changes the system")
+    }
+    function loadAdmin() {
+        const c = cur
+        loading = true
+        Sys.run(["alist", c], function(r) {
+            if (files.cur !== c) return
+            files.loading = false
+            if (!r || !r.ok) { Ui.snack(r && r.error ? r.error : "It could not be opened"); files.fill([]); return }
+            files.fill(r.items)
         })
     }
 
@@ -53,7 +62,8 @@ Item {
         }
     }
     readonly property string placeName: mode === "trash" ? "Trash" : (mode === "recent" ? "Recent" : (mode === "starred" ? "Starred"
-                                        : (mode === "search" ? "Search" : (cur === Theme.home ? "Home" : (cur === "/" ? "Computer" : cur.replace(/^.*\//, ""))))))
+                                        : (mode === "search" ? "Search" : (cur === Theme.home ? "Home" : (cur === "/" ? "Computer"
+                                        : (cur === "admin:///" ? "Computer" : decodeURIComponent(cur.replace(/^.*\//, ""))))))))
 
     // ---------------------------------------------------------------- state
     property string cur: Theme.home
@@ -81,7 +91,7 @@ Item {
     property real my: 0
     property bool prefsLoaded: false
     readonly property bool rail: width < 880
-    readonly property var model: mode === "folder" && query === "" && !treeOn ? fm : lm
+    readonly property var model: mode === "folder" && query === "" && !treeOn && !adminHere ? fm : lm
     readonly property int count: model === fm ? fm.count : lm.count
 
     function start(args) {
@@ -136,7 +146,7 @@ Item {
     // ---------------------------------------------------------------- models
     FolderListModel {
         id: fm
-        folder: files.mode === "folder" ? Theme.url(files.cur) : ""
+        folder: files.mode === "folder" && !files.adminHere ? Theme.url(files.cur) : ""
         showDirsFirst: true
         showDotAndDotDot: false
         showHidden: files.hidden
@@ -254,6 +264,7 @@ Item {
         query = ""; searchFor = ""; bar.closeSearch()
         open = ({})
         mode = "folder"; cur = p
+        if (adminHere) { lm.clear(); loadAdmin() }
         clearSel()
         view_.cur.contentY = view_.cur.originY
         view_.forceActiveFocus()
@@ -267,6 +278,7 @@ Item {
         reloadList()
     }
     function reloadList() {
+        if (mode === "folder" && adminHere) { loadAdmin(); return }
         lm.clear()
         if (mode === "trash") { loading = true; Sys.run(["trash-list"], function(r) { loading = false; if (files.mode === "trash") files.fill(r) }) }
         else if (mode === "recent") { loading = true; Sys.run(["recent"], function(r) { loading = false; if (files.mode === "recent") files.fill(r) }) }
@@ -294,7 +306,9 @@ Item {
     }
     function up() {
         if (mode !== "folder" || cur === "/") { if (mode !== "folder") go(cur); return }
-        const p = cur.replace(/\/[^\/]*$/, "") || "/"
+        if (cur === "admin:///") return
+        let p = cur.replace(/\/[^\/]*$/, "") || "/"
+        if (p === "admin://") p = "admin:///"
         const was = cur
         go(p)
         pendingSelect = was
@@ -385,6 +399,7 @@ Item {
     function busy(text) { Ui.progress(text, -1) }
     function done(r, okText) {
         Ui.progress("", 1)
+        if (adminHere) Qt.callLater(loadAdmin)      // no folder watcher there: listed again after a change
         if (!r) { Ui.snack("Something went wrong"); return false }
         if (r.error && r.error !== "") { Ui.snack(r.error); return false }
         if (okText) Ui.snack(okText)
@@ -393,7 +408,7 @@ Item {
     function plural(n, one, many) { return n + " " + (n === 1 ? one : many) }
     function trashSel() {
         const ps = selPaths(); if (ps.length === 0) return
-        if (mode === "trash") { deleteSel(); return }
+        if (mode === "trash" || adminHere) { deleteSel(); return }      // no trash as administrator
         Sys.run(["trash"].concat(ps), function(r) {
             if (!r) return
             if ((r.names || []).length > 0) files.pushUndo({ kind: "trash", names: r.names })
@@ -455,7 +470,7 @@ Item {
     property var undoStack: []
     property var redoStack: []
     function pushUndo(rec) {
-        if (!rec || (rec.pairs && rec.pairs.length === 0)) return
+        if (!rec || (rec.pairs && rec.pairs.length === 0) || adminHere) return       // undo works on plain folders only
         undoStack = undoStack.concat([rec]).slice(-50)
         redoStack = []
     }

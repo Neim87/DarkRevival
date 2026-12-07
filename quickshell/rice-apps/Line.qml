@@ -33,7 +33,7 @@ Item {
     readonly property bool canOpen: fileIsDir && fa.mode === "folder" && fa.query === ""
     readonly property real indent: depth * 22 + (fa.mode === "folder" ? 24 : 0)
     readonly property bool dropOn: da.containsDrag && !(selected && da.drag.source)
-    function want() { if (["video", "pdf", "audio", "doc", "app"].indexOf(kind) >= 0) fv.needThumb(filePath) }
+    function want() { if (["video", "pdf", "audio", "doc", "app"].indexOf(kind) >= 0 && filePath.indexOf("://") < 0) fv.needThumb(filePath) }
     onFilePathChanged: want()
     Component.onCompleted: want()
 

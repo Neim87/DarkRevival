@@ -18,7 +18,7 @@ Item {
     readonly property string kind: Theme.kind(fileName, fileIsDir)
     readonly property bool dropOn: da.containsDrag && !(selected && da.drag.source)
     readonly property real tileW: width - 28
-    function want() { if (["video", "pdf", "audio", "doc", "app"].indexOf(kind) >= 0) fv.needThumb(filePath) }
+    function want() { if (["video", "pdf", "audio", "doc", "app"].indexOf(kind) >= 0 && filePath.indexOf("://") < 0) fv.needThumb(filePath) }
     // V4.93: it pops in when a folder opens (one after another, from the top left of what you see)
     property real pop: 1
     SequentialAnimation {

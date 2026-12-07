@@ -57,6 +57,13 @@ Item {
             if (f.mode === "recent") return [{ t: "Recent", p: "", icon: "schedule" }]
             if (f.mode === "starred") return [{ t: "Starred", p: "", icon: "star" }]
             const cur = f.cur, r = []
+            if (cur.indexOf("admin://") === 0) {
+                r.push({ t: "Administrator", p: "admin:///", icon: "admin_panel_settings" })
+                let acc = "admin://"
+                const bs = cur.substring(8).split("/").filter(function(x) { return x !== "" })
+                for (let i = 0; i < bs.length; i++) { acc += "/" + bs[i]; r.push({ t: decodeURIComponent(bs[i]), p: acc, icon: "" }) }
+                return r
+            }
             let rest
             if (cur === Theme.home || cur.indexOf(Theme.home + "/") === 0) { r.push({ t: "Home", p: Theme.home, icon: "home" }); rest = cur.substring(Theme.home.length) }
             else { r.push({ t: "Computer", p: "/", icon: "computer" }); rest = cur === "/" ? "" : cur }
