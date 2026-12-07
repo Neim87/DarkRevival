@@ -115,7 +115,9 @@ Item {
         ignoreUnknownSignals: true
         function onVisibleChanged() { if (nb.win && nb.win.visible && nb.helper) Qt.callLater(nb.reapply) }
     }
-    onWantChanged: if (want && helper) Qt.callLater(reapply)
+    // off (the part hides or closes): the region is taken back at once; niri kept showing it otherwise (a blurred
+    // patch where the dock was)
+    onWantChanged: if (helper) { if (want) Qt.callLater(reapply); else { try { helper.clear() } catch (e) { } } }
     // the animation settled: the region is sent again from the settled spot (niri kept the one from mid-animation)
     property bool settled: tick >= 0.999
     onSettledChanged: if (visual && settled && want && helper) Qt.callLater(reapply)
