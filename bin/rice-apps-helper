@@ -157,11 +157,7 @@ def places():
                 drive(os.path.basename(mp), mp, "usb" if mp.startswith(("/run/media/", "/media/")) else "hard_drive", True)
     except OSError:
         pass
-    n = 0
-    try:
-        n = len(os.listdir(TRASH + "/files"))
-    except OSError:
-        pass
+    n = trash_count()
     out({"home": HOME, "dirs": dirs, "bookmarks": marks, "drives": drives, "devices": devices(),
          "trash": n, "trashPath": TRASH + "/files"})
 
@@ -437,7 +433,7 @@ def transfer(op, dest, srcs, policy="keep"):
     if not os.path.isdir(dest):
         return out({"ok": False, "error": "Not a folder: " + dest})
     signal.signal(signal.SIGTERM, _on_term)
-    made, errs = [], []
+    made, errs, pairs = [], [], []
     dreal = os.path.realpath(dest)
     pr = Prog(total_size(srcs) if op == "copy" else 1)
     cancelled = False
@@ -478,6 +474,8 @@ def transfer(op, dest, srcs, policy="keep"):
             else:
                 copy_any(s, d, pr)
             made.append(d)
+            if not merge:
+                pairs.append([s, d])       # Files' Undo: what went where (a replaced file cannot come back)
         except (Cancelled, Exception) as e:
             # what was half made for this item goes again (a merge keeps what was there before)
             if new and os.path.lexists(d):
@@ -489,7 +487,8 @@ def transfer(op, dest, srcs, policy="keep"):
                 cancelled = True
                 break
             errs.append("%s: %s" % (os.path.basename(s), e.strerror if getattr(e, "strerror", None) else e))
-    out({"ok": not errs and not cancelled, "made": made, "cancelled": cancelled, "error": "; ".join(errs)})
+    out({"ok": not errs and not cancelled, "made": made, "pairs": pairs, "op": op, "replaced": policy == "replace",
+         "cancelled": cancelled, "error": "; ".join(errs)})
 
 
 CLIPF = CACHE + "/files-clip.json"
@@ -538,10 +537,36 @@ def clip_read():
     return "copy", []
 
 
+def paste_picture(dest):
+    """a picture in the clipboard (a screenshot, an image copied in a browser): saved as a file here"""
+    if not shutil.which("wl-paste"):
+        return None
+    rc, types, _ = run(["wl-paste", "-l"], 3)
+    types = types.split()
+    if "text/uri-list" in types or "x-special/gnome-copied-files" in types:
+        return None
+    for t, e in (("image/png", "png"), ("image/jpeg", "jpg"), ("image/webp", "webp"), ("image/gif", "gif")):
+        if t in types:
+            d = unique(dest, "Pasted image.%s" % e)
+            try:
+                with open(d, "wb") as f:
+                    r = subprocess.run(["wl-paste", "-n", "-t", t], stdout=f, timeout=10)
+                if r.returncode == 0 and os.path.getsize(d) > 0:
+                    return d
+            except Exception:
+                pass
+            if os.path.exists(d):
+                os.remove(d)
+    return None
+
+
 def paste(dest, policy="keep"):
     op, ps = clip_read()
     ps = [p for p in ps if os.path.lexists(p)]
     if not ps:
+        pic = paste_picture(dest)
+        if pic:
+            return out({"ok": True, "made": [pic], "pairs": [], "picture": pic})
         return out({"ok": False, "error": "Nothing to paste"})
     transfer(op, dest, ps, policy)
     if op == "move" and not any(os.path.lexists(p) for p in ps):
@@ -555,6 +580,61 @@ def paste(dest, policy="keep"):
 
 # ---------------------------------------------------------------- trash
 
+# The trash: the one in your home (~/.local/share/Trash) and, as the freedesktop spec has it, one at the top of every
+# other drive (.Trash/UID when the drive has a shared .Trash, else .Trash-UID). Entries are known by their path in
+# their trash's files/ folder, so a file from a USB stick comes back to it.
+
+def mount_points():
+    res = []
+    try:
+        for line in open("/proc/mounts"):
+            dev, mp = line.split()[:2]
+            mp = mp.replace("\\040", " ")
+            if dev.startswith("/dev/") and mp not in ("/", "/boot", "/efi") and not mp.startswith(("/boot", "/sys", "/proc")):
+                res.append(mp)
+    except OSError:
+        pass
+    return res
+
+
+def topdir(path):
+    """the mount point a path is on"""
+    p = os.path.realpath(path)
+    while not os.path.ismount(p):
+        p = os.path.dirname(p)
+    return p
+
+
+def drive_trash(top, make=False):
+    """the trash folder of a drive: .Trash/UID (a shared .Trash with the sticky bit, not a link) or .Trash-UID"""
+    uid = str(os.getuid())
+    shared = os.path.join(top, ".Trash")
+    try:
+        st = os.lstat(shared)
+        if stat.S_ISDIR(st.st_mode) and st.st_mode & stat.S_ISVTX:
+            d = os.path.join(shared, uid)
+            if os.path.isdir(d) or make:
+                os.makedirs(d + "/files", mode=0o700, exist_ok=True)
+                os.makedirs(d + "/info", mode=0o700, exist_ok=True)
+                return d
+    except OSError:
+        pass
+    d = os.path.join(top, ".Trash-" + uid)
+    if make:
+        os.makedirs(d + "/files", mode=0o700, exist_ok=True)
+        os.makedirs(d + "/info", mode=0o700, exist_ok=True)
+    return d if os.path.isdir(d + "/files") else ""
+
+
+def trash_dirs():
+    l = [TRASH]
+    for mp in mount_points():
+        d = drive_trash(mp)
+        if d and os.path.realpath(d) != os.path.realpath(TRASH):
+            l.append(d)
+    return l
+
+
 def trash(srcs):
     os.makedirs(TRASH + "/files", exist_ok=True)
     os.makedirs(TRASH + "/info", exist_ok=True)
@@ -565,72 +645,107 @@ def trash(srcs):
         if not os.path.lexists(s):
             continue
         try:
-            if os.lstat(s).st_dev != tdev:
-                rc, _, er = run(["gio", "trash", "--", s], 30) if shutil.which("gio") else (1, "", "")
-                if rc != 0:
+            if os.lstat(s).st_dev == tdev:
+                tdir, path_in_info = TRASH, s
+            else:
+                top = topdir(os.path.dirname(s))
+                try:
+                    tdir = drive_trash(top, make=True)
+                except OSError:
+                    tdir = ""
+                if not tdir:
                     errs.append(os.path.basename(s) + ": its drive has no trash")
-                else:
-                    done.append(s)
-                continue
-            name = os.path.basename(unique(TRASH + "/files", os.path.basename(s)))
-            with open(TRASH + "/info/" + name + ".trashinfo", "w") as f:
-                f.write("[Trash Info]\nPath=%s\nDeletionDate=%s\n" % (urllib.parse.quote(s), time.strftime("%Y-%m-%dT%H:%M:%S")))
-            os.rename(s, TRASH + "/files/" + name)
+                    continue
+                path_in_info = os.path.relpath(s, top)       # the spec: relative to the drive's top
+            name = os.path.basename(unique(tdir + "/files", os.path.basename(s)))
+            info = tdir + "/info/" + name + ".trashinfo"
+            with open(info, "w") as f:
+                f.write("[Trash Info]\nPath=%s\nDeletionDate=%s\n" % (urllib.parse.quote(path_in_info), time.strftime("%Y-%m-%dT%H:%M:%S")))
+            try:
+                os.rename(s, tdir + "/files/" + name)
+            except OSError:
+                os.remove(info)
+                raise
             done.append(s)
-            names.append(name)
+            names.append(tdir + "/files/" + name)
         except Exception as e:
             errs.append("%s: %s" % (os.path.basename(s), e))
     out({"ok": not errs, "n": len(done), "names": names, "error": "; ".join(errs)})
 
 
+def _trash_item(name):
+    """(trash dir, file name) of an entry: a full path in some trash's files/, or (older) a name in the home trash"""
+    if name.startswith("/"):
+        return os.path.dirname(os.path.dirname(name)), os.path.basename(name)
+    return TRASH, os.path.basename(name)
+
+
 def trash_info(name):
+    tdir, nm = _trash_item(name)
     c = configparser.ConfigParser(interpolation=None)
     try:
-        c.read(TRASH + "/info/" + name + ".trashinfo")
-        return urllib.parse.unquote(c["Trash Info"]["Path"]), c["Trash Info"].get("DeletionDate", "")
+        c.read(tdir + "/info/" + nm + ".trashinfo")
+        p = urllib.parse.unquote(c["Trash Info"]["Path"])
+        if not p.startswith("/"):
+            # a drive's trash: the path is relative to the drive's top (.Trash-UID or .Trash/UID sits in it)
+            top = os.path.dirname(tdir) if os.path.basename(tdir).startswith(".Trash-") else os.path.dirname(os.path.dirname(tdir))
+            p = os.path.join(top, p)
+        return p, c["Trash Info"].get("DeletionDate", "")
     except Exception:
         return "", ""
 
 
 def trash_list():
     res = []
-    try:
-        for e in os.scandir(TRASH + "/files"):
-            x = entry(e.path)
-            if not x:
-                continue
-            orig, when = trash_info(e.name)
-            x["orig"] = orig
-            x["fileName"] = os.path.basename(orig) or e.name
-            x["trashName"] = e.name
-            try:
-                x["fileModified"] = int(time.mktime(time.strptime(when, "%Y-%m-%dT%H:%M:%S")) * 1000)
-            except Exception:
-                pass
-            res.append(x)
-    except OSError:
-        pass
+    for tdir in trash_dirs():
+        try:
+            for e in os.scandir(tdir + "/files"):
+                x = entry(e.path)
+                if not x:
+                    continue
+                orig, when = trash_info(e.path)
+                x["orig"] = orig
+                x["fileName"] = os.path.basename(orig) or e.name
+                x["trashName"] = e.path
+                try:
+                    x["fileModified"] = int(time.mktime(time.strptime(when, "%Y-%m-%dT%H:%M:%S")) * 1000)
+                except Exception:
+                    pass
+                res.append(x)
+        except OSError:
+            pass
     res.sort(key=lambda x: -x["fileModified"])
     out(res)
 
 
+def trash_count():
+    n = 0
+    for tdir in trash_dirs():
+        try:
+            n += len(os.listdir(tdir + "/files"))
+        except OSError:
+            pass
+    return n
+
+
 def restore(names):
-    errs, n = [], 0
-    for nm in names:
-        nm = os.path.basename(nm)
-        orig, _ = trash_info(nm)
+    errs, n, paths = [], 0, []
+    for name in names:
+        tdir, nm = _trash_item(name)
+        orig, _ = trash_info(name)
         if not orig:
             errs.append(nm + ": where it came from is not known")
             continue
-        os.makedirs(os.path.dirname(orig), exist_ok=True)
-        d = orig if not os.path.lexists(orig) else unique(os.path.dirname(orig), os.path.basename(orig))
         try:
-            shutil.move(TRASH + "/files/" + nm, d)
-            os.remove(TRASH + "/info/" + nm + ".trashinfo")
+            os.makedirs(os.path.dirname(orig), exist_ok=True)
+            d = orig if not os.path.lexists(orig) else unique(os.path.dirname(orig), os.path.basename(orig))
+            shutil.move(tdir + "/files/" + nm, d)
+            os.remove(tdir + "/info/" + nm + ".trashinfo")
             n += 1
+            paths.append(d)
         except Exception as e:
             errs.append("%s: %s" % (nm, e))
-    out({"ok": not errs, "n": n, "error": "; ".join(errs)})
+    out({"ok": not errs, "n": n, "paths": paths, "error": "; ".join(errs)})
 
 
 def rm(p):
@@ -644,10 +759,53 @@ def delete(srcs):
     errs = []
     for s in srcs:
         try:
+            # deleted for good from the trash view: its .trashinfo goes too
+            if os.path.basename(os.path.dirname(s)) == "files":
+                info = os.path.join(os.path.dirname(os.path.dirname(s)), "info", os.path.basename(s) + ".trashinfo")
+                if os.path.isfile(info):
+                    os.remove(info)
             rm(s)
         except Exception as e:
             errs.append("%s: %s" % (os.path.basename(s), e))
     out({"ok": not errs, "error": "; ".join(errs)})
+
+
+def templates():
+    """the files in your Templates folder (Files: New > ...)"""
+    d = user_dirs().get("TEMPLATES") or HOME + "/Templates"
+    res = []
+    try:
+        for e in sorted(os.scandir(d), key=lambda e: e.name.lower()):
+            if e.is_file() and not e.name.startswith("."):
+                res.append({"name": os.path.splitext(e.name)[0], "path": e.path, "file": e.name})
+    except OSError:
+        pass
+    out({"dir": d, "items": res})
+
+
+def new_from(tpl, dest):
+    if not os.path.isfile(tpl):
+        return out({"ok": False, "error": "That template is not there any more"})
+    d = unique(dest, os.path.basename(tpl))
+    try:
+        shutil.copyfile(tpl, d)
+        out({"ok": True, "path": d})
+    except OSError as e:
+        out({"ok": False, "error": str(e)})
+
+
+def set_exec(p, on):
+    """Details > Run as a program: the x bits for whoever may read it"""
+    try:
+        m = os.stat(p).st_mode
+        if on:
+            m |= (m & 0o444) >> 2
+        else:
+            m &= ~0o111
+        os.chmod(p, m & 0o7777)
+        out({"ok": True})
+    except OSError as e:
+        out({"ok": False, "error": e.strerror or str(e)})
 
 
 def rm_hard(p):
@@ -667,8 +825,8 @@ def rm_hard(p):
 
 def empty_trash():
     errs = []
-    for sub in ("files", "info", "expunged"):
-        d = TRASH + "/" + sub
+    for sub in [t + "/" + x for t in trash_dirs() for x in ("files", "info", "expunged")]:
+        d = sub
         if os.path.isdir(d):
             for e in os.scandir(d):
                 try:
@@ -709,6 +867,82 @@ def rename(p, name):
         out({"ok": True, "path": d})
     except Exception as e:
         out({"ok": False, "error": str(e)})
+
+
+def batch_names(pattern, names):
+    """the new names for rename-many. "Photo #": numbered (01 when there are 10 or more), each keeps its extension;
+    "old -> new": replaced in every name; anything else: that name and a number"""
+    pattern = pattern.strip()
+    m = re.match(r"^(.*?)\s*(?:->|→)\s*(.*)$", pattern)
+    if m and m.group(1):
+        return [n.replace(m.group(1), m.group(2)) for n in names]
+    if "#" not in pattern:
+        pattern += " #"
+    w = len(str(len(names))) if len(names) >= 10 else 1
+    res = []
+    for i, n in enumerate(names, 1):
+        e = os.path.splitext(n)[1] if not n.startswith(".") else ""
+        res.append(pattern.replace("#", str(i).zfill(w), 1).replace("#", "") + e)
+    return res
+
+
+def rename_many(pattern, paths):
+    paths = [os.path.abspath(p) for p in paths if os.path.lexists(p)]
+    if not paths:
+        return out({"ok": False, "error": "Nothing to rename"})
+    new = batch_names(pattern, [os.path.basename(p) for p in paths])
+    targets = [os.path.join(os.path.dirname(p), n) for p, n in zip(paths, new)]
+    for n in new:
+        if bad_name(n):
+            return out({"ok": False, "error": "“%s” cannot be a name" % n})
+    if len(set(targets)) != len(targets):
+        return out({"ok": False, "error": "Two files would get the same name"})
+    mine = set(paths)
+    for t in targets:
+        if os.path.lexists(t) and t not in mine:
+            return out({"ok": False, "error": "“%s” is already there: nothing was renamed" % os.path.basename(t)})
+    pairs = [(p, t) for p, t in zip(paths, targets) if p != t]
+    # two steps through hidden names, so a -> b and b -> a can both happen
+    tmp = []
+    try:
+        for i, (p, t) in enumerate(pairs):
+            x = os.path.join(os.path.dirname(p), ".rice-rename-%d-%d" % (os.getpid(), i))
+            os.rename(p, x)
+            tmp.append((x, p, t))
+        for x, p, t in tmp:
+            os.rename(x, t)
+    except OSError as e:
+        for x, p, t in tmp:     # put back what moved
+            for src in (x, t):
+                if os.path.lexists(src) and not os.path.lexists(p):
+                    try:
+                        os.rename(src, p)
+                    except OSError:
+                        pass
+        return out({"ok": False, "error": e.strerror or str(e)})
+    out({"ok": True, "pairs": pairs, "n": len(pairs)})
+
+
+def move_pairs(pairs):
+    """Files' Undo / Redo of a move or a rename: each [from, to], never over something that is there"""
+    done, errs = [], []
+    for a, b in pairs:
+        if not os.path.lexists(a):
+            errs.append("“%s” is not there any more" % os.path.basename(a))
+            continue
+        if os.path.lexists(b):
+            errs.append("“%s” is there already" % os.path.basename(b))
+            continue
+        try:
+            os.makedirs(os.path.dirname(b), exist_ok=True)
+            try:
+                os.rename(a, b)
+            except OSError:
+                shutil.move(a, b)
+            done.append([a, b])
+        except OSError as e:
+            errs.append("%s: %s" % (os.path.basename(a), e.strerror or e))
+    out({"ok": not errs, "pairs": done, "error": "; ".join(errs)})
 
 
 def strip_arch(name):
@@ -842,6 +1076,15 @@ def info(p):
         st = os.stat(p)
         r["modified"] = int(st.st_mtime * 1000)
         r["mode"] = oct(st.st_mode & 0o777)[2:]
+        r["perms"] = stat.filemode(st.st_mode)
+        try:
+            import pwd
+            r["owner"] = pwd.getpwuid(st.st_uid).pw_name
+        except (KeyError, ImportError):
+            r["owner"] = str(st.st_uid)
+        r["mine"] = st.st_uid == os.getuid()
+        r["exec"] = bool(st.st_mode & 0o100) and not os.path.isdir(p)
+        r["writable"] = os.access(p, os.W_OK)
         sv = os.statvfs(p)
         r["free"] = sv.f_bavail * sv.f_frsize
     except OSError:
@@ -1488,6 +1731,24 @@ def main():
         trash_list()
     elif c == "restore" and len(a) >= 2:
         restore(a[1:])
+    elif c == "move-pairs" and len(a) == 2:
+        try:
+            ps = json.loads(a[1])
+            assert all(isinstance(x, list) and len(x) == 2 and all(isinstance(y, str) and y.startswith("/") for y in x) for x in ps)
+        except Exception:
+            ps = None
+        if ps is None:
+            out({"ok": False, "error": "bad pairs"})
+        else:
+            move_pairs(ps)
+    elif c == "rename-many" and len(a) >= 3:
+        rename_many(a[1], a[2:])
+    elif c == "templates":
+        templates()
+    elif c == "new-from" and len(a) == 3:
+        new_from(a[1], a[2])
+    elif c == "exec" and len(a) == 3 and a[2] in ("on", "off"):
+        set_exec(a[1], a[2] == "on")
     elif c == "devices":
         out(devices())
     elif c == "mount-dev" and len(a) == 2:

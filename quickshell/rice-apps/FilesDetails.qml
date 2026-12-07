@@ -13,6 +13,7 @@ Item {
     property var ex: ({})
     onPathChanged: if (width > 0) load()
     onWidthChanged: if (width > 0 && info.path !== path) load()
+    function reload() { info = ({}); load() }
     function load() {
         info = ({}); ex = ({})
         if (path === "") return
@@ -58,7 +59,8 @@ Item {
                 Info { k: "Exposure"; v: d.ex.f ? "ƒ/" + d.ex.f + (d.ex.exp ? " · " + d.ex.exp + " s" : "") + (d.ex.iso ? " · ISO " + d.ex.iso : "") + (d.ex.focal ? " · " + d.ex.focal + " mm" : "") : "" }
                 Info { k: "Modified"; v: d.info.modified ? Qt.formatDateTime(new Date(d.info.modified), "d MMM yyyy, hh:mm") : "" }
                 Info { k: d.e && d.e.orig ? "From" : "Where"; v: d.e && d.e.orig ? d.e.orig : d.path.replace(/\/[^\/]*$/, "").replace(Theme.home, "~") }
-                Info { k: "Rights"; v: d.info.mode || "" }
+                Info { k: "Rights"; v: d.info.perms ? d.info.perms + " (" + d.info.mode + ")" : "" }
+                Info { k: "Owner"; v: d.info.owner || "" }
                 Info { k: "Free here"; v: d.info.free !== undefined ? Theme.size(d.info.free) : "" }
             }
             T { visible: d.fa.selN > 1; text: Theme.size(d.fa.selSize()) + " in the files"; color: Theme.inkVar }
@@ -68,6 +70,10 @@ Item {
                 visible: d.e !== null && d.fa.mode !== "trash"
                 Btn { kind: "tonal"; icon: "open_in_new"; text: "Open"; onClicked: d.fa.openSel() }
                 Btn { kind: "outlined"; icon: "content_copy"; text: "Copy"; onClicked: d.fa.clip("copy") }
+                // a script or a program you made: allowed to run, or not (chmod +x)
+                Btn { visible: d.fa.selN === 1 && !d.isDir && d.info.mine === true
+                      kind: d.info.exec ? "filled" : "outlined"; icon: d.info.exec ? "check" : "terminal"
+                      text: "Run as a program"; onClicked: d.fa.setExec(d.path, !d.info.exec) }
             }
         }
     }

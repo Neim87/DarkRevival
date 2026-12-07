@@ -110,7 +110,19 @@ Item {
     onZoomChanged: savePrefs()
     onDetailsChanged: savePrefs()
 
-    function loadPlaces() { Sys.run(["places"], function(j) { if (j) files.places = j }) }
+    function loadPlaces() {
+        Sys.run(["places"], function(j) { if (j) files.places = j })
+        Sys.run(["templates"], function(j) { if (j) files.tpls = j.items || [] })
+    }
+    // your Templates folder: New > a copy of one of them
+    property var tpls: []
+    function tplItems() {
+        return tpls.map(function(t) { return { icon: "description", text: "New " + t.name, act: function() { files.newFrom(t.path) } } })
+    }
+    function newFrom(tpl) {
+        Sys.run(["new-from", tpl, cur], function(r) { if (files.done(r)) { files.pendingSelect = r.path; files.pushUndo({ kind: "new", path: r.path }) } })
+    }
+    function setExec(p, on) { Sys.run(["exec", p, on ? "on" : "off"], function(r) { if (files.done(r, on ? "It can run as a program now" : "It no longer runs as a program")) det.reload() }) }
     Timer { interval: 15000; running: true; repeat: true; onTriggered: files.loadPlaces() }
 
     // ---------------------------------------------------------------- models
@@ -332,13 +344,102 @@ Item {
         if (mode === "trash") { deleteSel(); return }
         Sys.run(["trash"].concat(ps), function(r) {
             if (!r) return
+            if ((r.names || []).length > 0) files.pushUndo({ kind: "trash", names: r.names })
             if (r.error) Ui.snack(r.error)
-            else Ui.snack(plural(r.n, "item", "items") + " moved to the trash", "Undo", function() {
-                Sys.run(["restore"].concat(r.names || []), function(x) { files.done(x); files.loadPlaces() })
-            })
+            else Ui.snack(plural(r.n, "item", "items") + " moved to the trash", "Undo", files.undo)
             files.loadPlaces()
         })
         clearSel()
+    }
+
+    // ---------------------------------------------------------------- tabs (Ctrl+T, Ctrl+W, Ctrl+Tab)
+    // One view; each tab keeps its place (folder or Trash, Recent ...) and its Back / Forward. The strip shows from two.
+    property var tabs: []
+    property int tabIdx: 0
+    function tabState() { return { cur: cur, mode: mode, hist: hist, fwd: fwd, searchFor: searchFor } }
+    function tabName(t) {
+        if (!t) return ""
+        const m = t.mode
+        return m === "trash" ? "Trash" : (m === "recent" ? "Recent" : (m === "starred" ? "Starred" : (m === "search" ? "Search"
+               : (t.cur === Theme.home ? "Home" : (t.cur === "/" ? "Computer" : t.cur.replace(/^.*\//, ""))))))
+    }
+    function saveTab() {
+        const l = tabs.length ? tabs.slice() : [tabState()]
+        l[tabIdx] = tabState()
+        tabs = l
+    }
+    function loadTab(t) {
+        clearSel()
+        if (t.mode === "folder") { cur = ""; go(t.cur, true) }      // go() skips the folder it is in
+        else { cur = t.cur; searchFor = t.searchFor || ""; goMode(t.mode, true) }
+        hist = t.hist || []; fwd = t.fwd || []
+    }
+    function newTab(path) {
+        saveTab()
+        tabs = tabs.concat([{ cur: path || cur, mode: "folder", hist: [], fwd: [] }])
+        tabIdx = tabs.length - 1
+        loadTab(tabs[tabIdx])
+    }
+    function switchTab(i) {
+        if (tabs.length < 2 || i === tabIdx) return
+        saveTab()
+        tabIdx = (i + tabs.length) % tabs.length
+        loadTab(tabs[tabIdx])
+    }
+    function closeTab(i) {
+        if (tabs.length < 2) { Qt.quit(); return }
+        saveTab()
+        const l = tabs.slice(); l.splice(i, 1)
+        const was = tabIdx
+        tabs = l
+        tabIdx = Math.min(i < was ? was - 1 : was, l.length - 1)
+        if (i === was || tabIdx !== was) loadTab(tabs[tabIdx])
+        if (tabs.length === 1) tabs = []
+    }
+
+    // ---------------------------------------------------------------- undo / redo (Ctrl+Z, Ctrl+Shift+Z)
+    // Each record says how to go back: renames and moves are moved back (never over a file that is there), copies and
+    // new files go to the trash (so even an undo loses nothing), the trash gives back. A replaced file cannot come back.
+    property var undoStack: []
+    property var redoStack: []
+    function pushUndo(rec) {
+        if (!rec || (rec.pairs && rec.pairs.length === 0)) return
+        undoStack = undoStack.concat([rec]).slice(-50)
+        redoStack = []
+    }
+    function flip(pairs) { return pairs.map(function(p) { return [p[1], p[0]] }) }
+    function refresh() { loadPlaces(); if (model !== fm) reloadList() }
+    function undo() { step(true) }
+    function redo() { step(false) }
+    function step(back) {
+        const from = back ? undoStack : redoStack
+        if (from.length === 0) { Ui.snack(back ? "Nothing to undo" : "Nothing to redo"); return }
+        const rec = from[from.length - 1]
+        if (back) undoStack = undoStack.slice(0, -1); else redoStack = redoStack.slice(0, -1)
+        const keep = function(r2) {
+            if (back) redoStack = redoStack.concat([r2]).slice(-50); else undoStack = undoStack.concat([r2]).slice(-50)
+            files.refresh()
+        }
+        const word = back ? "Undone" : "Done again"
+        if (rec.kind === "renames" || rec.kind === "move") {
+            const ps = back ? flip(rec.pairs) : rec.pairs
+            Sys.run(["move-pairs", JSON.stringify(ps)], function(r) {
+                if (files.done(r, word + ": " + (rec.kind === "move" ? "moved" : "renamed") + " " + files.plural(ps.length, "item", "items")) || (r && r.pairs && r.pairs.length))
+                    keep(rec)
+            })
+        } else if (rec.kind === "copy" || rec.kind === "new") {
+            if (back) {
+                const made = rec.kind === "new" ? [rec.path] : rec.pairs.map(function(p) { return p[1] })
+                Sys.run(["trash"].concat(made), function(r) {
+                    if (files.done(r, word + ": the " + (rec.kind === "new" ? "new item" : "copy") + " is in the trash")) keep(Object.assign({}, rec, { names: r.names || [] }))
+                })
+            } else {
+                Sys.run(["restore"].concat(rec.names || []), function(r) { if (files.done(r, word)) keep(rec) })
+            }
+        } else if (rec.kind === "trash") {
+            if (back) Sys.run(["restore"].concat(rec.names), function(r) { if (files.done(r, word + ": " + files.plural(r.n, "item", "items") + " put back")) keep(Object.assign({}, rec, { paths: r.paths || [] })) })
+            else Sys.run(["trash"].concat(rec.paths || []), function(r) { if (files.done(r, word + ": in the trash again")) keep({ kind: "trash", names: r.names || [] }) })
+        }
     }
     function deleteSel() {
         const l = selected(); if (l.length === 0) return
@@ -384,6 +485,9 @@ Item {
             // stopped: its last answer can be lost with the process, it still was a cancel
             if ((r && r.cancelled) || (!r && stopped)) { Ui.progress("", 1); Ui.snack("Cancelled: nothing half-copied was left"); if (after) after(r); return }
             files.done(r)
+            if (r && r.pairs && r.pairs.length > 0) files.pushUndo({ kind: r.op === "move" ? "move" : "copy", pairs: r.pairs })
+            if (r && r.picture) { files.pushUndo({ kind: "new", path: r.picture }); Ui.snack("The picture from the clipboard is saved here") }
+            if (r && r.replaced && r.ok) Ui.snack("Done. A replaced file cannot be undone")
             if (after) after(r)
         }, function(p) { Ui.progress(text, p, cancel) })
         Ui.progress(text, -1, cancel)
@@ -420,19 +524,31 @@ Item {
     function newFolder() {
         if (mode !== "folder") return
         Ui.ask({ title: "New folder", field: "New folder", ok: "Make",
-                 onOk: function(v) { Sys.run(["mkdir", files.cur, v.trim()], function(r) { if (files.done(r)) files.pendingSelect = r.path }) } })
+                 onOk: function(v) { Sys.run(["mkdir", files.cur, v.trim()], function(r) { if (files.done(r)) { files.pendingSelect = r.path; files.pushUndo({ kind: "new", path: r.path }) } }) } })
     }
     function newFile() {
         if (mode !== "folder") return
         Ui.ask({ title: "New file", field: "New file.txt", select: [0, 8], ok: "Make",
-                 onOk: function(v) { Sys.run(["newfile", files.cur, v.trim()], function(r) { if (files.done(r)) files.pendingSelect = r.path }) } })
+                 onOk: function(v) { Sys.run(["newfile", files.cur, v.trim()], function(r) { if (files.done(r)) { files.pendingSelect = r.path; files.pushUndo({ kind: "new", path: r.path }) } }) } })
     }
     function renameSel() {
-        const l = selected(); if (l.length !== 1 || mode === "trash") return
+        const l = selected(); if (l.length === 0 || mode === "trash") return
+        if (l.length > 1) { renameMany(l); return }
         const e = l[0]
         const dot = e.dir ? -1 : e.name.lastIndexOf(".")
         Ui.ask({ title: "Rename", field: e.name, select: [0, dot > 0 ? dot : e.name.length], ok: "Rename",
-                 onOk: function(v) { if (v === e.name) return; Sys.run(["rename", e.path, v.trim()], function(r) { if (files.done(r)) files.pendingSelect = r.path }) } })
+                 onOk: function(v) { if (v === e.name) return; Sys.run(["rename", e.path, v.trim()], function(r) {
+                     if (files.done(r)) { files.pendingSelect = r.path; files.pushUndo({ kind: "renames", pairs: [[e.path, r.path]] }) } }) } })
+    }
+    // several at once: "Photo #" numbers them (each keeps its extension), "old -> new" replaces in every name
+    function renameMany(l) {
+        Ui.ask({ title: "Rename " + l.length + " items", field: "File #", select: [0, 4], ok: "Rename",
+                 text: "“Photo #” numbers them in the order shown and keeps each extension. “old -> new” replaces that part of every name.",
+                 onOk: function(v) {
+                     Sys.run(["rename-many", v].concat(l.map(function(e) { return e.path })), function(r) {
+                         if (files.done(r, r && r.n ? files.plural(r.n, "item", "items") + " renamed" : "")) files.pushUndo({ kind: "renames", pairs: r.pairs || [] })
+                     })
+                 } })
     }
     function compressSel() {
         const l = selected(); if (l.length === 0) return
@@ -525,7 +641,8 @@ Item {
         const isStar = starred.indexOf(e.path) >= 0
         return [
             { icon: "open_in_new", text: one && e.dir ? "Open" : "Open", key: "Enter", act: openSel },
-            one && e.dir ? { icon: "tab", text: "Open in a new window", act: function() { Sys.app("files", [e.path]) } } : null,
+            one && e.dir ? { icon: "tab", text: "Open in a new tab", key: "Middle click", act: function() { files.newTab(e.path) } } : null,
+            one && e.dir ? { icon: "open_in_new", text: "Open in a new window", act: function() { Sys.app("files", [e.path]) } } : null,
             one && !e.dir ? { icon: "apps", text: "Open with …", act: function() { files.openWith(e) } } : null,
             one && k === "image" ? { icon: "photo_library", text: "Open in Photos", act: function() { Sys.app("photos", [e.path]) } } : null,
             (k === "audio" || k === "video") ? { icon: "play_circle", text: "Play in Player", act: function() { Sys.app("player", l.map(function(x) { return x.path })) } } : null,
@@ -534,7 +651,7 @@ Item {
             { icon: "content_cut", text: "Cut", key: "Ctrl+X", act: function() { files.clip("cut") } },
             { icon: "content_copy", text: "Copy", key: "Ctrl+C", act: function() { files.clip("copy") } },
             one && e.dir ? { icon: "content_paste", text: "Paste into it", act: function() { files.paste(e.path) } } : null,
-            { icon: "edit", text: "Rename", key: "F2", enabled: one, act: renameSel },
+            { icon: "edit", text: one ? "Rename" : "Rename them …", key: "F2", act: renameSel },
             { sep: true },
             one && k === "archive" ? { icon: "unarchive", text: "Extract here", act: function() { files.extractE(e) } } : null,
             { icon: "folder_zip", text: "Compress …", act: compressSel },
@@ -558,14 +675,14 @@ Item {
         if (mode !== "folder") return [{ icon: "select_all", text: "Select all", key: "Ctrl+A", act: selectAll }]
         return [
             { icon: "create_new_folder", text: "New folder", key: "Ctrl+Shift+N", act: newFolder },
-            { icon: "note_add", text: "New file", act: newFile },
+            { icon: "note_add", text: "New file", act: newFile }].concat(tplItems()).concat([
             { icon: "content_paste", text: "Paste", key: "Ctrl+V", act: function() { files.paste() } },
             { sep: true },
             { icon: "select_all", text: "Select all", key: "Ctrl+A", act: selectAll },
             { icon: hidden ? "visibility_off" : "visibility", text: hidden ? "Hide hidden files" : "Show hidden files", key: "Ctrl+H", act: function() { files.hidden = !files.hidden } },
             { icon: "terminal", text: "Open a terminal here", act: function() { files.terminalHere() } },
             { icon: "bookmark_add", text: "Bookmark this folder", act: function() { files.mark(files.cur) } },
-            { icon: "link", text: "Copy the path", act: function() { Quickshell.execDetached(["wl-copy", files.cur]); Ui.snack("Path copied") } }]
+            { icon: "link", text: "Copy the path", act: function() { Quickshell.execDetached(["wl-copy", files.cur]); Ui.snack("Path copied") } }])
     }
     function sortMenu(src) {
         function it(k, icon, text) { return { icon: files.sortBy === k ? "check" : icon, text: text, act: function() { files.sortBy = k } } }
@@ -606,6 +723,12 @@ Item {
         else if (k.key === Qt.Key_Menu || (shift && k.key === Qt.Key_F10)) { keyMenu(); k.accepted = true }
         else if (k.key === Qt.Key_F5) { if (model === fm) { const c = cur; cur = ""; cur = c } else reloadList(); loadPlaces(); k.accepted = true }
         else if (k.key === Qt.Key_Escape) { if (query !== "" || bar.searching) bar.closeSearch(); else clearSel(); k.accepted = true }
+        else if (ctrl && k.key === Qt.Key_T) { newTab(mode === "folder" ? cur : Theme.home); k.accepted = true }
+        else if (ctrl && k.key === Qt.Key_W) { closeTab(tabIdx); k.accepted = true }
+        else if (ctrl && (k.key === Qt.Key_Tab || k.key === Qt.Key_PageDown)) { switchTab(tabIdx + 1); k.accepted = true }
+        else if (ctrl && (k.key === Qt.Key_Backtab || k.key === Qt.Key_PageUp)) { switchTab(tabIdx - 1); k.accepted = true }
+        else if (ctrl && k.key === Qt.Key_Z) { if (shift) redo(); else undo(); k.accepted = true }
+        else if (ctrl && k.key === Qt.Key_Y) { redo(); k.accepted = true }
         else if (ctrl && k.key === Qt.Key_A) { selectAll(); k.accepted = true }
         else if (ctrl && k.key === Qt.Key_C) { clip("copy"); k.accepted = true }
         else if (ctrl && k.key === Qt.Key_X) { clip("cut"); k.accepted = true }
@@ -640,7 +763,38 @@ Item {
         color: Theme.surfaceLow
         clip: true
 
-        FilesBar { id: bar; fa: files; anchors.left: parent.left; anchors.right: parent.right; anchors.top: parent.top }
+        // the tabs, from two on
+        Item {
+            id: tabStrip
+            anchors.left: parent.left; anchors.right: parent.right; anchors.top: parent.top
+            height: files.tabs.length > 1 ? 46 : 0
+            visible: height > 0
+            clip: true
+            Behavior on height { NumberAnimation { duration: Theme.d(220); easing.type: Easing.OutCubic } }
+            ListView {
+                anchors.fill: parent; anchors.leftMargin: 12; anchors.rightMargin: 12; anchors.topMargin: 8
+                orientation: ListView.Horizontal
+                spacing: 6
+                model: files.tabs.length
+                delegate: Rectangle {
+                    required property int index
+                    readonly property bool on: index === files.tabIdx
+                    height: 32
+                    width: Math.min(220, tl.implicitWidth + 56)
+                    radius: Theme.sq ? 0 : 16
+                    color: on ? Theme.secondaryContainer : (tm.containsMouse ? Theme.surfaceHigh : "transparent")
+                    T { id: tl; x: 14; anchors.verticalCenter: parent.verticalCenter; width: parent.width - 46; role: "label"
+                        text: parent.on ? files.tabName(files.tabState()) : files.tabName(files.tabs[parent.index])
+                        color: parent.on ? Theme.inkSecondaryC : Theme.inkVar }
+                    MouseArea { id: tm; anchors.fill: parent; hoverEnabled: true; acceptedButtons: Qt.LeftButton | Qt.MiddleButton
+                        onClicked: function(m) { if (m.button === Qt.MiddleButton) files.closeTab(parent.index); else files.switchTab(parent.index) } }
+                    Ic { name: "close"; size: 16; color: parent.on ? Theme.inkSecondaryC : Theme.inkVar
+                         anchors.right: parent.right; anchors.rightMargin: 10; anchors.verticalCenter: parent.verticalCenter
+                         MouseArea { anchors.fill: parent; anchors.margins: -6; cursorShape: Qt.PointingHandCursor; onClicked: files.closeTab(parent.parent.index) } }
+                }
+            }
+        }
+        FilesBar { id: bar; fa: files; anchors.left: parent.left; anchors.right: parent.right; anchors.top: tabStrip.bottom }
 
         Item {
             id: body
@@ -688,8 +842,8 @@ Item {
                 icon: "add"
                 text: "New"
                 expanded: !view_.cur.moving && view_.cur.contentY - view_.cur.originY < 40
-                onClicked: Ui.menu([{ icon: "create_new_folder", text: "New folder", act: files.newFolder }, { icon: "note_add", text: "New file", act: files.newFile },
-                                    { icon: "content_paste", text: "Paste", act: function() { files.paste() } }], fab, 0, -8)
+                onClicked: Ui.menu([{ icon: "create_new_folder", text: "New folder", act: files.newFolder }, { icon: "note_add", text: "New file", act: files.newFile }]
+                                   .concat(files.tplItems()).concat([{ icon: "content_paste", text: "Paste", act: function() { files.paste() } }]), fab, 0, -8)
             }
         }
         FilesDetails {

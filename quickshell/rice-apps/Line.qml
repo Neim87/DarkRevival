@@ -94,7 +94,7 @@ Item {
         onReleased: function(m) { c.fv.release(c.index, m, drag.active) }
         onClicked: function(m) {
             if (m.button === Qt.RightButton) c.fv.menuAt(c.index, ma, m)
-            else if (m.button === Qt.MiddleButton && c.fileIsDir) Sys.app("files", [c.filePath])
+            else if (m.button === Qt.MiddleButton && c.fileIsDir) c.fa.newTab(c.filePath)
         }
         onDoubleClicked: function(m) { if (m.button === Qt.LeftButton) c.fa.openSel() }
     }
