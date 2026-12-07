@@ -73,7 +73,7 @@ Item {
     property real my: 0
     property bool prefsLoaded: false
     readonly property bool rail: width < 880
-    readonly property var model: mode === "folder" && query === "" ? fm : lm
+    readonly property var model: mode === "folder" && query === "" && !treeOn ? fm : lm
     readonly property int count: model === fm ? fm.count : lm.count
 
     function start(args) {
@@ -104,9 +104,9 @@ Item {
     function savePrefs() { if (prefsLoaded) saveT.restart() }
     Timer { id: saveT; interval: 700; onTriggered: Sys.savePrefs("files", { view: files.view, sort: files.sortBy, rev: files.rev, hidden: files.hidden, zoom: files.zoom, details: files.details, starred: files.starred }) }
     onViewChanged: savePrefs()
-    onSortByChanged: { savePrefs(); if (model === lm) fill(listNow()) }
-    onRevChanged: { savePrefs(); if (model === lm) fill(listNow()) }
-    onHiddenChanged: savePrefs()
+    onSortByChanged: { savePrefs(); if (treeOn) buildTree(); else if (model === lm) fill(listNow()) }
+    onRevChanged: { savePrefs(); if (treeOn) buildTree(); else if (model === lm) fill(listNow()) }
+    onHiddenChanged: { savePrefs(); if (treeOn) buildTree() }
     onZoomChanged: savePrefs()
     onDetailsChanged: savePrefs()
 
@@ -138,30 +138,73 @@ Item {
         sortReversed: files.rev
         sortField: files.sortBy === "date" ? FolderListModel.Time : (files.sortBy === "size" ? FolderListModel.Size : (files.sortBy === "type" ? FolderListModel.Type : FolderListModel.Name))
         onStatusChanged: if (status === FolderListModel.Ready) files.afterLoad()
-        onCountChanged: { if (files.query !== "" && files.mode === "folder") filterT.restart(); files.afterLoad() }
+        onCountChanged: { if (files.query !== "" && files.mode === "folder") filterT.restart(); if (files.treeOn) treeT.restart(); files.afterLoad() }
     }
     ListModel { id: lm }
     function row(o) {
         return { fileName: o.fileName || "", filePath: o.filePath || "", fileIsDir: !!o.fileIsDir, fileSize: o.fileSize || 0,
                  fileModified: o.fileModified || 0, fileSuffix: o.fileSuffix || "", orig: o.orig || "", trashName: o.trashName || "" }
     }
+    // the same order as the folder (folders first, then by the chosen field)
+    function cmp(a, b) {
+        if (!!a.fileIsDir !== !!b.fileIsDir) return a.fileIsDir ? -1 : 1
+        let r = 0
+        if (sortBy === "date") r = (a.fileModified || 0) - (b.fileModified || 0)
+        else if (sortBy === "size") r = (a.fileSize || 0) - (b.fileSize || 0)
+        else r = String(a.fileName).localeCompare(String(b.fileName), undefined, { numeric: true, sensitivity: "base" })
+        return rev ? -r : r
+    }
     function fill(list) {
         lm.clear()
         const l = (list || []).slice()
-        // the same order as the folder (folders first, then by the chosen field)
-        if (mode !== "recent" && mode !== "trash") l.sort(function(a, b) {
-            if (!!a.fileIsDir !== !!b.fileIsDir) return a.fileIsDir ? -1 : 1
-            let r = 0
-            if (sortBy === "date") r = (a.fileModified || 0) - (b.fileModified || 0)
-            else if (sortBy === "size") r = (a.fileSize || 0) - (b.fileSize || 0)
-            else r = String(a.fileName).localeCompare(String(b.fileName), undefined, { numeric: true, sensitivity: "base" })
-            return rev ? -r : r
-        })
+        if (mode !== "recent" && mode !== "trash") l.sort(cmp)
         for (let i = 0; i < l.length; i++) lm.append(row(l[i]))
         afterLoad()
     }
+    // ---------------------------------------------------------------- folders opened inside the list (a tree)
+    // path -> its items, for the folders whose arrow is open; the list is then made from these, level by level.
+    // shortcut: an opened folder is read when it opens (F5 reads it again), it does not follow changes by itself
+    property var open: ({})
+    readonly property bool treeOn: view === "list" && mode === "folder" && query === "" && Object.keys(open).length > 0
+    function isOpen(p) { return open[p] !== undefined }
+    function toggleOpen(p) {
+        if (isOpen(p)) {
+            const o = {}
+            for (const k in open) if (k !== p && k.indexOf(p + "/") !== 0) o[k] = open[k]
+            open = o
+            buildTree()
+            return
+        }
+        Sys.run(["list", p], function(r) {
+            if (!r || !r.ok) { Ui.snack(r && r.error ? r.error : "It could not be opened"); return }
+            const o = Object.assign({}, files.open); o[p] = r.items
+            files.open = o
+            files.buildTree()
+        })
+    }
+    function buildTree() {
+        if (!treeOn) { lm.clear(); return }
+        const top = []
+        for (let i = 0; i < fm.count; i++)
+            top.push({ fileName: fm.get(i, "fileName"), filePath: fm.get(i, "filePath"), fileIsDir: fm.get(i, "fileIsDir"), fileSize: fm.get(i, "fileSize"),
+                       fileModified: fm.get(i, "fileModified").getTime ? fm.get(i, "fileModified").getTime() : 0 })
+        const rows = []
+        const add = function(list) {
+            list.slice().sort(files.cmp).forEach(function(x) {
+                if (!files.hidden && String(x.fileName).charAt(0) === ".") return
+                rows.push(x)
+                if (x.fileIsDir && files.open[x.filePath]) add(files.open[x.filePath])
+            })
+        }
+        add(top)
+        lm.clear()
+        for (let i = 0; i < rows.length; i++) lm.append(row(rows[i]))
+    }
+    onTreeOnChanged: if (treeOn) buildTree()
+
     // typing filters the folder at once
     Timer { id: filterT; interval: 60; onTriggered: files.filterNow() }
+    Timer { id: treeT; interval: 80; onTriggered: files.buildTree() }
     function filterNow() {
         if (mode !== "folder" || query === "") return
         const q = query.toLowerCase(), l = []
@@ -201,6 +244,7 @@ Item {
         if (mode === "folder" && p === cur && query === "") return
         if (!keep) { hist = hist.concat([{ mode: mode, cur: cur }]).slice(-60); fwd = [] }
         query = ""; searchFor = ""; bar.closeSearch()
+        open = ({})
         mode = "folder"; cur = p
         clearSel()
         view_.cur.contentY = view_.cur.originY
@@ -477,20 +521,37 @@ Item {
         })
     }
     // a copy or a move with its progress, and Cancel (the item being copied is taken away again)
-    function runJob(args, text, after) {
-        busy(text)
-        let job = null, stopped = false
-        const cancel = function() { if (job) { stopped = true; job.running = false } }
-        job = Sys.run(args, function(r) {
+    // ---------------------------------------------------------------- operations (the card at the bottom)
+    // Several run at once, each with its progress, Pause (the process is stopped, SIGSTOP) and Cancel.
+    property var ops: []            // [{ id, text, p, paused, stopping, job }]
+    property int opSeq: 0
+    function setOp(id, f) { ops = ops.map(function(o) { return o.id === id ? Object.assign({}, o, f) : o }) }
+    function opOf(id) { for (let i = 0; i < ops.length; i++) if (ops[i].id === id) return ops[i]; return null }
+    function pauseOp(o) {
+        if (!o.job || !o.job.processId) return
+        Quickshell.execDetached(["kill", o.paused ? "-CONT" : "-STOP", String(o.job.processId)])
+        setOp(o.id, { paused: !o.paused })
+    }
+    function cancelOp(o) {
+        if (!o.job) return
+        setOp(o.id, { stopping: true })
+        if (o.paused && o.job.processId) Quickshell.execDetached(["kill", "-CONT", String(o.job.processId)])   // a stopped process cannot end
+        o.job.running = false
+    }
+    function runJob(args, text, after, env) {
+        const id = ++opSeq
+        const job = Sys.run(args, function(r) {
+            const o = files.opOf(id)
+            files.ops = files.ops.filter(function(x) { return x.id !== id })
             // stopped: its last answer can be lost with the process, it still was a cancel
-            if ((r && r.cancelled) || (!r && stopped)) { Ui.progress("", 1); Ui.snack("Cancelled: nothing half-copied was left"); if (after) after(r); return }
+            if ((r && r.cancelled) || (!r && o && o.stopping)) { Ui.snack("Cancelled: nothing half-made was left"); if (after) after(r); return }
             files.done(r)
             if (r && r.pairs && r.pairs.length > 0) files.pushUndo({ kind: r.op === "move" ? "move" : "copy", pairs: r.pairs })
             if (r && r.picture) { files.pushUndo({ kind: "new", path: r.picture }); Ui.snack("The picture from the clipboard is saved here") }
             if (r && r.replaced && r.ok) Ui.snack("Done. A replaced file cannot be undone")
             if (after) after(r)
-        }, function(p) { Ui.progress(text, p, cancel) })
-        Ui.progress(text, -1, cancel)
+        }, function(p) { files.setOp(id, { p: p }) }, env)
+        ops = ops.concat([{ id: id, text: text, p: -1, paused: false, stopping: false, job: job }])
     }
     function paste(dest) {
         if (mode !== "folder" && !dest) return
@@ -553,12 +614,24 @@ Item {
     function compressSel() {
         const l = selected(); if (l.length === 0) return
         const base = l.length === 1 ? l[0].name.replace(/\.[^.\/]*$/, "") : "Archive"
-        Ui.ask({ title: "Compress", text: plural(l.length, "item", "items") + " into one file. End the name with .zip, .tar.gz or .7z.", field: base + ".zip", select: [0, base.length], ok: "Compress",
-                 onOk: function(v) { files.busy("Compressing …"); Sys.run(["compress", files.cur.replace(/\/$/, "") + "/" + v.trim()].concat(l.map(function(e) { return e.path })), function(r) { if (files.done(r)) files.pendingSelect = r.path }) } })
+        const paths = l.map(function(e) { return e.path })
+        const run = function(name, pw) {
+            const out = files.cur.replace(/\/$/, "") + "/" + name.trim()
+            files.runJob(["compress", out].concat(paths), "Compressing " + name.trim(), function(r) { if (r && r.ok) files.pendingSelect = r.path },
+                         pw ? { RICE_ARCHIVE_PW: pw } : undefined)
+        }
+        Ui.ask({ title: "Compress", text: plural(l.length, "item", "items") + " into one file. The ending picks the kind: .zip, .7z, .tar.gz, .tar.xz, .tar.zst",
+                 field: base + ".zip", select: [0, base.length], ok: "Compress", onOk: function(v) { run(v) },
+                 alts: [{ text: "With a password …", fn: function() {
+                     // the name typed so far is kept; only .zip and .7z can be locked
+                     const v = Ui.lastField()
+                     if (!/\.(zip|7z)$/i.test(v.trim())) { Ui.snack("Only .zip and .7z can have a password"); return }
+                     Ui.ask({ icon: "lock", title: "Password for " + v.trim(), text: ".7z also hides the names inside. Keep the password: without it nothing comes out.",
+                              field: "", secret: true, ok: "Compress", onOk: function(pw) { run(v, pw) } })
+                 } }] })
     }
     function extractE(e) {
-        busy("Extracting …")
-        Sys.run(["extract", e.path], function(r) { if (files.done(r)) files.pendingSelect = r.path })
+        runJob(["extract", e.path], "Extracting " + e.name, function(r) { if (r && r.ok) files.pendingSelect = r.path })
     }
     function star(e, on) {
         const l = starred.filter(function(p) { return p !== e.path })
@@ -602,6 +675,17 @@ Item {
                 Ui.snack(r && r.error ? r.error : "It could not be opened")
             })
         } })
+    }
+    // Safely remove: unmounted, then the drive powered off (a disk image is let go)
+    function ejectDrive(p) {
+        if (cur.indexOf(p) === 0) go(Theme.home)
+        busy("Getting it ready to unplug …")
+        Sys.run(["eject", p], function(r) { if (files.done(r, "It can be unplugged now")) files.loadPlaces(); else files.loadPlaces() })
+    }
+    // an .iso or .img opened as a drive (read only); Safely remove lets it go
+    function mountImage(e) {
+        busy("Opening " + e.name + " …")
+        Sys.run(["mount-image", e.path], function(r) { if (files.done(r)) { files.loadPlaces(); files.go(r.path) } })
     }
     function unmount(p) {
         Sys.sh('d="$(findmnt -no SOURCE --target "$1")"; udisksctl unmount -b "$d" >/dev/null 2>&1 || gio mount -u "$1" >/dev/null 2>&1 || notify-send "Files" "It could not be unmounted (is something still using it?)"', [p])
@@ -653,6 +737,7 @@ Item {
             one && e.dir ? { icon: "content_paste", text: "Paste into it", act: function() { files.paste(e.path) } } : null,
             { icon: "edit", text: one ? "Rename" : "Rename them …", key: "F2", act: renameSel },
             { sep: true },
+            one && /\.(iso|img)$/i.test(e.name) ? { icon: "album", text: "Open as a drive", act: function() { files.mountImage(e) } } : null,
             one && k === "archive" ? { icon: "unarchive", text: "Extract here", act: function() { files.extractE(e) } } : null,
             { icon: "folder_zip", text: "Compress …", act: compressSel },
             one && k === "image" ? { icon: "wallpaper", text: "Set as wallpaper", act: function() { files.wallpaper(e) } } : null,
@@ -844,6 +929,42 @@ Item {
                 expanded: !view_.cur.moving && view_.cur.contentY - view_.cur.originY < 40
                 onClicked: Ui.menu([{ icon: "create_new_folder", text: "New folder", act: files.newFolder }, { icon: "note_add", text: "New file", act: files.newFile }]
                                    .concat(files.tplItems()).concat([{ icon: "content_paste", text: "Paste", act: function() { files.paste() } }]), fab, 0, -8)
+            }
+        }
+        // the operations card: what runs now (copying, moving, compressing ...)
+        Rectangle {
+            id: opsCard
+            z: 5
+            anchors.right: parent.right; anchors.rightMargin: 16
+            anchors.bottom: status.top; anchors.bottomMargin: 8
+            width: Math.min(380, parent.width - 32)
+            height: opsCol.implicitHeight + 24
+            radius: Theme.sq ? 0 : Theme.rL
+            color: Theme.surfaceHighest
+            visible: files.ops.length > 0
+            Column {
+                id: opsCol
+                x: 16; y: 12; width: parent.width - 32
+                spacing: 10
+                Repeater {
+                    model: files.ops
+                    Item {
+                        required property var modelData
+                        width: opsCol.width; height: 46
+                        T { text: modelData.text + (modelData.paused ? " (paused)" : ""); role: "label"; width: parent.width - 84; elide: Text.ElideMiddle }
+                        T { visible: modelData.p >= 0; x: parent.width - 84 - implicitWidth - 4; text: Math.round(modelData.p * 100) + " %"; role: "small"; color: Theme.inkVar }
+                        Rectangle {
+                            y: 26; width: parent.width - 84; height: 6; radius: Theme.sq ? 0 : 3
+                            color: Theme.alpha(Theme.primary, 0.18); clip: true
+                            Rectangle { height: parent.height; radius: parent.radius; color: modelData.paused ? Theme.outline : Theme.primary
+                                width: modelData.p >= 0 ? parent.width * modelData.p : parent.width * 0.3
+                                Behavior on width { NumberAnimation { duration: 200 } } }
+                        }
+                        IconBtn { x: parent.width - 80; y: 3; icon: modelData.paused ? "play_arrow" : "pause"; tip: modelData.paused ? "Go on" : "Pause"
+                                  onClicked: files.pauseOp(modelData) }
+                        IconBtn { x: parent.width - 40; y: 3; icon: "close"; tip: "Cancel"; onClicked: files.cancelOp(modelData) }
+                    }
+                }
             }
         }
         FilesDetails {

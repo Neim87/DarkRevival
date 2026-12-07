@@ -138,6 +138,7 @@ Item {
             field.select(s[0], s[1])
         } else dlg.forceActiveFocus()
     }
+    function lastField() { return field.text }
     function dlg_close() { if (!dlg.open) return; dlg.open = false; giveBack() }
     function answer(ok) {
         if (!dlg.open) return
@@ -198,6 +199,7 @@ Item {
                     selectedTextColor: Theme.ink
                     selectByMouse: true
                     clip: true
+                    echoMode: ov.dlgO.secret ? TextInput.Password : TextInput.Normal
                     Keys.onEscapePressed: ov.answer(false)
                     onAccepted: ov.answer(true)
                 }

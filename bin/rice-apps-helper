@@ -222,6 +222,69 @@ def _run_async(begin):
     return res["ok"], res["e"]
 
 
+def _sh(cmd, t=20):
+    rc, o, e = run(cmd, t)
+    return rc, (o or "") + (e or "")
+
+
+def eject(path):
+    """Safely remove: every mounted part of that drive unmounted, then the drive powered off (a disk image: let go)"""
+    rc, src = _sh(["findmnt", "-no", "SOURCE", "--target", path], 5)
+    src = src.strip().splitlines()[0] if src.strip() else ""
+    if not src.startswith("/dev/"):
+        rc, o = _sh(["gio", "mount", "-e", path], 30)    # gvfs (a phone, a network folder)
+        return out({"ok": rc == 0, "error": "" if rc == 0 else o.strip()[-200:]})
+    rc, pk = _sh(["lsblk", "-no", "PKNAME", src], 5)
+    disk = "/dev/" + pk.strip().splitlines()[0] if pk.strip() else src
+    rc, parts = _sh(["lsblk", "-lnpo", "NAME,MOUNTPOINT", disk], 5)
+    for line in parts.splitlines():
+        f = line.split(None, 1)
+        if len(f) == 2 and f[1].strip():
+            rc, o = _sh(["udisksctl", "unmount", "-b", f[0]], 30)
+            if rc != 0:
+                return out({"ok": False, "error": "Something still uses it: " + o.strip()[-160:]})
+    if disk.startswith("/dev/loop"):
+        rc, o = _sh(["udisksctl", "loop-delete", "-b", disk], 20)
+    else:
+        rc, o = _sh(["udisksctl", "power-off", "-b", disk], 30)
+    out({"ok": rc == 0, "error": "" if rc == 0 else o.strip()[-200:]})
+
+
+def mount_image(path):
+    """an .iso / .img opened as a drive (read only), like GNOME's disk image mounter"""
+    rc, o = _sh(["udisksctl", "loop-setup", "-r", "-f", path], 30)
+    m = re.search(r"(/dev/loop\d+)", o)
+    if rc != 0 or not m:
+        return out({"ok": False, "error": o.strip()[-200:] or "It could not be opened"})
+    loop = m.group(1)
+    time.sleep(0.5)
+    rc, parts = _sh(["lsblk", "-lnpo", "NAME,FSTYPE,MOUNTPOINT", loop], 5)
+    for line in parts.splitlines():
+        f = line.split()
+        if len(f) >= 3:                       # mounted already (some desktops do it by themselves)
+            return out({"ok": True, "path": f[2]})
+        if len(f) == 2:
+            rc, o = _sh(["udisksctl", "mount", "-b", f[0]], 30)
+            m2 = re.search(r" at (.+?)\.?$", o.strip())
+            if rc == 0 and m2:
+                return out({"ok": True, "path": m2.group(1)})
+    _sh(["udisksctl", "loop-delete", "-b", loop], 20)
+    out({"ok": False, "error": "Nothing in it could be opened"})
+
+
+def list_dir(d):
+    """one folder's items (Files' list view opens folders inside the list)"""
+    res = []
+    try:
+        for e in os.scandir(d):
+            x = entry(e.path)
+            if x:
+                res.append(x)
+    except OSError as e:
+        return out({"ok": False, "error": e.strerror or str(e), "items": []})
+    out({"ok": True, "items": res})
+
+
 def mount_dev(key):
     Gio, _ = _gio()
     for v in Gio.VolumeMonitor.get().get_volumes():
@@ -1018,12 +1081,69 @@ def extract(a):
     out({"ok": True, "path": dst})
 
 
+def seven_zip_pw(cmd, pw, timeout=3600):
+    """7z with a password typed into it (a pseudo-terminal): never on a command line other users could read"""
+    import pty
+    import select
+    pid, fd = pty.fork()
+    if pid == 0:
+        try:
+            os.execvp(cmd[0], cmd)
+        finally:
+            os._exit(127)
+    buf, sent, t0 = b"", 0, time.time()
+    while True:
+        if time.time() - t0 > timeout:
+            os.kill(pid, signal.SIGTERM)
+            break
+        r, _, _ = select.select([fd], [], [], 1)
+        if not r:
+            continue
+        try:
+            chunk = os.read(fd, 4096)
+        except OSError:
+            break
+        if not chunk:
+            break
+        buf = (buf + chunk)[-2000:]
+        # it asks once, and once more to check
+        while sent < 2 and buf.lower().count(b"password") > sent:
+            os.write(fd, pw.encode() + b"\n")
+            sent += 1
+    _, st = os.waitpid(pid, 0)
+    tail = buf.decode("utf-8", "replace").replace("\r", "").strip().splitlines()
+    return os.waitstatus_to_exitcode(st), (tail[-1] if tail else "")
+
+
 def compress(o, srcs):
     srcs = [os.path.abspath(s) for s in srcs]
     base = os.path.dirname(srcs[0])
     o = unique(base, os.path.basename(o))
     names = [os.path.relpath(s, base) for s in srcs]
-    if shutil.which("bsdtar"):
+    pw = os.environ.get("RICE_ARCHIVE_PW", "")
+    if pw:
+        # a password: .zip (AES-256) or .7z (the names inside are hidden too), through 7z
+        z = shutil.which("7z") or shutil.which("7za")
+        if not z:
+            return out({"ok": False, "error": "A password needs 7-Zip (sudo pacman -S 7zip)"})
+        if o.lower().endswith(".zip"):
+            cmd = [z, "a", "-tzip", "-mem=AES256", "-p", o, "--"] + names
+        elif o.lower().endswith(".7z"):
+            cmd = [z, "a", "-t7z", "-mhe=on", "-p", o, "--"] + names
+        else:
+            return out({"ok": False, "error": "Only .zip and .7z can have a password"})
+        cwd = os.getcwd()
+        os.chdir(base)
+        try:
+            rc, er = seven_zip_pw(cmd, pw)
+        finally:
+            os.chdir(cwd)
+        if rc != 0 and os.path.exists(o):
+            os.remove(o)
+        return out({"ok": rc == 0, "path": o, "error": "" if rc == 0 else (er or "7-Zip failed")[-200:]})
+    if o.lower().endswith(".7z") and (shutil.which("7z") or shutil.which("7za")):
+        cmd = ["bash", "-c", 'cd "$1" && shift && "$@"', "_", base, shutil.which("7z") or shutil.which("7za"), "a", "-t7z", o, "--"] + names
+    elif shutil.which("bsdtar"):
         cmd = ["bsdtar", "-a", "-cf", o, "-C", base, "--"] + names
     elif shutil.which("zip"):
         cmd = ["bash", "-c", 'cd "$1" && shift && o="$1" && shift && zip -qr "$o" -- "$@"', "_", base, o] + names
@@ -1743,6 +1863,12 @@ def main():
             move_pairs(ps)
     elif c == "rename-many" and len(a) >= 3:
         rename_many(a[1], a[2:])
+    elif c == "eject" and len(a) == 2:
+        eject(a[1])
+    elif c == "mount-image" and len(a) == 2:
+        mount_image(a[1])
+    elif c == "list" and len(a) == 2:
+        list_dir(a[1])
     elif c == "templates":
         templates()
     elif c == "new-from" and len(a) == 3:

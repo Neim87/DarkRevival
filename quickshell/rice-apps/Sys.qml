@@ -8,8 +8,10 @@ Singleton {
     readonly property string helper: Quickshell.env("HOME") + "/.local/bin/rice-apps-helper"
     property Component jobC: Component { Job { } }
     // run(["places"], function(json) {...}, function(progress) {...})
-    function run(args, done, prog) {
+    // env: more environment for it (a password goes this way: other users can read command lines, not environments)
+    function run(args, done, prog, env) {
         const j = jobC.createObject(s, { command: ["python3", helper].concat(args), done: done || null, prog: prog || null })
+        if (env) j.environment = env
         j.running = true
         return j
     }

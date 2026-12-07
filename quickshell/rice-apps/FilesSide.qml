@@ -57,7 +57,8 @@ Item {
                     usage: modelData.total > 0 ? 1 - modelData.free / modelData.total : -1
                     sub: Theme.size(modelData.free) + " free of " + Theme.size(modelData.total)
                     on: side.fa.mode === "folder" && side.fa.cur === modelData.path; onClicked: side.fa.go(modelData.path)
-                    onMenu: function(it) { if (modelData.removable) Ui.menu([{ icon: "eject", text: "Unmount", act: function() { side.fa.unmount(modelData.path) } }], it, it.width - 20, it.height / 2) } }
+                    onMenu: function(it) { if (modelData.removable) Ui.menu([{ icon: "eject", text: "Safely remove", act: function() { side.fa.ejectDrive(modelData.path) } },
+                                                                            { icon: "folder_off", text: "Unmount only", act: function() { side.fa.unmount(modelData.path) } }], it, it.width - 20, it.height / 2) } }
             }
             // gvfs: drives not mounted yet (a click mounts them), phones, network folders
             Head { text: "Devices"; visible: !side.rail && (side.p.devices || []).length > 0 }
@@ -66,7 +67,7 @@ Item {
                 NavItem { required property var modelData; fa: side.fa; rail: side.rail; icon: modelData.icon; text: modelData.name; path: modelData.path || ""
                     sub: modelData.mounted ? "" : "Not opened yet: click to open"
                     on: modelData.mounted && side.fa.mode === "folder" && side.fa.cur === modelData.path; onClicked: side.fa.mountDev(modelData)
-                    onMenu: function(it) { if (modelData.mounted) Ui.menu([{ icon: "eject", text: "Unmount", act: function() { side.fa.unmount(modelData.path) } }], it, it.width - 20, it.height / 2) } }
+                    onMenu: function(it) { if (modelData.mounted) Ui.menu([{ icon: "eject", text: "Safely remove", act: function() { side.fa.ejectDrive(modelData.path) } }], it, it.width - 20, it.height / 2) } }
             }
             NavItem { fa: side.fa; rail: side.rail; icon: "lan"; text: "Connect to server"; onClicked: side.fa.connectServer() }
             Item { width: 1; height: 8 }

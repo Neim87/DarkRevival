@@ -28,6 +28,10 @@ Item {
     readonly property bool selected: fa.sel[filePath] === true
     readonly property bool cut: fa.cutSet[filePath] === true
     readonly property string kind: Theme.kind(fileName, fileIsDir)
+    // how deep in the opened folders (0: in the folder you are in) and the arrow that opens a folder in the list
+    readonly property int depth: fa.mode === "folder" && filePath.indexOf(fa.cur + "/") === 0 ? Math.max(0, filePath.substring(fa.cur.length + 1).split("/").length - 1) : 0
+    readonly property bool canOpen: fileIsDir && fa.mode === "folder" && fa.query === ""
+    readonly property real indent: depth * 22 + (fa.mode === "folder" ? 24 : 0)
     readonly property bool dropOn: da.containsDrag && !(selected && da.drag.source)
     function want() { if (["video", "pdf", "audio", "doc", "app"].indexOf(kind) >= 0) fv.needThumb(filePath) }
     onFilePathChanged: want()
@@ -42,9 +46,18 @@ Item {
         border.color: Theme.primary
         Layer { area: ma; ink: c.selected ? Theme.inkSecondaryC : Theme.ink }
     }
+    Ic {
+        visible: c.canOpen
+        z: 3        // above the row's own mouse area
+        x: 6 + c.depth * 22; anchors.verticalCenter: parent.verticalCenter
+        name: "chevron_right"; size: 20; color: Theme.inkVar
+        rotation: c.fa.isOpen(c.filePath) ? 90 : 0
+        Behavior on rotation { NumberAnimation { duration: 160 } }
+        MouseArea { anchors.fill: parent; anchors.margins: -6; cursorShape: Qt.PointingHandCursor; onClicked: c.fa.toggleOpen(c.filePath) }
+    }
     FileTile {
         id: tile
-        x: 14; anchors.verticalCenter: parent.verticalCenter
+        x: 14 + c.indent; anchors.verticalCenter: parent.verticalCenter
         width: 30; height: 30
         path: c.filePath; name: c.fileName; isDir: c.fileIsDir
         thumb: c.fa.thumbs[c.filePath] || ""
@@ -53,7 +66,7 @@ Item {
         opacity: c.cut ? 0.45 : 1
     }
     T {
-        x: 56
+        x: 56 + c.indent
         width: c.width - x - c.lv.cDate - c.lv.cSize - 8
         anchors.verticalCenter: parent.verticalCenter
         text: c.fileName
