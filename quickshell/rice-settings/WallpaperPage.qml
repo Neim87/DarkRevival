@@ -34,6 +34,10 @@ Item {
         id: pick
         stdout: StdioCollector { onStreamFinished: { const d = text.trim(); if (d) page.walls(["folder", "add", d], I18n.t("Folder added")) } }
     }
+    // local edit: the gallery shows one subfolder at a time ("" = all)
+    property string wfolder: ""
+    function wdir(p) { return p.substring(0, p.lastIndexOf("/")) }
+    function wfolders() { const s = {}; (w.walls || []).forEach(function(x) { s[wdir(x.path)] = 1 }); return Object.keys(s).sort() }
     function home(p) { return (p || "").replace(Quickshell.env("HOME"), "~") }
     readonly property bool liveOn: (st.live && st.live.now) ? true : false
     Process {
@@ -153,13 +157,23 @@ Item {
             text: I18n.t("Your wallpapers")
             sub: page.w.dir ? (page.w.walls.length + " " + I18n.t("in") + " " + ((page.w.dirs || []).length > 1 ? (page.w.dirs.length + " " + I18n.t("folders")) : page.home(page.w.dir)) + ". " + I18n.t("Click one to use it.")) : I18n.t("No wallpaper folder found (~/Pictures/Wallpapers).")
         }
+        Flow {
+            width: parent.width
+            spacing: 8
+            visible: page.wfolders().length > 1
+            Btn { text: I18n.t("All"); variant: page.wfolder === "" ? "filled" : "tonal"; onClicked: page.wfolder = "" }
+            Repeater {
+                model: page.wfolders()
+                delegate: Btn { text: modelData.substring(modelData.lastIndexOf("/") + 1); variant: page.wfolder === modelData ? "filled" : "tonal"; onClicked: page.wfolder = modelData }
+            }
+        }
         Grid {
             id: grid
             width: parent.width
             columns: width > 760 ? 4 : 3
             spacing: 10
             Repeater {
-                model: page.w.walls || []
+                model: (page.w.walls || []).filter(function(x) { return !page.wfolder || page.wdir(x.path) === page.wfolder })
                 delegate: Item {
                     id: wt
                     readonly property bool on: page.w.current === modelData.path

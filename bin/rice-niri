@@ -566,7 +566,7 @@ def input_section(s):
     tp.append("dwt")
     L = block("keyboard", kb) + block("mouse", mouse) + block("touchpad", tp)
     # like Hyprland's follow_mouse = 1 (off by default in niri: it is easy to lose focus by accident)
-    L += ["focus-follows-mouse max-scroll-amount=\"0%\"", "warp-mouse-to-focus"]
+    # local edit: no focus-follows-mouse, no warp-mouse-to-focus, as in the user's setup before DarkShadow
     return block("input", L)
 
 

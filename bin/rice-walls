@@ -131,6 +131,9 @@ def pics_root():
 
 
 def candidate_dirs():
+    only = (os.environ.get("WALLPAPER_DIR") or HOME + "/Pictures/Wallpapers").rstrip("/")
+    if os.path.isdir(only):  # local edit: only this folder (WALLPAPER_DIR or ~/Pictures/Wallpapers)
+        return [only]
     pics = xdg_pictures()
     out = []
     for d in (os.environ.get("WALLPAPER_DIR", ""), HOME + "/Pictures/Wallpapers", HOME + "/Wallpapers", pics + "/Wallpapers", pics):

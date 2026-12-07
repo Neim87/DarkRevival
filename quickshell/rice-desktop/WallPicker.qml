@@ -74,6 +74,9 @@ PanelWindow {
             try { const f = JSON.parse(l.slice(1).join("\n").trim() || "[]"); if (Array.isArray(f)) wp.favs = f.filter(function(x) { return typeof x === "string" }) } catch (e) { }
         } }
     }
+    // local edit: one chip per subfolder (kind "dir:<path>")
+    function wdir(p) { return p.substring(0, p.lastIndexOf("/")) }
+    readonly property var folders: { const s = {}; all.forEach(function(w) { s[wdir(w.path)] = 1 }); const l = Object.keys(s).sort(); return l.length > 1 ? l : [] }
     readonly property int nLive: all.filter(function(w) { return w.live === true }).length
     readonly property var shown: {
         const q = query.toLowerCase()
@@ -81,6 +84,7 @@ PanelWindow {
             if (wp.kind === "pics" && w.live === true) return false
             if (wp.kind === "live" && w.live !== true) return false
             if (wp.kind === "favs" && wp.favs.indexOf(w.path) < 0) return false
+            if (wp.kind.indexOf("dir:") === 0 && wp.wdir(w.path) !== wp.kind.slice(4)) return false
             return q === "" || w.name.toLowerCase().indexOf(q) >= 0
         })
     }
@@ -454,6 +458,7 @@ PanelWindow {
                 spacing: 4
                 Repeater {
                     model: [{ k: "all", n: Tr.t("All"), i: "apps" }, { k: "pics", n: Tr.t("Pictures"), i: "image" }, { k: "live", n: Tr.t("Live"), i: "play_circle" }, { k: "favs", n: Tr.t("Favourites"), i: "star" }]
+                        .concat(wp.folders.map(function(d) { return { k: "dir:" + d, n: d.substring(d.lastIndexOf("/") + 1), i: "folder" } }))
                     delegate: Rectangle {
                         id: ch
                         readonly property bool on: wp.kind === modelData.k
