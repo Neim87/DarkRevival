@@ -135,7 +135,9 @@ Item {
         for (let i = 0; i < count; i++) { const e = at(i); if (e && e.path === path) return i }
         return -1
     }
-    function afterLoad() {
+    // later, not in the models' signal: `count` (a binding) still says the old folder's number there
+    function afterLoad() { if (pendingSelect !== "") Qt.callLater(selectPending) }
+    function selectPending() {
         if (pendingSelect === "") return
         const i = indexOf(pendingSelect)
         if (i < 0) return
