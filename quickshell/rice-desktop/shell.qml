@@ -356,7 +356,7 @@ ShellRoot {
     property bool busy: false
     // on the Infinite Desktop's canvas the windows float, so they leave the widgets alone (the tiled-window rule
     // the setting describes); otherwise one window a screen away hid every widget there
-    readonly property bool hideWidgets: autoHide && busy && !editing && !locked && !Infinite.here
+    readonly property bool hideWidgets: autoHide && busy && !editing && !locked
     Binding { target: Look; property: "covered"; value: root.busy && !root.editing && !root.locked }
     Process {
         id: busyProc
@@ -747,12 +747,6 @@ ShellRoot {
     }
     // niri: the blurred wallpaper behind the workspaces in the overview (SUPER + Tab)
     NiriBackdrop { path: root.wallpaper }
-    // Infinite Desktop: the wallpaper moves with the canvas (Hyprland); every screen is a part of it
-    WallCanvas { path: root.wallpaper }
-    Variants {
-        model: Mon.others
-        WallCanvas { required property var modelData; scr: modelData; path: root.wallpaper }
-    }
 
     // V4.96: the widget editor (and its big side panel) is made when Edit mode starts and let go when it ends; it sat
     // in memory all the time before

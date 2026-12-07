@@ -98,7 +98,7 @@ PanelWindow {
     // auto-hide: shown while the pointer is on it (and a moment after it leaves)
     property bool peek: false
     // Infinite Desktop: it gets out of the way while you move the canvas (SUPER + ALT + mouse)
-    readonly property bool shownBar: (!hideOn || peek || !on) && !(on && Infinite.hideUi)
+    readonly property bool shownBar: (!hideOn || peek || !on)
     Timer { id: leaveT; interval: 700; onTriggered: bar.peek = false }
     readonly property bool island: sty === "island"
     readonly property bool floating: sty !== "flat" && sty !== "frame"
