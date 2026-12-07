@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""rice-wm: which window manager runs DarkShadow's Shell (Hyprland or niri), and the few things the shell asks it.
+"""rice-wm: is niri running (Dark Revival is niri only), and the few things the shell asks it.
 
-  rice-wm                          hyprland | niri | none
-  rice-wm label                    Hyprland | niri
-  rice-wm version                  "Hyprland 0.56.2" / "niri 26.04"
+  rice-wm                          niri | none
+  rice-wm label                    niri
+  rice-wm version                  "niri 26.04"
   rice-wm workspace N|e+1|e-1      go to workspace N (the next / previous one)
   rice-wm move-to N                move the focused window to workspace N
-  rice-wm dpms off|on              screens off / on (hypridle)
+  rice-wm dpms off|on              screens off / on (hypridle starts it)
   rice-wm exit                     log out (leave the window manager)
   rice-wm reload                   read the config again (niri: rice-niri writes it again, niri reloads it)
   rice-wm monitors                 JSON: [{name, width, height, x, y, pw, ph, scale, rate, focused}]
@@ -15,7 +15,7 @@
   rice-wm kbd-next                 next keyboard layout
   rice-wm kbd                      JSON: {names: [...], active: "Polish"}
 
-Scripts and the Quickshell apps call this, so each of them works on both window managers.
+Scripts and the Quickshell apps call this instead of niri msg.
 """
 import json
 import os
@@ -28,21 +28,16 @@ BIN = HOME + "/.local/bin"
 
 
 def detect():
-    """niri or hyprland: from the environment the compositor gives its programs, else from what runs"""
+    """niri: from the environment niri gives its programs, else from what runs"""
     run = os.environ.get("XDG_RUNTIME_DIR", "/run/user/%d" % os.getuid())
     sock = os.environ.get("NIRI_SOCKET", "")
     if sock and os.path.exists(sock):
         return "niri"
-    sig = os.environ.get("HYPRLAND_INSTANCE_SIGNATURE", "")
-    if sig and os.path.isdir("%s/hypr/%s" % (run, sig)):
-        return "hyprland"
     cur = (os.environ.get("XDG_CURRENT_DESKTOP", "") + ":" + os.environ.get("XDG_SESSION_DESKTOP", "")).lower()
     if "niri" in cur and niri_socket():
         return "niri"
-    if "hyprland" in cur and shutil.which("hyprctl"):
-        return "hyprland"
     # started from somewhere else (a TTY, ssh, a systemd unit): what runs now
-    for name, wm in (("niri", "niri"), ("Hyprland", "hyprland"), (".Hyprland-wrapp", "hyprland")):
+    for name, wm in (("niri", "niri"),):
         try:
             if subprocess.run(["pgrep", "-x", name], stdout=subprocess.DEVNULL, timeout=2).returncode == 0:
                 return wm
@@ -96,13 +91,6 @@ def nj(*what):
         return None
 
 
-def hj(*what):
-    try:
-        return json.loads(out(["hyprctl", "-j"] + list(what)))
-    except Exception:
-        return None
-
-
 def niri_version():
     v = out(["niri", "--version"]).strip()          # "niri 26.04 (abc123)"
     parts = v.split()
@@ -114,9 +102,6 @@ def version():
     if wm == "niri":
         v = niri_version()
         return ("niri " + v).strip()
-    if wm == "hyprland":
-        j = hj("version") or {}
-        return ("Hyprland " + str(j.get("tag", "") or "").lstrip("v")).strip()
     return ""
 
 
@@ -135,25 +120,12 @@ def monitors():
                         "pw": mode.get("width") or lg["width"], "ph": mode.get("height") or lg["height"],
                         "scale": lg.get("scale", 1), "rate": round((mode.get("refresh_rate") or 60000) / 1000.0, 2),
                         "focused": name == foc})
-    elif wm == "hyprland":
-        for m in hj("monitors") or []:
-            sc = m.get("scale") or 1
-            res.append({"name": m["name"], "width": int(m["width"] / sc), "height": int(m["height"] / sc),
-                        "x": m["x"], "y": m["y"], "pw": m["width"], "ph": m["height"], "scale": sc,
-                        "rate": round(m.get("refreshRate", 60), 2), "focused": bool(m.get("focused"))})
     return res
 
 
 def window_rect(title):
     wm = detect()
-    if wm == "hyprland":
-        mons = {m.get("id"): m for m in hj("monitors") or []}
-        for c in hj("clients") or []:
-            if c.get("title") == title:
-                m = mons.get(c.get("monitor")) or {}
-                return "%s %d %d %d %d" % (m.get("name", ""), c["at"][0] - m.get("x", 0), c["at"][1] - m.get("y", 0),
-                                           c["size"][0], c["size"][1])
-    elif wm == "niri":
+    if wm == "niri":
         wss = {w["id"]: w for w in nj("workspaces") or []}
         for w in nj("windows") or []:
             if w.get("title") != title:
@@ -177,9 +149,6 @@ def workspace(n):
         if n == "e-1":
             return quiet(["niri", "msg", "action", "focus-workspace-up"])
         return quiet(["niri", "msg", "action", "focus-workspace", str(n)])
-    if wm == "hyprland":
-        return quiet(["hyprctl", "dispatch", 'hl.dsp.focus({ workspace = "%s" })' % n]) or \
-            quiet(["hyprctl", "dispatch", "workspace", str(n)])
     return False
 
 
@@ -187,9 +156,6 @@ def move_to(n):
     wm = detect()
     if wm == "niri":
         return quiet(["niri", "msg", "action", "move-window-to-workspace", str(n)])
-    if wm == "hyprland":
-        return quiet(["hyprctl", "dispatch", 'hl.dsp.window.move({ workspace = "%s" })' % n]) or \
-            quiet(["hyprctl", "dispatch", "movetoworkspace", str(n)])
     return False
 
 
@@ -197,13 +163,6 @@ def dpms(state):
     wm = detect()
     if wm == "niri":
         return quiet(["niri", "msg", "action", "power-off-monitors" if state == "off" else "power-on-monitors"])
-    if wm == "hyprland":
-        # Hyprland 0.55 (Lua) and older releases use different dispatcher syntax; try both
-        for cmd in (["hyprctl", "dispatch", "dpms", state],
-                    ["hyprctl", "dispatch", 'hl.dsp.dpms({ action = "%s" })' % state],
-                    ["hyprctl", "dispatch", 'hl.dsp.dpms("%s")' % state]):
-            if out(cmd).strip().lower() == "ok":
-                return True
     return False
 
 
@@ -211,10 +170,6 @@ def leave():
     wm = detect()
     if wm == "niri":
         return quiet(["niri", "msg", "action", "quit", "--skip-confirmation"])
-    if wm == "hyprland":
-        if shutil.which("hyprshutdown"):
-            return quiet(["hyprshutdown"], timeout=30)
-        return quiet(["hyprctl", "dispatch", "hl.dsp.exit()"]) or quiet(["hyprctl", "dispatch", "exit"])
     return quiet(["loginctl", "terminate-session", os.environ.get("XDG_SESSION_ID", "self")])
 
 
@@ -225,8 +180,6 @@ def reload():
         if os.access(BIN + "/rice-niri", os.X_OK):
             return quiet([BIN + "/rice-niri", "apply"], timeout=20)
         return True
-    if wm == "hyprland":
-        return quiet(["hyprctl", "reload"], timeout=8)
     return False
 
 
@@ -237,10 +190,6 @@ def kbd():
         names = j.get("names") or []
         i = j.get("current_idx") or 0
         return {"names": names, "active": names[i] if 0 <= i < len(names) else ""}
-    if wm == "hyprland":
-        for k in (hj("devices") or {}).get("keyboards", []):
-            if k.get("main"):
-                return {"names": [], "active": k.get("active_keymap", "")}
     return {"names": [], "active": ""}
 
 
@@ -248,8 +197,6 @@ def kbd_next():
     wm = detect()
     if wm == "niri":
         return quiet(["niri", "msg", "action", "switch-layout", "next"])
-    if wm == "hyprland":
-        return quiet(["hyprctl", "switchxkblayout", "all", "next"])
     return False
 
 
@@ -259,7 +206,7 @@ def main(a):
     if c in ("name", "detect"):
         print(detect())
     elif c == "label":
-        print({"niri": "niri", "hyprland": "Hyprland"}.get(detect(), "Wayland"))
+        print({"niri": "niri"}.get(detect(), "Wayland"))
     elif c == "version":
         print(version())
     elif c == "niri-version":

@@ -1,18 +1,16 @@
 pragma Singleton
 import Quickshell
 import Quickshell.Io
-import Quickshell.Hyprland
 import QtQuick
 
-// The window manager the shell runs in: Hyprland or niri. The bar, the island and the game bar ask this for the
-// workspaces and the focused window, so they work the same on both.
-// Hyprland: Quickshell's own Hyprland module. niri: `niri msg --json event-stream` (the workspaces of each monitor,
-// the windows, the focused one), kept up to date as niri sends changes.
+// niri, the window manager of Dark Revival. The bar, the island and the game bar ask this for the workspaces and the
+// focused window: `niri msg --json event-stream` (the workspaces of each monitor, the windows, the focused one),
+// kept up to date as niri sends changes.
 Singleton {
     id: wm
     readonly property bool niri: !!Quickshell.env("NIRI_SOCKET")
-    readonly property bool hypr: !niri
-    readonly property string name: niri ? "niri" : "Hyprland"
+    readonly property bool hypr: false   // Dark Revival is niri only
+    readonly property string name: "niri"
 
     // ---------- niri: what the event stream says ----------
     property var nWs: []                 // [{id, idx, name, output, is_active, is_focused, active_window_id}]
@@ -107,48 +105,31 @@ Singleton {
         return nWs.filter(w => w.output === o).sort((a, b) => a.idx - b.idx)
     }
 
-    // ---------- what the shell asks (the same on both) ----------
+    // ---------- what the shell asks ----------
     // the number of the active workspace (niri: its place on the focused monitor, 1 = the top one)
     readonly property int focusedId: {
-        if (niri) {
-            tick
-            const f = nWs.find(w => w.is_focused) || nWs.find(w => w.is_active && w.output === focusedOutput)
-            return f ? f.idx : 1
-        }
-        return Hyprland.focusedWorkspace ? Hyprland.focusedWorkspace.id : 1
+        tick
+        const f = nWs.find(w => w.is_focused) || nWs.find(w => w.is_active && w.output === focusedOutput)
+        return f ? f.idx : 1
     }
     // a workspace with windows on it
     function occupied(n) {
-        if (niri) {
-            const w = wm.nWs.find(x => x.idx === n && x.output === wm.focusedOutput)
-            return !!(w && wm.occupiedMap[w.id])
-        }
-        const l = Hyprland.workspaces.values
-        for (let i = 0; i < l.length; i++) if (l[i].id === n && l[i].toplevels && l[i].toplevels.values.length > 0) return true
-        return false
+        const w = wm.nWs.find(x => x.idx === n && x.output === wm.focusedOutput)
+        return !!(w && wm.occupiedMap[w.id])
     }
     // the highest workspace number in use (at least `min`)
     function maxWs(min) {
         let m = min || 1
-        if (niri) {
-            // niri always keeps one empty workspace at the end: it is not counted
-            const l = wsOn("")
-            for (const w of l) if ((wm.occupiedMap[w.id] || w.is_active) && w.idx > m) m = w.idx
-            return Math.min(m, 20)
-        }
-        const l = Hyprland.workspaces.values
-        for (let i = 0; i < l.length; i++) if (l[i].id > m && l[i].id <= 20) m = l[i].id
-        return m
+        // niri always keeps one empty workspace at the end: it is not counted
+        const l = wsOn("")
+        for (const w of l) if ((wm.occupiedMap[w.id] || w.is_active) && w.idx > m) m = w.idx
+        return Math.min(m, 20)
     }
     // the focused window: its title and app
     readonly property var focusedWindow: {
         tick; titleTick
-        if (niri) {
-            const w = nFocusWin !== null ? nWin[nFocusWin] : null
-            return w ? { title: w.title || "", appId: w.app_id || "", floating: w.is_floating === true } : null
-        }
-        const t = Hyprland.activeToplevel
-        return t ? { title: t.title || "", appId: t.lastIpcObject ? (t.lastIpcObject.class || "") : "", floating: false } : null
+        const w = nFocusWin !== null ? nWin[nFocusWin] : null
+        return w ? { title: w.title || "", appId: w.app_id || "", floating: w.is_floating === true } : null
     }
     readonly property string activeTitle: focusedWindow ? focusedWindow.title : ""
     readonly property string activeApp: focusedWindow ? focusedWindow.appId : ""

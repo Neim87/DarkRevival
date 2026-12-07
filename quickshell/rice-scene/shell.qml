@@ -1,7 +1,6 @@
 import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
-import Quickshell.Hyprland
 import Quickshell.Services.Mpris
 import QtQuick
 import QtQuick.Shapes
@@ -90,8 +89,7 @@ ShellRoot {
             WlrLayershell.namespace: "rice-scene"
             mask: Region {}
             // windows on this screen's workspace: the scene waits under them (Hyprland; on niri it always moves)
-            readonly property var hmon: Hyprland.monitorFor(modelData)
-            readonly property bool covered: !!(hmon && hmon.activeWorkspace && hmon.activeWorkspace.toplevels.values.length > 0)
+            readonly property bool covered: false   // only Hyprland told us (Dark Revival is niri only)
 
             Loader {
                 anchors.fill: parent

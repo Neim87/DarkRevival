@@ -1,6 +1,5 @@
 import Quickshell
 import Quickshell.Wayland
-import Quickshell.Hyprland
 import QtQuick
 
 // V6.10 Vibe > Edge glow: a soft light along the bottom of the screen that moves with the music, on the desktop
@@ -17,7 +16,7 @@ PanelWindow {
     WlrLayershell.namespace: "rice-vibe-edge"
     mask: Region { }
 
-    readonly property var hmon: Wm.hypr && screen ? Hyprland.monitorFor(screen) : null
+    readonly property var hmon: null   // the fullscreen check was Hyprland only (Dark Revival is niri only)
     // V6.11: it goes on under windows (you see it through see-through ones); a full-screen window stops it
     readonly property bool full: !!(hmon && hmon.activeWorkspace && hmon.activeWorkspace.hasFullscreen === true)
     readonly property bool on: Player.playing && !full && !Look.lite

@@ -1,6 +1,5 @@
 import Quickshell
 import Quickshell.Wayland
-import Quickshell.Hyprland
 import QtQuick
 import QtQuick.Effects
 
@@ -20,7 +19,7 @@ PanelWindow {
     mask: Region { }
 
     readonly property real lsz: Vibe.lyricsSize === "small" ? 32 : (Vibe.lyricsSize === "large" ? 60 : 44)
-    readonly property var hmon: Wm.hypr && screen ? Hyprland.monitorFor(screen) : null
+    readonly property var hmon: null   // the fullscreen check was Hyprland only (Dark Revival is niri only)
     readonly property bool full: !!(hmon && hmon.activeWorkspace && hmon.activeWorkspace.hasFullscreen === true)
     readonly property bool on: Player.playing && Lyrics.lines.length > 0 && !full && !Look.lite
     LyricsUser { active: true }

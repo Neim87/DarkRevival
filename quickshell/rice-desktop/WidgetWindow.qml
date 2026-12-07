@@ -96,15 +96,7 @@ PanelWindow {
     onDefHChanged: Qt.callLater(adopt)
     Component.onCompleted: {
         adopt()
-        // Hyprland tells us when you click outside this widget. Made on the fly, so a Quickshell without Hyprland
-        // support only loses this one nicety instead of failing to load the whole shell.
-        // (niri has no focus grab: there a click outside ends the typing through the mask instead)
-        if (keys && !Wm.niri) {
-            try {
-                grab = Qt.createQmlObject('import Quickshell.Hyprland\nHyprlandFocusGrab { property var win; windows: [win]; active: false; onCleared: win.releaseKeys() }', w, "focusgrab")
-                grab.win = w
-            } catch (e) { grab = null }
-        }
+        // niri has no focus grab: a click outside ends the typing through the mask
     }
 
     visible: active && fk > 0.01

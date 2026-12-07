@@ -97,7 +97,6 @@ PanelWindow {
             sn.wins = []; sn.hoverWin = -1; sn.busy = false
             sn.open = true; sn.t = 1
             ack.running = true
-            if (Wm.hypr) winsProc.running = true
             editProc.running = true
             if (sn.mode === "screen") sn.pickScreen()
             focusT.restart()
@@ -162,7 +161,7 @@ PanelWindow {
         glide = true; setSel(0, 0, 0, 0)
     }
     function setMode(m) {
-        if (m === "window" && !Wm.hypr) return
+        if (m === "window") return   // a window shot: Hyprland only
         if (m === "color" && rec) return
         mode = m
         Sfx.play("click")
@@ -389,7 +388,7 @@ PanelWindow {
         property string icon: ""
         property string glyph: ""
         readonly property bool on: sn.mode === m
-        enabled: m !== "window" || Wm.hypr
+        enabled: m !== "window"
         opacity: enabled ? 1 : 0.35
         height: 44; radius: Look.sq ? 0 : (22)
         width: on ? mbRow.implicitWidth + 32 : 48

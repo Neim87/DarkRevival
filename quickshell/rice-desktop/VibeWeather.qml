@@ -1,6 +1,5 @@
 import Quickshell
 import Quickshell.Wayland
-import Quickshell.Hyprland
 import QtQuick
 import QtQuick.Shapes
 
@@ -21,7 +20,7 @@ PanelWindow {
 
     readonly property string kind: Vibe.fall
     readonly property bool heavy: kind === "storm" || (Vibe.tryWeather === "" && Vibe.weatherMode === "live" && Vibe.skyHeavy)
-    readonly property var hmon: Wm.hypr && screen ? Hyprland.monitorFor(screen) : null
+    readonly property var hmon: null   // the fullscreen check was Hyprland only (Dark Revival is niri only)
     readonly property bool full: !!(hmon && hmon.activeWorkspace && hmon.activeWorkspace.hasFullscreen === true)
     readonly property bool run: kind !== "" && !Look.lite && (!full || Vibe.tryWeather !== "")
     readonly property real ww: width
