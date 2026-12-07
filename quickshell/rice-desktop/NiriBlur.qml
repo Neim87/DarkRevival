@@ -46,7 +46,9 @@ Item {
         return { x: r.x, y: r.y, k: k }
     }
     readonly property int count: Math.min(8, items ? items.length : 0)
-    readonly property int steps: 6
+    // steps per corner: a small corner needs few, a big round end (the dock, pills) needs more or it shows as stairs
+    readonly property real maxR: Math.max(radius, ...((radii || []).map(r => Number(r) || 0)), 0)
+    readonly property int steps: maxR <= 12 ? 6 : (maxR <= 24 ? 12 : 20)
     Repeater {
         id: mirrors
         model: nb.count
@@ -86,7 +88,7 @@ Item {
     function rebuild() {
         if (!Wm.niri || win === null) return
         const n = count
-        if (helper && made === n) return
+        if (helper && made === n * 100 + nb.steps) return
         if (helper) { try { helper.clear(); helper.destroy() } catch (e) { } helper = null }
         let regs = ""
         const m = n * nb.steps
@@ -100,7 +102,7 @@ Item {
                 " function apply() { if (!win) return true; try { win.BackgroundEffect.blurRegion = reg; return true } catch (e) { return false } }\n" +
                 " function clear() { try { if (win) win.BackgroundEffect.blurRegion = null } catch (e) { } }\n}", nb, "niriblur")
         } catch (e) { helper = null; made = -2; return }      // this Quickshell cannot blur
-        made = n
+        made = n * 100 + nb.steps
         helper.win = Qt.binding(() => nb.win)
         helper.boxes = Qt.binding(() => { const l = []; for (let i = 0; i < mirrors.count; i++) { const it = mirrors.itemAt(i); for (let j = 0; j < nb.steps; j++) l.push(it ? it.step(j) : null) } return l })
         helper.want = Qt.binding(() => nb.want)
@@ -120,5 +122,6 @@ Item {
     function reapply() { if (!helper) return; try { helper.clear() } catch (e) { } if (!helper.apply()) { helper.destroy(); helper = null; made = -2 } }
     onWinChanged: if (made !== -2) Qt.callLater(rebuild)
     onCountChanged: if (made !== -2) Qt.callLater(rebuild)
+    onStepsChanged: if (made !== -2) Qt.callLater(rebuild)
     Component.onCompleted: if (made !== -2) Qt.callLater(rebuild)
 }
