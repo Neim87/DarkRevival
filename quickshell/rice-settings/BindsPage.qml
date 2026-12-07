@@ -108,20 +108,6 @@ Column {
         }
     }
 
-    // what a key can do, without knowing the command: one click fills it in
-    Flow {
-        width: parent.width; spacing: 6
-        Repeater {
-            model: page.niri ? [] : [
-                { n: "Minimize the window", c: "~/.local/bin/rice-win minimize" }, { n: "Bring back a minimized window", c: "~/.local/bin/rice-win restore" },
-                { n: "Stack windows (tabs)", c: "~/.local/bin/rice-win stack" }, { n: "Fullscreen", c: "hyprctl dispatch fullscreen 0" }, { n: "Maximize (keep the bar)", c: "hyprctl dispatch fullscreen 1" },
-                { n: "Web browser", c: "~/.local/bin/rice-browser open" },
-                { n: "Close the window", c: "hyprctl dispatch 'hl.dsp.window.close()'" }, { n: "Float / tile", c: "hyprctl dispatch 'hl.dsp.window.float({ action = \"toggle\" })'" },
-                { n: "Pin on every workspace", c: "hyprctl dispatch 'hl.dsp.window.pin()'" }, { n: "Screenshot tool", c: "~/.local/bin/rice-hotcorner shot region" },
-                { n: "Files", c: "xdg-open ~" } ]
-            delegate: Pill { required property var modelData; label: I18n.t(modelData.n); onClicked: { cmdField.text = modelData.c; keysField.forceActiveFocus() } }
-        }
-    }
 
     // ---------- keys you turned off ----------
     T { visible: !page.niri; text: I18n.t("Turn a key off"); font.pixelSize: 15; font.bold: true; topPadding: 12 }

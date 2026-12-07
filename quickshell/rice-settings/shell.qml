@@ -290,14 +290,8 @@ FloatingWindow {
     readonly property int railW: 80
     // rice-effects: blur and transparency are off right now
     property bool flat: false
-    // Hyprland's blur off (its own setting, not the shell's): the window stays nearly solid, so the desktop's widgets
-    // do not show through it sharp (V4.84: a big clock and the weather could be read through the pages)
+    // the window manager's blur off: the window stays nearly solid (only Hyprland told us; niri: always blurred)
     property bool noBlur: false
-    Process {
-        running: !!Quickshell.env("HYPRLAND_INSTANCE_SIGNATURE")
-        command: ["bash", "-c", "hyprctl -j getoption decoration:blur:enabled 2>/dev/null"]
-        stdout: StdioCollector { onStreamFinished: { try { const j = JSON.parse(text); win.noBlur = j.int === 0 || j.bool === false } catch (e) { } } }
-    }
     Process {
         id: flatProc
         command: ["bash", "-c", "[ -e \"$HOME/.cache/rice/flat\" ] && echo 1 || echo 0"]
@@ -1228,7 +1222,7 @@ FloatingWindow {
 PanelWindow {
     id: dimWin
     readonly property bool want: win.tourOn
-    // where the Settings window is on this monitor (hyprctl), plus a little room for its border
+    // where the Settings window is on this monitor (rice-wm), plus a little room for its border
     property real hx: 0
     property real hy: 0
     property real hw: 0

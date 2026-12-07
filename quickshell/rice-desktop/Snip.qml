@@ -122,26 +122,6 @@ PanelWindow {
         if (key === "rec_sound") recSound = on; else recMic = on
         Quickshell.execDetached(["bash", "-c", "\"$HOME/.local/bin/rice-hotcorner\" set \"$1\" \"$2\"", "rec", key, on ? "true" : "false"])
     }
-    Process {
-        id: winsProc
-        command: ["bash", "-c", "printf '{\"m\":%s,\"c\":%s}' \"$(hyprctl -j monitors)\" \"$(hyprctl -j clients)\""]
-        stdout: StdioCollector {
-            onStreamFinished: {
-                try {
-                    const j = JSON.parse(text)
-                    const m = j.m.find(x => x.name === sn.outName) || j.m.find(x => x.focused)
-                    if (!m) return
-                    const ws = [m.activeWorkspace ? m.activeWorkspace.id : -1, m.specialWorkspace ? m.specialWorkspace.id : 0]
-                    const l = j.c.filter(c => c.mapped !== false && !c.hidden && ws.indexOf(c.workspace.id) >= 0 && c.size[0] > 4)
-                    // the special workspace and floating windows lie on top, then the one used last
-                    l.sort((a, b) => (b.workspace.id < 0) - (a.workspace.id < 0) || (b.floating - a.floating) || (a.focusHistoryID - b.focusHistoryID))
-                    sn.wins = l.map(c => ({ x: c.at[0] - m.x, y: c.at[1] - m.y, w: c.size[0], h: c.size[1],
-                                            title: c.title || c["class"] || "", app: c["class"] || "" }))
-                    if (sn.mode === "window" && sn.mx >= 0) sn.hoverAt(sn.mx, sn.my)
-                } catch (e) { sn.wins = [] }
-            }
-        }
-    }
 
     function setSel(x, y, w, h) { sx = x; sy = y; sw = w; sh = h; ax = x; ay = y; aw = w; ah = h }
     function pickScreen() { glide = true; setSel(0, 0, width, height) }
