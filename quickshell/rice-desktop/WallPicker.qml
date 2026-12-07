@@ -33,7 +33,7 @@ PanelWindow {
     visible: open || (t > 0.01 && !closeT.done)
     // if the closing animation ever stalls (the compositor sent no frames for a moment), it still goes away
     Timer { id: closeT; property bool done: false; interval: 600; running: !open; onRunningChanged: if (running) done = false; onTriggered: done = true }
-    NiriBlur { win: wp; items: [bar]; radius: Look.sq ? 0 : (bar.radius); on: wp.open && wp.et > 0.97 }
+    NiriBlur { win: wp; items: [bar]; radius: Look.sq ? 0 : (bar.radius); on: wp.open && wp.et > 0.15; visual: true; tick: wp.et }
     color: "transparent"
     anchors { top: true; left: true; right: true; bottom: true }
     exclusionMode: ExclusionMode.Ignore

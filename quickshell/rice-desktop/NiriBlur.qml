@@ -19,6 +19,11 @@ Item {
     property real radius: 0
     property var radii: []
     property bool on: true
+    // visual: the blur follows where the items are drawn right now (their scale and move animations too), read
+    // again every time `tick` changes. Give it the opening animation's progress, and the blur comes with the part
+    // from its first frame instead of after the animation (the last value of `tick` puts it on the settled spot)
+    property bool visual: false
+    property real tick: 0
     readonly property bool want: Wm.niri && on && !Look.flat && win !== null && !!items && items.length > 0
     x: 0; y: 0; width: 0; height: 0
     visible: true
@@ -34,6 +39,12 @@ Item {
         }
         return { x: x, y: y, k: k }
     }
+    // where an item is drawn now (scale and Translate included): `t` is only there so a binding reads it again
+    function seen(it, t) {
+        const r = it.mapToItem(nb.parent, 0, 0, it.width, it.height)
+        const k = it.width > 0 ? r.width / it.width : 1
+        return { x: r.x, y: r.y, k: k }
+    }
     readonly property int count: Math.min(8, items ? items.length : 0)
     readonly property int steps: 6
     Repeater {
@@ -42,7 +53,7 @@ Item {
         delegate: Item {
             required property int index
             readonly property var src: nb.items && nb.items.length > index ? nb.items[index] : null
-            readonly property var g: src ? nb.geo(src) : ({ x: 0, y: 0, k: 1 })
+            readonly property var g: !src ? ({ x: 0, y: 0, k: 1 }) : (nb.visual ? nb.seen(src, nb.tick) : nb.geo(src))
             readonly property real k: g.k
             x: g.x
             y: g.y

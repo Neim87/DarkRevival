@@ -35,7 +35,7 @@ PanelWindow {
 
     visible: shown || t > 0.01
     // niri: blur behind it (Hyprland blurs this layer with its own rule)
-    NiriBlur { win: osd; items: [osdBg]; radius: Look.sq ? 0 : (osdBg.radius); on: osd.t > 0.98 }
+    NiriBlur { win: osd; items: [osdBg]; radius: Look.sq ? 0 : (osdBg.radius); on: osd.t > 0.4; visual: true; tick: osd.t }
     color: "transparent"
     anchors { bottom: true }
     margins { bottom: 110 }
