@@ -361,7 +361,7 @@ Item {
                 anchors.centerIn: parent
                 spacing: 10
                 Repeater {
-                    model: [["Super", "Return", "Terminal"], ["Super", nav && nav.niri ? "D" : "R", "Apps"], ["Super", "U", "Settings"]]
+                    model: [["Super", "Return", "Terminal"], ["Super", "D", "Apps"], ["Super", "U", "Settings"]]
                     Row {
                         spacing: 6
                         anchors.horizontalCenter: parent.horizontalCenter

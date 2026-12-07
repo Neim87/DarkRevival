@@ -35,7 +35,6 @@ for _k in ("fullscreen", "maximize", "browser"):
 for _k in ("minimize", "restore", "stack", "stack_next", "stack_prev", "join_left", "join_right"):
     NIRI_DEFAULTS.pop(_k, None)
 # (the Task view and the switcher are the shell's on niri too: SUPER + Tab, ALT + Tab)
-MODS = [(64, "SUPER"), (4, "CTRL"), (8, "ALT"), (1, "SHIFT")]
 
 
 def niri():
@@ -43,7 +42,7 @@ def niri():
 
 
 def defaults():
-    return NIRI_DEFAULTS if niri() else DEFAULTS
+    return NIRI_DEFAULTS
 KEY_RX = re.compile(r"^((SUPER|CTRL|ALT|SHIFT) \+ ){0,4}[A-Za-z0-9_]{1,24}$")
 
 
@@ -66,25 +65,6 @@ APPS = [
     ["Super + N", "Control center and notifications", "cc"], ["Super + G", "Game bar", "gamebar"],
     ["Super + Alt + D", "Dashboard", "dashboard"], ["Super + L", "Lock the screen", "lock"],
     ["Super + V", "Clipboard: everything you copied", "clipboard"], ["Super + B", "Web browser", "browser"], ["Super + /", "These keys", "keys"]]
-SHEET_HYPR = [
-    ("Apps and menus", "apps", APPS),
-    ("Windows", "select_window", [
-        ["Super + Q", "Close the window", "close"], ["Super + Shift + V", "Float / tile the window", "float"],
-        ["Super + J", "Split the other way", ""], ["Super + P", "Pseudo-tile (keep its own size)", ""],
-        ["Super + F", "Infinite Desktop (Ctrl + wheel zooms)", "infinite"],
-        ["Super + Shift + F", "Fullscreen", "fullscreen"], ["Super + Ctrl + F", "Maximize (keep the bar)", "maximize"], ["Super + Arrows", "Focus the window next to it", ""],
-        ["Super + H", "Minimize the window", "minimize"], ["Super + Shift + H", "Bring back the last minimized window", "restore"],
-        ["Super + T", "Stack windows (tabs), or leave the stack", "stack"], ["Super + Ctrl + Left / Right", "Previous / next window of the stack", ""],
-        ["Super + Ctrl + Shift + Left / Right", "Put the window into the stack next to it", ""],
-        ["Super + Left mouse", "Drag to move the window", ""], ["Super + Right mouse", "Drag to resize the window", ""]]),
-    ("Workspaces", "view_carousel", [
-        ["Super + Tab", "Task view: every workspace and its windows", "taskview"],
-        ["Alt + Tab", "Switch windows", "switcher"], ["Super + 1 … 0", "Go to workspace 1 … 10", ""],
-        ["Super + Shift + 1 … 0", "Move the window to a workspace", ""],
-        ["Super + Mouse wheel", "Next / previous workspace", ""], ["Super + S", "The hidden scratch workspace", ""]]),
-] + COMMON_TAIL + [
-    ("Desktop", "desktop_windows", [["Super + Alt + W", "Edit the desktop widgets", "widgets"], ["Super + M", "Log out", ""]]),
-]
 SHEET_NIRI = [
     ("Apps and menus", "apps", [[("Super + D" if k[2] == "launcher" else k[0]), k[1], k[2]] for k in APPS]),
     ("Windows", "select_window", [
@@ -115,7 +95,7 @@ def pretty(keys):
 
 def sheet(d):
     groups = []
-    for name, sym, keys in (SHEET_NIRI if niri() else SHEET_HYPR):
+    for name, sym, keys in SHEET_NIRI:
         rows = []
         for k, what, aid in keys:
             if aid and aid not in defaults():
@@ -154,16 +134,9 @@ def norm(keys):
     return "+".join(mods + [parts[-1].upper()])
 
 
-def hypr():
-    return bool(os.environ.get("HYPRLAND_INSTANCE_SIGNATURE")) and shutil.which("hyprctl")
-
-
 def apply():
-    if hypr():
-        subprocess.run(["hyprctl", "eval", "if RiceKeys then RiceKeys.apply() end"], capture_output=True, timeout=5)
-    elif niri():
-        # niri reads its config again by itself when the file changes
-        subprocess.run([os.path.expanduser("~/.local/bin/rice-niri"), "apply"], capture_output=True, timeout=20)
+    # niri reads its config again by itself when the file changes
+    subprocess.run([os.path.expanduser("~/.local/bin/rice-niri"), "apply"], capture_output=True, timeout=20)
 
 
 def niri_binds():
@@ -185,25 +158,6 @@ def niri_binds():
     return out
 
 
-def binds():
-    if not hypr():
-        return []
-    try:
-        data = json.loads(subprocess.run(["hyprctl", "-j", "binds"], capture_output=True, text=True, timeout=5).stdout)
-    except Exception:
-        return []
-    out = []
-    for b in data:
-        mm = int(b.get("modmask", 0) or 0)
-        mods = [n for bit, n in MODS if mm & bit]
-        key = b.get("key", "")
-        if not key or b.get("mouse") or key.startswith("mouse"):
-            continue
-        what = (b.get("description") or b.get("arg") or b.get("dispatcher") or "").strip()
-        out.append({"keys": norm(" + ".join(mods + [key])), "what": what[:80]})
-    return out
-
-
 def main():
     a = sys.argv[1:]
     if not a:
@@ -211,10 +165,10 @@ def main():
         return
     d = read()
     if a[0] == "list":
-        print(json.dumps({"hypr": bool(hypr()), "niri": niri(),
+        print(json.dumps({"hypr": False, "niri": niri(),
                           "loaded": niri() or os.path.exists(os.path.expanduser("~/.config/hypr/rice-keymap.lua")),
                           "keys": {k: {"default": v, "now": d.get(k, v)} for k, v in defaults().items()},
-                          "binds": niri_binds() if niri() else binds()}))
+                          "binds": niri_binds()}))
     elif a[0] == "sheet":
         print(json.dumps(sheet(d)))
     elif a[0] == "show":

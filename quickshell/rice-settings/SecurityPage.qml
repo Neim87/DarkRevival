@@ -8,7 +8,7 @@ import QtQuick
 Item {
     id: page
     property var ctl
-    readonly property bool niri: !!Quickshell.env("NIRI_SOCKET")
+    readonly property bool niri: true   // Dark Revival is niri only
     property var sec: ({ clam: {}, last: {}, progress: {}, quarantine: [], checks: [], integrity: {}, hardening: {} })
     property bool experimental: false
 

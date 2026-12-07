@@ -61,15 +61,9 @@ def run(cmd, t=3):
 
 def app_now():
     """the app of the focused window (its class), or "" """
-    if os.environ.get("NIRI_SOCKET"):
-        try:
-            w = json.loads(run(["niri", "msg", "-j", "focused-window"]) or "null")
-            return (w or {}).get("app_id") or ""
-        except ValueError:
-            return ""
     try:
-        w = json.loads(run(["hyprctl", "-j", "activewindow"]) or "{}")
-        return (w or {}).get("class") or (w or {}).get("initialClass") or ""
+        w = json.loads(run(["niri", "msg", "-j", "focused-window"]) or "null")
+        return (w or {}).get("app_id") or ""
     except ValueError:
         return ""
 
@@ -79,13 +73,8 @@ def locked():
 
 
 def away():
-    """no keyboard or mouse for 5 minutes: Hyprland's idle time when it tells it (hyprctl, newer versions)"""
-    try:
-        j = json.loads(run(["hyprctl", "-j", "idle"]) or "{}")
-        ms = j.get("idle_ms", j.get("idle", None)) if isinstance(j, dict) else None
-        return isinstance(ms, (int, float)) and ms > 300000
-    except ValueError:
-        return False
+    """no keyboard or mouse for 5 minutes: only Hyprland told us (niri: never counted as away)"""
+    return False
 
 
 def clean_name(a):

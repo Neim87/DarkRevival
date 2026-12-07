@@ -726,8 +726,7 @@ def apply(key):
     tool("hypr-set", "set", "general.gaps_in", t["gaps_in"])
     tool("hypr-set", "set", "general.gaps_out", t["gaps_out"])
     tool("hypr-set", "set", "general.border_size", t["border"])
-    if os.environ.get("NIRI_SOCKET"):
-        tool("rice-niri", "apply")
+    tool("rice-niri", "apply")
     # the font: only the monospace theme changes it (and gives yours back when you leave it)
     if t["font"] == MONO_FONT and not c.get("font_was"):
         try:

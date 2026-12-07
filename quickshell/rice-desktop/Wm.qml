@@ -8,7 +8,7 @@ import QtQuick
 // kept up to date as niri sends changes.
 Singleton {
     id: wm
-    readonly property bool niri: !!Quickshell.env("NIRI_SOCKET")
+    readonly property bool niri: true   // Dark Revival is niri only
     readonly property bool hypr: false   // Dark Revival is niri only
     readonly property string name: "niri"
 

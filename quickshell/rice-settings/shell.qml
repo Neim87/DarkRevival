@@ -14,21 +14,13 @@ FloatingWindow {
     readonly property int sh0: scr0 ? scr0.height : 1080
     implicitWidth: Prefs.winW(sw0, Prefs.size)
     implicitHeight: Prefs.winH(sh0, Prefs.size)
-    // While the size changes the window is pinned to it for a moment (Hyprland keeps a floating window inside these limits)
+    // While the size changes the window is pinned to it for a moment (min = max size: niri gives it that size)
     property bool pin: false
     minimumSize: pin ? Qt.size(implicitWidth, implicitHeight) : Qt.size(0, 0)
     maximumSize: pin ? Qt.size(implicitWidth, implicitHeight) : Qt.size(16384, 16384)
-    // A floating window cannot resize itself on Wayland, only Hyprland can. rice-settings-size asks it and checks the result.
-    property bool sizeAgain: false
     function applySize() {
         pin = true
         unpin.restart()
-        if (sizer.running) sizeAgain = true; else sizer.running = true
-    }
-    Process {
-        id: sizer
-        command: ["bash", "-c", "\"$HOME/.local/bin/rice-settings-size\" \"$1\" \"$2\" >/dev/null 2>&1 || true", "_", String(win.implicitWidth), String(win.implicitHeight)]
-        onExited: if (win.sizeAgain) { win.sizeAgain = false; running = true }
     }
     Timer { id: unpin; interval: 1200; onTriggered: win.pin = false }
     Timer { interval: 600; running: true; onTriggered: win.applySize() }
@@ -382,8 +374,8 @@ FloatingWindow {
     }
 
     // Hyprland or niri (the page of window settings is named after the one that runs)
-    readonly property bool niri: !!Quickshell.env("NIRI_SOCKET")
-    readonly property string wmLabel: niri ? "niri" : "Hyprland"
+    readonly property bool niri: true   // Dark Revival is niri only
+    readonly property string wmLabel: "niri"
     readonly property var pages: [
         { name: "Home", icon: "\uf015" },
         { name: "Sfx & sounds", icon: "\uf028" },
@@ -1186,7 +1178,7 @@ FloatingWindow {
                   body: "Wallpaper, Appearance, Motion, Desktop, Bar, Sound, System, Gaming and About. Each one has a few tabs at the top.",
                   rect: function() { return { x: navFlick.x - 6, y: navFlick.y - 6, w: navFlick.width + 12, h: Math.min(navFlick.height, railCol.height) + 12 } } },
                 { title: I18n.t("Bar & launcher"), page: 2, r: 14, icon: "toolbar",
-                  body: "The bar's look and place, its modules, the Dynamic island's own settings (what it shows, what a click opens) and the app launcher (" + (win.niri ? "Super + D" : "Super + R") + ").",
+                  body: "The bar's look and place, its modules, the Dynamic island's own settings (what it shows, what a click opens) and the app launcher (" + "Super + D" + ").",
                   rect: function() { return win.railRect(2) } },
                 { title: I18n.t("Wallpaper and colors"), page: 18, r: 14, icon: "wallpaper",
                   body: "Super + W picks a wallpaper, and the colors of everything follow it. Appearance has the theme, fonts, shapes and cursors.",

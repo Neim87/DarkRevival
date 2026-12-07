@@ -8,7 +8,7 @@ import QtQuick
 Item {
     id: page
     property var ctl
-    readonly property bool niri: !!Quickshell.env("NIRI_SOCKET")
+    readonly property bool niri: true   // Dark Revival is niri only
     property string q: ""
     // your own keys (Hyprland): rice-keymap list
     property var km: ({ hypr: false, keys: {}, binds: [] })
@@ -35,7 +35,7 @@ Item {
     function kmRun(args) { kmSet.command = ["bash", "-c", "\"$HOME/.local/bin/rice-keymap\" \"$@\"", "_"].concat(args); kmSet.running = true }
 
     // [keys, what it does]; "Super" is the key with the Windows logo
-    readonly property var groups: niri ? [
+    readonly property var groups: [
         { name: "Apps and menus", sym: "apps", keys: [
             ["Super + Return", "Terminal (Settings > Desktop > Look & Feel picks which)", "terminal"],
             ["Super + D", "Launcher: find and open apps", "launcher"], ["Alt + Space", "Launcher", "launcher2"],
@@ -65,41 +65,6 @@ Item {
         { name: "Desktop", sym: "desktop_windows", keys: [
             ["Super + Alt + W", "Edit the desktop widgets", "widgets"], ["Super + /", "Every key on one sheet", "keys"], ["Super + Shift + /", "niri's own list of keys"],
             ["Super + Shift + P", "Screens off"], ["Super + Shift + E", "Log out"] ] }
-    ] : [
-        { name: "Apps and menus", sym: "apps", keys: [
-            ["Super + Return", "Terminal (Settings > Desktop > Look & Feel picks which)", "terminal"],
-            ["Super + R", "Launcher: find and open apps", "launcher"], ["Alt + Space", "Launcher", "launcher2"],
-            ["Super + E", "Files"], ["Super + U", "Settings (this window)", "settings"], ["Super + W", "Wallpapers", "wallpaper"],
-            ["Super + A", "Quick switches: Wi-Fi, Bluetooth, Do not disturb ...", "quick"], ["Super + N", "Control center and notifications", "cc"],
-            ["Super + G", "Game bar", "gamebar"], ["Super + Alt + D", "Dashboard", "dashboard"], ["Super + L", "Lock the screen", "lock"],
-            ["Super + V", "Clipboard: everything you copied", "clipboard"] ] },
-        { name: "Windows", sym: "select_window", keys: [
-            ["Super + Q", "Close the window", "close"], ["Super + Shift + V", "Float / tile the window", "float"],
-            ["Super + J", "Split the other way"], ["Super + P", "Pseudo-tile (keep its own size)"],
-            ["Super + F", "Infinite Desktop: windows on an endless canvas (Ctrl + wheel zooms)", "infinite"],
-            ["Super + Arrows", "Focus the window next to it"],
-            ["Super + H", "Minimize the window", "minimize"],
-            ["Super + Shift + H", "Bring back the last minimized window", "restore"],
-            ["Super + T", "Stack windows: make a stack (tabs) of this window, or leave it", "stack"],
-            ["Super + Ctrl + Right", "The next window of the stack", "stack_next"],
-            ["Super + Ctrl + Left", "The previous window of the stack", "stack_prev"],
-            ["Super + Ctrl + Shift + Left", "Put the window into the stack on the left", "join_left"],
-            ["Super + Ctrl + Shift + Right", "Put the window into the stack on the right", "join_right"],
-            ["Super + Left mouse", "Drag to move the window"], ["Super + Right mouse", "Drag to resize the window"] ] },
-        { name: "Workspaces", sym: "view_carousel", keys: [
-            ["Super + Tab", "Task view: every workspace and its windows", "taskview"],
-            ["Alt + Tab", "Switch windows (hold Alt, Tab on, let go)", "switcher"],
-            ["Super + 1 … 0", "Go to workspace 1 … 10"], ["Super + Shift + 1 … 0", "Move the window to a workspace"],
-            ["Super + Mouse wheel", "Next / previous workspace"], ["Super + S", "The hidden scratch workspace"] ] },
-        { name: "Screenshots and recording", sym: "screenshot_monitor", keys: [
-            ["Print", "Screenshot of an area", "shot"], ["Shift + Print", "Screenshot of the whole screen", "shotfull"],
-            ["Super + Shift + S", "Screenshot of an area"], ["Super + Shift + R", "Record menu: region, window or screen (again: stop)", "record"] ] },
-        { name: "Sound, brightness, music", sym: "volume_up", keys: [
-            ["Volume keys", "Louder, quieter, mute"], ["Super + F12 / F11 / F10", "Louder / quieter / mute"],
-            ["Alt + ]  /  [", "Louder / quieter"], ["Brightness keys", "Screen brighter / darker"],
-            ["Play / Next / Previous", "Music"] ] },
-        { name: "Desktop", sym: "desktop_windows", keys: [
-            ["Super + Alt + W", "Edit the desktop widgets", "widgets"], ["Super + /", "Every key on one sheet", "keys"], ["Super + M", "Log out"] ] }
     ]
     function match(k) {
         if (q === "") return true
@@ -153,7 +118,7 @@ Item {
                 spacing: 12
                 Repeater {
                     model: [[page.keysOf(["Super + Return", "", "terminal"]), "Terminal", "terminal"],
-                            [page.keysOf([page.niri ? "Super + D" : "Super + R", "", "launcher"]), "Apps", "apps"],
+                            [page.keysOf(["Super + D", "", "launcher"]), "Apps", "apps"],
                             [page.keysOf(["Super + U", "", "settings"]), "Settings", "settings"],
                             [page.keysOf(["Super + W", "", "wallpaper"]), "Wallpaper", "wallpaper"]]
                     delegate: Rectangle {
@@ -260,7 +225,7 @@ Item {
         T {
             visible: page.q !== "" && page.groups.every(g => g.keys.filter(k => page.match(k)).length === 0)
             width: parent.width; wrapMode: Text.WordWrap; topPadding: 12
-            text: I18n.t("No key for \"") + page.q + I18n.t("\". Make your own on the ") + (page.niri ? "niri" : I18n.t("Hyprland")) + I18n.t(" page (Desktop).")
+            text: I18n.t("No key for \"") + page.q + I18n.t("\". Make your own on the ") + "niri" + I18n.t(" page (Desktop).")
             color: M3.inkDim
         }
 

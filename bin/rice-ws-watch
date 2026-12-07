@@ -86,18 +86,6 @@ def after_reload():
     _timer[0].start()
 
 
-def sock_path():
-    sig = os.environ.get("HYPRLAND_INSTANCE_SIGNATURE", "")
-    run = os.environ.get("XDG_RUNTIME_DIR", "/run/user/%d" % os.getuid())
-    if not sig:  # started outside Hyprland's environment: take the newest instance
-        try:
-            d = run + "/hypr"
-            sig = max(os.listdir(d), key=lambda n: os.path.getmtime(os.path.join(d, n)))
-        except Exception:
-            return None
-    return "%s/hypr/%s/.socket2.sock" % (run, sig)
-
-
 def niri_loop():
     """niri: the same for its event stream (borders come from its config, so nothing to do on reloads)"""
     while True:
@@ -123,34 +111,8 @@ def main():
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
     except OSError:
         sys.exit(0)  # already running
-    if os.environ.get("NIRI_SOCKET"):
-        niri_loop()
-        return
-    while True:
-        path = sock_path()
-        if not path or not os.path.exists(path):
-            time.sleep(2)
-            continue
-        try:
-            s = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
-            s.connect(path)
-            poke()
-            buf = b""
-            while True:
-                data = s.recv(4096)
-                if not data:
-                    break
-                buf += data
-                *lines, buf = buf.split(b"\n")
-                if any(l.startswith(EVENTS) for l in lines):
-                    poke()
-                if any(l.startswith((b"workspace>>", b"workspacev2>>", b"activespecial>>")) for l in lines):
-                    close_editor()
-                if any(l.startswith(b"configreloaded>>") for l in lines):
-                    after_reload()
-        except OSError:
-            pass
-        time.sleep(1)  # Hyprland restarted: reconnect
+    niri_loop()
+    return
 
 
 if __name__ == "__main__":

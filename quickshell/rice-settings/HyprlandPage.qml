@@ -10,8 +10,8 @@ Item {
 
     // animations moved to Settings > Motion
     // niri runs the shell: the same page sets niri (rice-niri writes its config); Hyprland-only options are hidden
-    readonly property bool niri: !!Quickshell.env("NIRI_SOCKET")
-    readonly property string wmName: niri ? "niri" : "Hyprland"
+    readonly property bool niri: true   // Dark Revival is niri only
+    readonly property string wmName: "niri"
     readonly property var niriKeys: ["general.gaps_in", "general.gaps_out", "general.border_size", "decoration.rounding",
         "decoration.active_opacity", "decoration.inactive_opacity", "decoration.shadow.enabled", "decoration.shadow.range",
         "decoration.blur.enabled", "decoration.blur.size", "decoration.blur.passes", "decoration.blur.noise", "decoration.blur.vibrancy"]

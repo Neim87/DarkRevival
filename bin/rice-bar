@@ -124,7 +124,7 @@ def sh(cmd):
 
 
 def waybar_stop():
-    sh("pkill -x waybar; pkill -x .waybar-wrapped; pkill -f waybar-autohide")
+    sh("pkill -x waybar; pkill -x .waybar-wrapped")
 
 
 def waybar_start():

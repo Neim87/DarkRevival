@@ -65,14 +65,7 @@ def os_name():
 
 
 def compositor():
-    if os.environ.get("NIRI_SOCKET") or shutil.which("niri") and not os.environ.get("HYPRLAND_INSTANCE_SIGNATURE"):
-        return "niri " + sh(["niri", "--version"]).replace("niri ", "")
-    v = sh(["hyprctl", "version", "-j"])
-    try:
-        j = json.loads(v)
-        return "Hyprland %s (%s)" % (j.get("tag") or j.get("version") or "?", (j.get("commit") or "")[:8])
-    except Exception:
-        return "Hyprland " + (v.splitlines()[0] if v else "?")
+    return "niri " + sh(["niri", "--version"]).replace("niri ", "")
 
 
 def settings():
@@ -99,7 +92,7 @@ def report():
     user = os.environ.get("USER") or os.path.basename(HOME)
     host = socket.gethostname()
     gpu = "\n".join("  " + l.split(": ", 1)[-1] for l in sh(["bash", "-c", "lspci 2>/dev/null | grep -iE 'vga|3d|display'"]).splitlines()) or "  ?"
-    screens = sh(["bash", "-c", "hyprctl monitors -j 2>/dev/null | python3 -c 'import json,sys; print(len(json.load(sys.stdin)))' 2>/dev/null"]) or "?"
+    screens = sh(["bash", "-c", "niri msg -j outputs 2>/dev/null | python3 -c 'import json,sys; print(len(json.load(sys.stdin)))' 2>/dev/null"]) or "?"
     doctor = re.sub(r"\x1b\[[0-9;]*m", "", sh([BIN + "rice-doctor"], 40)) if os.access(BIN + "rice-doctor", os.X_OK) else ""
     logs = []
     for name in ("desktop.log", "lockscreen.log", "settings.log", "update-live.log"):

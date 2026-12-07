@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <b>A Hyprland and niri rice with its own Quickshell settings app, bar, launcher, desktop widgets and a dock.</b><br>
+  <b>Dark Revival: a niri rice (a fork of DarkShadow's Shell, niri only) with its own Quickshell settings app, bar, launcher, desktop widgets and a dock.</b><br>
   Everything is set with sliders and switches in one app. No config editing.<br>
   Made by <a href="https://www.tiktok.com/@shadoww.dev">shadoww.dev</a>
 </p>
@@ -17,7 +17,6 @@
   <a href="#supported-systems"><img src="https://img.shields.io/badge/NixOS-5277C3?style=for-the-badge&labelColor=11111b&logo=nixos&logoColor=7EBAE4&color=1a1b26" alt="NixOS"></a>
 </p>
 <p align="center">
-  <img src="https://img.shields.io/badge/Hyprland-0.55%2B-58E1FF?style=for-the-badge&labelColor=11111b&logo=hyprland&logoColor=58E1FF&color=1a1b26" alt="Hyprland 0.55+">
   <img src="https://img.shields.io/badge/niri-25.05%2B-F4A261?style=for-the-badge&labelColor=11111b&logo=wayland&logoColor=F4A261&color=1a1b26" alt="niri 25.05+">
   <img src="https://img.shields.io/badge/Quickshell-QML-8B7BFF?style=for-the-badge&labelColor=11111b&logo=qt&logoColor=8B7BFF&color=1a1b26" alt="Quickshell">
 </p>
@@ -65,13 +64,13 @@ The bar, the welcome window and Settings show **your distro's logo** automatical
 
 CachyOS and Fedora support is new: if something does not install, open an issue with the installer log and it gets fixed fast.
 
-### Hyprland or niri
-The shell runs on **Hyprland** and on **niri** (the scrollable-tiling window manager), on every system above. Hyprland is set up by default; `./install.sh --wm=niri` sets up niri, `--wm=both` both (then you pick one on the login screen).
+### niri only
+Dark Revival runs on **niri** (the scrollable-tiling window manager) only; the Hyprland support of DarkShadow's Shell is gone.
 
-On niri everything works the same: the bar, the island, workspaces, widgets, dock, launcher, lock screen, Settings and its sliders (gaps, borders, corners, shadows, blur, animation styles, keyboard, monitors, your keybinds and autostart). The shell writes `~/.config/niri/config.kdl` for you (`rice-niri`) and checks it with `niri validate`, so it fits your niri version; your own niri settings go in `~/.config/niri/user.kdl` and always win. Blur needs niri 26.04 or newer. niri extras: `SUPER + Tab` (or the top-left corner) shows the overview, `SUPER + Shift + /` lists every key, and windows sit in columns (`SUPER + R` changes the width, `SUPER + F` maximizes, `SUPER + [` / `]` takes a window in or out of a column).
+Everything is there on niri: the bar, the island, workspaces, widgets, dock, launcher, lock screen, Settings and its sliders (gaps, borders, corners, shadows, blur, animation styles, keyboard, monitors, your keybinds and autostart). The shell writes `~/.config/niri/config.kdl` for you (`rice-niri`) and checks it with `niri validate`, so it fits your niri version; your own niri settings go in `~/.config/niri/user.kdl` and always win. Blur needs niri 26.04 or newer. niri extras: `SUPER + Tab` (or the top-left corner) shows the overview, `SUPER + Shift + /` lists every key, and windows sit in columns (`SUPER + R` changes the width, `SUPER + F` maximizes, `SUPER + [` / `]` takes a window in or out of a column).
 
 ## Install in one minute
-Pick your system, paste the three lines, then log out, choose **Hyprland** or **niri** on the login screen and press `SUPER + U`.
+Pick your system, paste the three lines, then log out, choose **niri** on the login screen and press `SUPER + U`.
 Use `git clone` as below, not the ZIP from Releases: a ZIP copy cannot update itself (`rice-update` turns one into a git copy).
 
 **Arch Linux / CachyOS / EndeavourOS / Garuda**
@@ -105,7 +104,7 @@ git clone https://github.com/shadowww-dev/DarkShadowShell shadows-shell && cd sh
 sudo nixos-rebuild switch && ./install.sh
 ```
 
-The installer asks which window manager you want (Hyprland, niri or both), installs the packages, copies the configs and sets everything up. Every file it replaces is saved in `~/.config/darkshadows-shell-backup-<time>/`.
+The installer sets up niri, installs the packages, copies the configs and sets everything up. Every file it replaces is saved in `~/.config/darkshadows-shell-backup-<time>/`.
 - **Arch:** no AUR helper needed. `paru` or `yay` are used when you have one; otherwise yay is set up only if your Arch lacks something the shell needs. The Bibata cursor comes from GitHub when there is no AUR helper.
 - **Fedora:** COPR repositories give the newest Hyprland, Quickshell and awww; Atomic Fedora (Bazzite, Silverblue) gets the `rpm-ostree` commands instead.
 - **Gentoo:** `install/gentoo.sh` turns on the GURU and hyproverlay repositories (Hyprland moved out of the main tree in 2026), writes the keywords and USE flags the shell needs into `/etc/portage/package.accept_keywords/darkshadow-shell` and `/etc/portage/package.use/darkshadow-shell`, lets Portage work out the rest (`--autounmask`, only the `package.*` files are changed) and emerges everything, using your binhost when you have one. It turns the services on with OpenRC or systemd. The first run compiles for an hour or more (Qt 6, Hyprland); an update emerges only what is missing.
@@ -113,7 +112,6 @@ The installer asks which window manager you want (Hyprland, niri or both), insta
 
 | Option | What it does |
 | --- | --- |
-| `--wm=hyprland` / `--wm=niri` / `--wm=both` | the window manager, without the question |
 | `--yes` | everything, no questions |
 | `--aur` / `--no-aur` | Arch: always get yay and every AUR package / never build yay |
 | `--no-packages` | skip the package step |
@@ -196,7 +194,7 @@ The installer asks which window manager you want (Hyprland, niri or both), insta
 | `SUPER + SHIFT + V` | toggle floating |
 | `SUPER + P` | pseudo-tile |
 | `SUPER + J` | toggle split direction |
-| `SUPER + M` | exit Hyprland |
+| `SUPER + M` | log out (leave niri) |
 | `SUPER + L` | lock the screen |
 | `SUPER + ←/→/↑/↓` | move focus |
 | `SUPER + 1 … 0` | go to workspace |
@@ -233,7 +231,6 @@ The installer asks which window manager you want (Hyprland, niri or both), insta
 | `quickshell/` | Settings app (`rice-settings`) and widgets/dock (`rice-desktop`) |
 | `config/` | dotfiles installed to `~/.config` (Hyprland, Waybar, ...); the niri config is written by `bin/rice-niri` |
 | `install/` | installer UI and distro detection |
-| `lua/` | Hyprland add-ons: keybinds, widgets autostart |
 | `wallpapers/` | original wallpapers, copied to `~/Pictures/Wallpapers` |
 | `sounds/` | notification sounds (made by `install/tools/make-sounds.py`, CC0) |
 | `VERSION` | the current version, used by the update check |

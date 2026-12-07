@@ -662,8 +662,7 @@ def apply_term_choice(c):
     if t:
         write(TERMFILE, t + "\n")
     # niri: the keys are in its config (rice-niri writes them with rice-term); Hyprland calls rice-term itself
-    if os.environ.get("NIRI_SOCKET") and os.access(BIN + "/rice-niri", os.X_OK):
-        spawn([BIN + "/rice-niri", "apply"])
+    spawn([BIN + "/rice-niri", "apply"])
 
 
 def apply_all(c, force_fetch=False):
@@ -932,8 +931,7 @@ def apply_files_choice(c):
     if shutil.which("xdg-mime") and desktop_exists(info["desktop"]):
         run(["xdg-mime", "default", info["desktop"], "inode/directory"], 5)
     # niri: SUPER + E is in its config
-    if os.environ.get("NIRI_SOCKET") and os.access(BIN + "/rice-niri", os.X_OK):
-        spawn([BIN + "/rice-niri", "apply"])
+    spawn([BIN + "/rice-niri", "apply"])
     return f
 
 

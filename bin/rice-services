@@ -117,8 +117,7 @@ def unit_state(name, scope):
 
 def state():
     have = {t: shutil.which(t) is not None for t in ("nmcli", "bluetoothctl", "wpctl", "swaync-client", "hyprsunset", "systemctl")}
-    if NIRI:
-        have["hyprsunset"] = shutil.which("gammastep") is not None     # the night light (Settings shows it by this name)
+    have["hyprsunset"] = shutil.which("gammastep") is not None     # the night light (Settings shows it by this name)
     s = {
         "have": have,
         "wifi": wifi_on() if have["nmcli"] else False,

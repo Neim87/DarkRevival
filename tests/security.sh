@@ -139,20 +139,17 @@ assert m.expected_sha("broken.bin") == ""
 assert m.get_bibata("Bibata-Modern-Amber") is False
 PY
 
-# ---- border-sync: the color file is read as Lua by hyprctl eval, so it may not carry code
-mkdir -p "$tmp/bs/home/.config/hypr" "$tmp/bs/bin"
-cat >"$tmp/bs/bin/hyprctl" <<'EOF'
-#!/usr/bin/env bash
-touch "$HYPR_MARK"
-EOF
-chmod +x "$tmp/bs/bin/hyprctl"
-run_border() { HOME="$tmp/bs/home" PATH="$tmp/bs/bin:$PATH" HYPR_MARK="$tmp/bs/ran" bash "$root/bin/border-sync"; }
-printf '%s\n%s\n' '0)ff)") } }) os.execute("id") --' '#ffffff' >"$tmp/bs/home/.config/hypr/border-colors.txt"
-rm -f "$tmp/bs/ran"; run_border
-[ ! -e "$tmp/bs/ran" ] && ok "border-sync refuses a line that is not a hex color" || bad "border-sync passed Lua through"
-printf '%s\n%s\n' '#aabbcc' '#ddeeff' >"$tmp/bs/home/.config/hypr/border-colors.txt"
-rm -f "$tmp/bs/ran"; run_border
-[ -e "$tmp/bs/ran" ] && ok "border-sync still applies plain colors" || bad "border-sync refused a plain color"
+# ---- border colors: the color file goes into niri's config (rice-niri), so only a plain hex color may come out of it
+python3 - "$root/bin/rice-niri" <<'PYB' && ok "rice-niri keeps only plain hex colors" || bad "rice-niri passed a non-color through"
+import importlib.machinery, importlib.util, sys
+loader = importlib.machinery.SourceFileLoader("rn", sys.argv[1])
+spec = importlib.util.spec_from_loader("rn", loader)
+m = importlib.util.module_from_spec(spec)
+loader.exec_module(m)
+assert m.hex6('0)ff)") } }) os.execute("id") --', "#a8c7fa") == "#a8c7fa"
+assert m.hex6('"; spawn "id"', "#111111") == "#111111"
+assert m.hex6("#AABBCC", "#000000") == "#aabbcc"
+PYB
 
 # ---- rice-apps-helper: opening an archive does not write outside the folder it is opened in
 python3 - "$root/bin/rice-apps-helper" "$tmp/evil.tar" "$tmp/good.tar" "$tmp/evil.zip" <<'PYA' && ok "an archive member with .. is refused" || bad "rice-apps-helper would unpack .."
@@ -168,15 +165,11 @@ with zipfile.ZipFile(sys.argv[4], "w") as z:
 assert m.safe_names(sys.argv[4]) is False, "accepted ../ in zip"
 PYA
 
-# ---- hypr-set: a command with an accent reaches the Lua config as UTF-8, not as an escape Lua cannot read
-mkdir -p "$tmp/hs/home/.config/hypr" "$tmp/hs/bin"
-printf '#!/usr/bin/env bash\necho ok\n' >"$tmp/hs/bin/hyprctl"
-chmod +x "$tmp/hs/bin/hyprctl"
-HOME="$tmp/hs/home" PATH="$tmp/hs/bin:$PATH" NIRI_SOCKET= HYPRLAND_INSTANCE_SIGNATURE= XDG_CURRENT_DESKTOP= \
-  python3 "$root/bin/hypr-set" bind-add "SUPER + X" "notify-send café" >/dev/null 2>&1
-hs="$tmp/hs/home/.config/hypr/rice-settings.lua"
-grep -q 'café' "$hs" && ok "a bind command keeps its accent" || bad "the accent was escaped or lost"
-grep -q '\\u00e9' "$hs" && bad "the Lua file has a \u escape" || ok "no \u escape in the Lua file"
+# ---- hypr-set: a command with an accent is kept as it is (rice-niri writes it into niri's config from here)
+mkdir -p "$tmp/hs/home/.config/rice"
+HOME="$tmp/hs/home" python3 "$root/bin/hypr-set" bind-add "SUPER + X" "notify-send café" >/dev/null 2>&1
+python3 -c 'import json,sys; b=json.load(open(sys.argv[1]))["binds"]; sys.exit(0 if any(x.get("cmd")=="notify-send café" for x in b) else 1)' \
+  "$tmp/hs/home/.config/rice/hypr.json" && ok "a bind command keeps its accent" || bad "the accent was escaped or lost"
 
 bash -n "$root/install.sh" && ok "install.sh parses" || bad "install.sh syntax"
 echo "# $n checks passed"

@@ -151,7 +151,6 @@ main() {
     [ -n "$FB" ] && [ -d "$FB/.config/quickshell/$d" ] || take "$HOME/.config/quickshell/$d"; done
   for d in "$ROOT"/config/*/; do d="$(basename "$d")"; undo_tree "$ROOT/config/$d" "$HOME/.config/$d"; done
   [ -d "$ROOT/settings/waybar" ] && undo_tree "$ROOT/settings/waybar" "$HOME/.config/waybar"
-  for f in "$ROOT"/lua/*.lua; do [ -f "$f" ] && undo_file "$HOME/.config/hypr/$(basename "$f")" "$f"; done
   # written by the shell itself (your Settings for Hyprland, the GPU file, your own user.lua goes along: it is in the folder)
   for f in "$HOME"/.config/hypr/rice-*.lua "$HOME/.config/hypr/user.lua"; do [ -e "$f" ] && undo_file "$f"; done
   for f in "$ROOT"/bin/*; do [ -f "$f" ] && undo_file "$BIN/$(basename "$f")" "$f"; done
@@ -215,7 +214,7 @@ main() {
     say "${B}DarkShadow's Shell is off this computer.${Z}"
     say "Log out now: the window manager still runs with the old keys until then."
     [ -d "$OUT" ] && say "What was taken away: ${OUT/#"$HOME"/"~"}   (delete it when you are sure:  rm -r ${OUT/#"$HOME"/"~"})"
-    [ "$PKGS" = 1 ] || dim "The programs (Hyprland, Quickshell ...) stay. To remove them too: rice-uninstall --packages, or see docs/MANUAL.md"
+    [ "$PKGS" = 1 ] || dim "The programs (niri, Quickshell ...) stay. To remove them too: rice-uninstall --packages, or see docs/MANUAL.md"
     dim "The shell's folder ($ROOT) stays as well: install again with ./install.sh, or delete it."
     dim "Backups of earlier updates: ~/.config/darkshadows-shell-backup-*"
   fi
@@ -248,7 +247,7 @@ remove_packages() {
       say "  sudo emerge --deselect gui-apps/quickshell gui-apps/awww media-sound/cava ...   then   sudo emerge -a --depclean"
       say "  and the files in /etc/portage/package.*/ named *darkshadow*" ;;
     nixos) say "NixOS: take the shell's module out of your configuration and run sudo nixos-rebuild switch" ;;
-    *) say "Remove these with your package manager if nothing else uses them: Hyprland, Quickshell, awww, matugen, swaync, cava, mpvpaper" ;;
+    *) say "Remove these with your package manager if nothing else uses them: niri, Quickshell, awww, matugen, swaync, cava, mpvpaper" ;;
   esac
 }
 

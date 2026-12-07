@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # rice-doctor: what is wrong with this computer for DarkShadow's Shell, in plain words (V4.94).
-#   rice-doctor              a report: the graphics card and its driver (NVIDIA most of all), Hyprland, Quickshell,
+#   rice-doctor              a report: the graphics card and its driver (NVIDIA most of all), niri, Quickshell,
 #                            its last crash and the last lines of the shell's log. Paste it when you ask for help
-#   rice-doctor nvidia-fix   NVIDIA: the settings Hyprland needs (kernel mode setting and its framebuffer, the
+#   rice-doctor nvidia-fix   NVIDIA: the settings niri needs (kernel mode setting and its framebuffer, the
 #                            Wayland part of the driver), then the boot image again. Asks first; needs your password
 # Nothing is changed without nvidia-fix.
 set -u
@@ -45,7 +45,7 @@ gpu_report() {
   fi
   case "$(param modeset)" in
     Y|1) ok "kernel mode setting is on (nvidia_drm modeset)" ;;
-    *) bad "kernel mode setting is off: Hyprland freezes or shows nothing usable"; fixes+=("rice-doctor nvidia-fix") ;;
+    *) bad "kernel mode setting is off: niri freezes or shows nothing usable"; fixes+=("rice-doctor nvidia-fix") ;;
   esac
   case "$(param fbdev)" in
     Y|1) ok "the framebuffer is on (nvidia_drm fbdev)" ;;
@@ -54,13 +54,12 @@ gpu_report() {
   esac
   if egl_wl; then ok "the Wayland part of the driver (egl-wayland) is there"
   else bad "egl-wayland is missing: Wayland apps and the shell itself can crash or stay black"; fixes+=("rice-doctor nvidia-fix"); fi
-  if [ -e "$HOME/.config/hypr/rice-gpu.lua" ]; then ok "Hyprland draws the cursor itself (no invisible cursor)"; fi
 }
 
 shell_report() {
   printf '\n%sDesktop%s\n' "$B" "$Z"
   printf '  DarkShadow'\''s Shell V%s\n' "$(cat "$(cat "$HOME/.config/rice/repo" 2>/dev/null || echo "$HOME/shadows-shell")/VERSION" 2>/dev/null || echo '?')"
-  command -v Hyprland >/dev/null && printf '  %s\n' "$(Hyprland --version 2>/dev/null | head -1)"
+  command -v niri >/dev/null && printf '  %s\n' "$(niri --version 2>/dev/null | head -1)"
   command -v qs >/dev/null && printf '  %s\n' "$(qs --version 2>/dev/null | head -1)"
   printf '  session: %s\n' "${XDG_SESSION_TYPE:-?} ${XDG_CURRENT_DESKTOP:-}"
   if "$HOME/.local/bin/rice-running" rice-desktop; then ok "the shell is running"; else bad "the shell is not running (start it: rice-desktop start)"; fi
@@ -83,7 +82,7 @@ shell_report() {
 
 nvidia_fix() {
   nv_card || { echo "No NVIDIA card here: nothing to do."; exit 0; }
-  echo "This sets, for Hyprland on NVIDIA:"
+  echo "This sets, for niri on NVIDIA:"
   echo "  - /etc/modprobe.d/darkshadow-nvidia.conf: options nvidia_drm modeset=1 fbdev=1"
   echo "  - egl-wayland (the Wayland part of the driver), if your package manager has it"
   echo "  - the boot image again (mkinitcpio or dracut), so it takes effect at the next start"

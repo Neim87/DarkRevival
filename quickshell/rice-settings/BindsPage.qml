@@ -8,7 +8,7 @@ Column {
     property var custom: []
     property var active: []
     property var off: []
-    readonly property bool niri: !!Quickshell.env("NIRI_SOCKET")
+    readonly property bool niri: true   // Dark Revival is niri only
     property bool showActive: true
     spacing: 10
 

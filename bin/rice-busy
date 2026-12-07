@@ -19,30 +19,6 @@ EVENTS = (b"openwindow>>", b"closewindow>>", b"movewindow", b"workspace", b"focu
           b"changefloatingmode>>", b"moveworkspace", b"destroyworkspace", b"createworkspace", b"fullscreen>>")
 
 
-def hypr(what):
-    """V4.96: asked over Hyprland's own socket (it started hyprctl twice for every change and every 4 seconds)"""
-    try:
-        s = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
-        s.settimeout(3)
-        s.connect(sock_path().replace(".socket2.sock", ".socket.sock"))
-        s.sendall(b"j/" + what.encode())
-        out = b""
-        while True:
-            d = s.recv(65536)
-            if not d:
-                break
-            out += d
-        s.close()
-        return json.loads(out.decode(errors="replace"))
-    except Exception:
-        pass
-    try:
-        r = subprocess.run(["hyprctl", "-j", what], capture_output=True, text=True, timeout=3)
-        return json.loads(r.stdout)
-    except Exception:
-        return None
-
-
 def mon_rect(m):
     """the monitor's place on the layout, in the same units as a window's at/size (logical, scale taken out)"""
     sc = float(m.get("scale") or 1) or 1
@@ -140,64 +116,9 @@ def niri_main(mon):
         say()
 
 
-def sock_path():
-    run = os.environ.get("XDG_RUNTIME_DIR", "/run/user/%d" % os.getuid())
-    sig = os.environ.get("HYPRLAND_INSTANCE_SIGNATURE", "")
-    if not sig:
-        try:
-            sig = sorted(os.listdir(run + "/hypr"), key=lambda d: os.path.getmtime(run + "/hypr/" + d))[-1]
-        except Exception:
-            sig = ""
-    return "%s/hypr/%s/.socket2.sock" % (run, sig)
-
-
 def main():
     mon = sys.argv[1] if len(sys.argv) > 1 else ""
-    if os.environ.get("NIRI_SOCKET"):
-        return niri_main(mon)
-    last = None
-
-    def say():
-        nonlocal last
-        b = busy(mon)
-        if b != last:
-            last = b
-            print("1" if b else "0", flush=True)
-
-    say()
-    while True:
-        try:
-            s = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
-            s.connect(sock_path())
-            buf = b""
-            s.settimeout(30)
-            while True:
-                try:
-                    data = s.recv(4096)
-                except socket.timeout:
-                    say()          # a check now and then, in case an event was missed
-                    continue
-                if not data:
-                    break
-                buf += data
-                lines = buf.split(b"\n")
-                buf = lines.pop()
-                if any(l.startswith(EVENTS) for l in lines):
-                    # let Hyprland finish the change, and take the events that come with it in one go (switching a
-                    # workspace sends several): one check for all of them
-                    s.settimeout(0.08)
-                    try:
-                        while s.recv(4096):
-                            pass
-                    except (socket.timeout, BlockingIOError):
-                        pass
-                    s.settimeout(30)
-                    buf = b""
-                    say()
-        except (OSError, ValueError):
-            pass
-        time.sleep(2)
-        say()
+    return niri_main(mon)
 
 
 if __name__ == "__main__":

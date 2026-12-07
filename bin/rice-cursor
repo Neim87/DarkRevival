@@ -390,10 +390,7 @@ def apply(c):
     # the Xcursor theme and size, for niri (it draws Xcursor themes only; rice-niri puts them in its config)
     os.makedirs(HOME + "/.cache/rice", exist_ok=True)
     open(HOME + "/.cache/rice/xcursor", "w").write("%s %s\n" % (theme, size))
-    if os.environ.get("NIRI_SOCKET"):
-        run([HOME + "/.local/bin/rice-niri", "apply"])
-    else:
-        run(["hyprctl", "setcursor", hypr, str(size)])
+    run([HOME + "/.local/bin/rice-niri", "apply"])
 
 
 def doctor(c):
@@ -405,8 +402,8 @@ def doctor(c):
             return "(%s)" % e
     print("== rice-cursor doctor ==")
     print("saved:       %s %s  (%s)" % (c["theme"], c["size"], CFG if os.path.isfile(CFG) else "no cursor.json yet"))
-    print("session:     %s  hypr=%s niri=%s" % (os.environ.get("XDG_CURRENT_DESKTOP", "?"),
-          "yes" if os.environ.get("HYPRLAND_INSTANCE_SIGNATURE") else "no", "yes" if os.environ.get("NIRI_SOCKET") else "no"))
+    print("session:     %s  niri=%s" % (os.environ.get("XDG_CURRENT_DESKTOP", "?"),
+          "yes" if os.environ.get("NIRI_SOCKET") else "no"))
     print("env:         XCURSOR_THEME=%s XCURSOR_SIZE=%s" % (os.environ.get("XCURSOR_THEME", "-"), os.environ.get("XCURSOR_SIZE", "-")))
     for h in ("paru", "yay"):
         print("%-12s %s" % (h + ":", shutil.which(h) or "not installed"))
@@ -422,8 +419,6 @@ def doctor(c):
                     print("  %-44s cursors=%d%s" % (p, n_cur, "  (no cursors inside: broken)" if n_cur == 0 and not manifest(p) else ""))
     ts = themes()
     print("usable:      %s" % (", ".join(sorted(ts)) or "none"))
-    if shutil.which("hyprctl") and os.environ.get("HYPRLAND_INSTANCE_SIGNATURE"):
-        print("hyprland:    " + sh("hyprctl", "getoption", "cursor:enable_hyprcursor"))
     print("-- repair --")
     apply(c)
     ts = themes()

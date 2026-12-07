@@ -168,9 +168,9 @@ def restore(path, before=True, out=True):
                 os.replace(tmp, dest)
     except (tarfile.TarError, ValueError) as e:
         sys.exit("rice-backup: " + str(e))
-    # start again with it: Hyprland reads its files, then the wallpaper, the bar and the shell
+    # start again with it: niri's config from the settings, then the wallpaper, the bar and the shell
     wall = meta.get("wallpaper", "")
-    cmds = [["hyprctl", "reload"]]
+    cmds = [[BIN + "rice-niri", "apply"]]
     if wall and os.path.isfile(HOME + "/Pictures/Wallpapers/" + wall):
         cmds.append([BIN + "rice-walls", "set", HOME + "/Pictures/Wallpapers/" + wall])
     cmds += [[BIN + "rice-bar", "start"], [BIN + "rice-desktop", "restart"]]
