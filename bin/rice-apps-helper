@@ -208,8 +208,8 @@ def devices():
     return res
 
 
-def _run_async(begin):
-    """begin(done) starts one Gio call; done(ok, error) ends it. Waits at most a minute."""
+def _run_async(begin, limit=60):
+    """begin(done) starts one Gio call; done(ok, error) ends it. Waits at most `limit` seconds."""
     Gio, GLib = _gio()
     loop, res = GLib.MainLoop(), {"ok": False, "e": "it took too long"}
 
@@ -217,7 +217,7 @@ def _run_async(begin):
         res["ok"], res["e"] = ok, err
         loop.quit()
     begin(done)
-    GLib.timeout_add_seconds(60, loop.quit)
+    GLib.timeout_add_seconds(limit, loop.quit)
     loop.run()
     return res["ok"], res["e"]
 
@@ -283,6 +283,31 @@ def list_dir(d):
     except OSError as e:
         return out({"ok": False, "error": e.strerror or str(e), "items": []})
     out({"ok": True, "items": res})
+
+
+def admin(path):
+    """Open as administrator (as Nautilus does): gvfs's admin:// backend, unlocked by the system's password prompt
+    (polkit). Only that small system helper works as root; Files gets its folder as a path under ~/.. gvfs (FUSE)"""
+    Gio, _ = _gio()
+    path = os.path.abspath(path)
+    root = Gio.File.new_for_uri("admin:///")
+
+    def begin(done):
+        def fin(o, r):
+            try:
+                o.mount_enclosing_volume_finish(r)
+                done(True)
+            except Exception as e:
+                msg = getattr(e, "message", str(e))
+                done("already mounted" in msg.lower(), msg)
+        root.mount_enclosing_volume(Gio.MountMountFlags.NONE, Gio.MountOperation(), None, fin)
+    ok, err = _run_async(begin, 180)     # time for typing the password
+    if not ok:
+        return out({"ok": False, "error": err or "Not allowed"})
+    fuse = Gio.File.new_for_uri("admin://" + urllib.parse.quote(path)).get_path() or ""
+    if not fuse or not os.path.exists(fuse):
+        return out({"ok": False, "error": "gvfs did not give a folder for it (is gvfsd-fuse running?)"})
+    out({"ok": True, "path": fuse})
 
 
 def mount_dev(key):
@@ -1863,6 +1888,8 @@ def main():
             move_pairs(ps)
     elif c == "rename-many" and len(a) >= 3:
         rename_many(a[1], a[2:])
+    elif c == "admin" and len(a) == 2:
+        admin(a[1])
     elif c == "eject" and len(a) == 2:
         eject(a[1])
     elif c == "mount-image" and len(a) == 2:

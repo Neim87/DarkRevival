@@ -9,7 +9,15 @@ Item {
     id: files
     objectName: "app"
     focus: true
-    readonly property string title: "Files — " + (pick !== "" ? pickHead : placeName)
+    readonly property string title: "Files — " + (pick !== "" ? pickHead : placeName) + (adminHere ? " (as administrator)" : "")
+    // Open as administrator: gvfs's admin:// folders (under ~/.. /gvfs/admin…); everything done there is done as root
+    readonly property bool adminHere: cur.indexOf("/gvfs/admin") >= 0
+    function openAdmin(p) {
+        busy("Asking for the password …")
+        Sys.run(["admin", p], function(r) {
+            if (files.done(r)) { files.go(r.path); Ui.snack("As administrator: what you change here changes the system") }
+        })
+    }
 
     // ---------------------------------------------------------------- pick mode
     // Files as the file chooser of other apps (rice-filechooser, the FileChooser portal). RICE_PICK: open, save,
@@ -727,6 +735,7 @@ Item {
             { icon: "open_in_new", text: one && e.dir ? "Open" : "Open", key: "Enter", act: openSel },
             one && e.dir ? { icon: "tab", text: "Open in a new tab", key: "Middle click", act: function() { files.newTab(e.path) } } : null,
             one && e.dir ? { icon: "open_in_new", text: "Open in a new window", act: function() { Sys.app("files", [e.path]) } } : null,
+            one && e.dir && !adminHere ? { icon: "admin_panel_settings", text: "Open as administrator", act: function() { files.openAdmin(e.path) } } : null,
             one && !e.dir ? { icon: "apps", text: "Open with …", act: function() { files.openWith(e) } } : null,
             one && k === "image" ? { icon: "photo_library", text: "Open in Photos", act: function() { Sys.app("photos", [e.path]) } } : null,
             (k === "audio" || k === "video") ? { icon: "play_circle", text: "Play in Player", act: function() { Sys.app("player", l.map(function(x) { return x.path })) } } : null,
@@ -766,6 +775,7 @@ Item {
             { icon: "select_all", text: "Select all", key: "Ctrl+A", act: selectAll },
             { icon: hidden ? "visibility_off" : "visibility", text: hidden ? "Hide hidden files" : "Show hidden files", key: "Ctrl+H", act: function() { files.hidden = !files.hidden } },
             { icon: "terminal", text: "Open a terminal here", act: function() { files.terminalHere() } },
+            adminHere ? null : { icon: "admin_panel_settings", text: "Open as administrator", act: function() { files.openAdmin(files.cur) } },
             { icon: "bookmark_add", text: "Bookmark this folder", act: function() { files.mark(files.cur) } },
             { icon: "link", text: "Copy the path", act: function() { Quickshell.execDetached(["wl-copy", files.cur]); Ui.snack("Path copied") } }])
     }
@@ -880,6 +890,8 @@ Item {
             }
         }
         FilesBar { id: bar; fa: files; anchors.left: parent.left; anchors.right: parent.right; anchors.top: tabStrip.bottom }
+        // as administrator: a red line under the toolbar, so it is never forgotten
+        Rectangle { visible: files.adminHere; anchors.left: parent.left; anchors.right: parent.right; anchors.top: bar.bottom; height: 3; color: Theme.error; z: 4 }
 
         Item {
             id: body
