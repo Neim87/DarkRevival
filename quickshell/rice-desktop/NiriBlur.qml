@@ -53,7 +53,9 @@ Item {
         delegate: Item {
             required property int index
             readonly property var src: nb.items && nb.items.length > index ? nb.items[index] : null
-            readonly property var g: !src ? ({ x: 0, y: 0, k: 1 }) : (nb.visual ? nb.seen(src, nb.tick) : nb.geo(src))
+            // while the animation runs: where it is drawn; settled (tick 1): the plain position, which follows every
+            // later move and resize (the dock grows with its apps) instead of staying where the animation ended
+            readonly property var g: !src ? ({ x: 0, y: 0, k: 1 }) : (nb.visual && nb.tick < 0.999 ? nb.seen(src, nb.tick) : nb.geo(src))
             readonly property real k: g.k
             x: g.x
             y: g.y
@@ -112,6 +114,9 @@ Item {
         function onVisibleChanged() { if (nb.win && nb.win.visible && nb.helper) Qt.callLater(nb.reapply) }
     }
     onWantChanged: if (want && helper) Qt.callLater(reapply)
+    // the animation settled: the region is sent again from the settled spot (niri kept the one from mid-animation)
+    property bool settled: tick >= 0.999
+    onSettledChanged: if (visual && settled && want && helper) Qt.callLater(reapply)
     function reapply() { if (!helper) return; try { helper.clear() } catch (e) { } if (!helper.apply()) { helper.destroy(); helper = null; made = -2 } }
     onWinChanged: if (made !== -2) Qt.callLater(rebuild)
     onCountChanged: if (made !== -2) Qt.callLater(rebuild)
