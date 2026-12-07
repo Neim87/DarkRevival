@@ -7,6 +7,7 @@
 #   rice-app install                  their entries and icons in the app menu (the icons take the wallpaper's colors)
 #   rice-app icons                    color the icons again (the wallpaper changed)
 #   rice-app defaults on|off|state    open folders, pictures, music and videos in them (off: what you had before)
+#   rice-app folders on|off|state     only folders open in Files (and "Show in folder" of other apps)
 #   rice-app hide-old on|off          take the old file manager (Nautilus ...) out of the app menu, or put it back
 APPS="$HOME/.config/quickshell/rice-apps"
 C="$HOME/.cache/rice"
@@ -130,6 +131,31 @@ defaults() {
   esac
 }
 
+FM1="$HOME/.local/share/dbus-1/services/org.freedesktop.FileManager1.service"
+OLDDIR="$HOME/.config/rice/apps/folders-before.txt"
+folders() {   # only folders (not pictures, music, videos): Files opens them, SUPER + E, and "Show in folder" of other apps
+  command -v xdg-mime >/dev/null 2>&1 || { echo "xdg-mime is missing (xdg-utils)"; exit 1; }
+  case "$1" in
+    on)
+      install_entries
+      mkdir -p "$(dirname "$OLDDIR")" "$(dirname "$FM1")"
+      [ -s "$OLDDIR" ] || xdg-mime query default inode/directory >"$OLDDIR" 2>/dev/null
+      xdg-mime default darkshadow-files.desktop inode/directory
+      echo darkshadow >"$HOME/.config/rice/files"
+      # ours in ~/.local/share comes before the system's (Nautilus) when D-Bus starts a FileManager1
+      printf '[D-BUS Service]\nName=org.freedesktop.FileManager1\nExec=%s\n' "$BIN/rice-filemanager1" >"$FM1"
+      echo on ;;
+    off)
+      d="$(cat "$OLDDIR" 2>/dev/null)"
+      [ -n "$d" ] && case "$d" in darkshadow-*) ;; *) xdg-mime default "$d" inode/directory ;; esac
+      rm -f "$OLDDIR" "$FM1"
+      [ "$(cat "$HOME/.config/rice/files" 2>/dev/null)" = darkshadow ] && rm -f "$HOME/.config/rice/files"
+      echo off ;;
+    *)
+      [ -f "$FM1" ] && [ "$(xdg-mime query default inode/directory 2>/dev/null)" = darkshadow-files.desktop ] && echo on || echo off ;;
+  esac
+}
+
 run_app() {   # app tab arg...
   command -v qs >/dev/null 2>&1 || { echo "Quickshell (qs) is missing"; exit 1; }
   [ -f "$APPS/shell.qml" ] || { echo "rice-app: $APPS is missing (run rice-update)"; exit 1; }
@@ -162,6 +188,7 @@ case "${1:-}" in
   install) install_entries; echo "Files, Photos, Music and Videos are in the app menu" ;;
   icons) icons; echo "icons colored" ;;
   defaults) defaults "${2:-state}" ;;
+  folders) folders "${2:-state}" ;;
   hide-old) hide_old "${2:-on}" ;;
-  *) sed -n '2,10p' "$0" | sed 's/^# \{0,1\}//'; exit 2 ;;
+  *) sed -n '2,11p' "$0" | sed 's/^# \{0,1\}//'; exit 2 ;;
 esac
