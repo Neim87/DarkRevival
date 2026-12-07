@@ -99,7 +99,9 @@ Item {
                 "import Quickshell\nimport Quickshell.Wayland\nimport QtQuick\n" +
                 "QtObject { id: h\n property var win: null\n property var boxes: []\n property bool want: false\n" +
                 " property var reg: Region {\n" + regs + " }\n" +
-                " function apply() { if (!win) return true; try { win.BackgroundEffect.blurRegion = reg; return true } catch (e) { return false } }\n" +
+                " property var reg2: Region {\n" + regs + " }\n property bool alt: false\n" +
+                " function apply() { if (!win) return true; try { win.BackgroundEffect.blurRegion = alt ? reg2 : reg; return true } catch (e) { return false } }\n" +
+                " function flip() { alt = !alt; return apply() }\n" +
                 " function clear() { try { if (win) win.BackgroundEffect.blurRegion = null } catch (e) { } }\n}", nb, "niriblur")
         } catch (e) { helper = null; made = -2; return }      // this Quickshell cannot blur
         made = n * 100 + nb.steps
@@ -118,6 +120,9 @@ Item {
     // off (the part hides or closes): the region is taken back at once; niri kept showing it otherwise (a blurred
     // patch where the dock was)
     onWantChanged: if (helper) { if (want) Qt.callLater(reapply); else { try { helper.clear() } catch (e) { } } }
+    // while the part slides in or out the region is sent on every frame, so the blur moves with it (niri only takes a
+    // region when it is set: two copies take turns, setting the same one again would do nothing)
+    onTickChanged: if (visual && want && helper && !settled) helper.flip()
     // the animation settled: the region is sent again from the settled spot (niri kept the one from mid-animation)
     property bool settled: tick >= 0.999
     onSettledChanged: if (visual && settled && want && helper) Qt.callLater(reapply)
