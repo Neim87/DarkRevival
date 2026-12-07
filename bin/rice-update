@@ -30,10 +30,10 @@ STATE = CACHE + "/update.json"
 NOTIFIED = CACHE + "/update-notified"
 LIVE_LOG = CACHE + "/update-live.log"
 LIVE = CACHE + "/update-live.json"
-RAW = "https://raw.githubusercontent.com/shadowww-dev/DarkShadowShell/main/VERSION"
+RAW = "https://raw.githubusercontent.com/Neim87/DarkRevival/main/VERSION"
 FIRST_WAIT = 45            # seconds after login
 UPDATE_CFG = DIR + "/update.json"
-DEFAULTS = {"watch": True, "every_minutes": 1440}   # one ask a day: enough for updates, a smaller trail at GitHub
+DEFAULTS = {"watch": False, "every_minutes": 1440}   # one ask a day: enough for updates, a smaller trail at GitHub
 TICK = 30                  # a check from the About tab of the dashboard is noticed within this many seconds
 APP = "DarkShadow's Shell"
 ICON = HOME + "/.local/share/rice/icon.png"
@@ -133,12 +133,12 @@ def git(r, *a, timeout=25):
                           timeout=timeout, env=env)
 
 
-NEW_URL = "https://github.com/shadowww-dev/DarkShadowShell.git"
+NEW_URL = "https://github.com/Neim87/DarkRevival.git"
 
 
 # the installer's rule (install/lib/secure.sh update_remote_ok): an update may only come from this project, or a
 # fork of it, never from an address edited into the repo
-REPO_ORIGIN = re.compile(r"^(https://|git@|ssh://(git@)?)(www\.)?github\.com[:/][^/]+/DarkShadowShell(\.git)?/?$")
+REPO_ORIGIN = re.compile(r"^(https://|git@|ssh://(git@)?)(www\.)?github\.com[:/][^/]+/(DarkShadowShell|DarkRevival)(\.git)?/?$")
 
 
 def origin_ok(r):
@@ -367,7 +367,7 @@ def gui(args):
     r = repo()
     if not r:
         open(LIVE_LOG, "w").write("    \u2718 Could not find your copy of the repo (~/shadows-shell). Clone it again:\n"
-                                  "      git clone https://github.com/shadowww-dev/DarkShadowShell ~/shadows-shell\n")
+                                  "      git clone https://github.com/Neim87/DarkRevival ~/shadows-shell\n")
         put_live(state="failed", code=1, started=int(time.time()), ended=int(time.time()), pid=0)
         return 1
     if is_zip(r):
@@ -505,7 +505,7 @@ def run(args):
     r = repo()
     if not r:
         print("Could not find your copy of the repo. Clone it again:")
-        print("  git clone https://github.com/shadowww-dev/DarkShadowShell ~/shadows-shell")
+        print("  git clone https://github.com/Neim87/DarkRevival ~/shadows-shell")
         input("Press Enter to close")
         sys.exit(1)
     if is_zip(r):
