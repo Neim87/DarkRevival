@@ -8,6 +8,7 @@
 #   rice-app icons                    color the icons again (the wallpaper changed)
 #   rice-app defaults on|off|state    open folders, pictures, music and videos in them (off: what you had before)
 #   rice-app folders on|off|state     only folders open in Files (and "Show in folder" of other apps)
+#   rice-app chooser on|off|state     the Open / Save dialogs of other apps are Files
 #   rice-app hide-old on|off          take the old file manager (Nautilus ...) out of the app menu, or put it back
 APPS="$HOME/.config/quickshell/rice-apps"
 C="$HOME/.cache/rice"
@@ -156,6 +157,36 @@ folders() {   # only folders (not pictures, music, videos): Files opens them, SU
   esac
 }
 
+PDIR="$HOME/.local/share/xdg-desktop-portal/portals"
+PUNIT="$HOME/.config/systemd/user/xdg-desktop-portal.service.d/darkrevival.conf"
+PCONF="$HOME/.config/xdg-desktop-portal/niri-portals.conf"
+CSVC="$HOME/.local/share/dbus-1/services/org.freedesktop.impl.portal.desktop.darkrevival.service"
+chooser() {   # the "Open" / "Save" dialogs of other apps are Files (the FileChooser portal, rice-filechooser)
+  case "$1" in
+    on)
+      # xdg-desktop-portal reads its backends from one folder (XDG_DESKTOP_PORTAL_DIR): ours, with the system's linked in
+      # shortcut: a backend installed later shows up after `rice-app chooser on` again
+      mkdir -p "$PDIR" "$(dirname "$PUNIT")" "$(dirname "$PCONF")" "$(dirname "$CSVC")"
+      find "$PDIR" -maxdepth 1 -type l -delete
+      ln -sf /usr/share/xdg-desktop-portal/portals/*.portal "$PDIR/"
+      printf '[portal]\nDBusName=org.freedesktop.impl.portal.desktop.darkrevival\nInterfaces=org.freedesktop.impl.portal.FileChooser;\nUseIn=niri\n' >"$PDIR/darkrevival.portal"
+      printf '[D-BUS Service]\nName=org.freedesktop.impl.portal.desktop.darkrevival\nExec=%s\n' "$BIN/rice-filechooser" >"$CSVC"
+      printf '[Service]\nEnvironment=XDG_DESKTOP_PORTAL_DIR=%s\n' "$PDIR" >"$PUNIT"
+      [ -f "$PCONF" ] || printf '[preferred]\ndefault=gnome;gtk;\n' >"$PCONF"
+      sed -i '/^org.freedesktop.impl.portal.FileChooser *=/d' "$PCONF"
+      sed -i '/^\[preferred\]/a org.freedesktop.impl.portal.FileChooser=darkrevival;gtk;' "$PCONF"
+      systemctl --user daemon-reload; systemctl --user restart xdg-desktop-portal
+      echo on ;;
+    off)
+      rm -rf "$PDIR" "$PUNIT" "$CSVC"
+      [ -f "$PCONF" ] && sed -i 's/^org.freedesktop.impl.portal.FileChooser=darkrevival;/org.freedesktop.impl.portal.FileChooser=/' "$PCONF"
+      systemctl --user daemon-reload; systemctl --user restart xdg-desktop-portal
+      echo off ;;
+    *)
+      [ -f "$PUNIT" ] && grep -q '^org.freedesktop.impl.portal.FileChooser=darkrevival' "$PCONF" 2>/dev/null && echo on || echo off ;;
+  esac
+}
+
 run_app() {   # app tab arg...
   command -v qs >/dev/null 2>&1 || { echo "Quickshell (qs) is missing"; exit 1; }
   [ -f "$APPS/shell.qml" ] || { echo "rice-app: $APPS is missing (run rice-update)"; exit 1; }
@@ -189,6 +220,7 @@ case "${1:-}" in
   icons) icons; echo "icons colored" ;;
   defaults) defaults "${2:-state}" ;;
   folders) folders "${2:-state}" ;;
+  chooser) chooser "${2:-state}" ;;
   hide-old) hide_old "${2:-on}" ;;
-  *) sed -n '2,11p' "$0" | sed 's/^# \{0,1\}//'; exit 2 ;;
+  *) sed -n '2,12p' "$0" | sed 's/^# \{0,1\}//'; exit 2 ;;
 esac

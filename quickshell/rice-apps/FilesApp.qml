@@ -1,4 +1,5 @@
 import Quickshell
+import Quickshell.Io
 import QtQuick
 import Qt.labs.folderlistmodel
 
@@ -8,7 +9,41 @@ Item {
     id: files
     objectName: "app"
     focus: true
-    readonly property string title: "Files — " + placeName
+    readonly property string title: "Files — " + (pick !== "" ? pickHead : placeName)
+
+    // ---------------------------------------------------------------- pick mode
+    // Files as the file chooser of other apps (rice-filechooser, the FileChooser portal). RICE_PICK: open, save,
+    // folder; the paths picked go to RICE_PICK_OUT, one a line, and the window closes. Closed without: cancelled.
+    readonly property string pick: ["open", "save", "folder"].indexOf(Quickshell.env("RICE_PICK")) >= 0 ? Quickshell.env("RICE_PICK") : ""
+    readonly property bool pickMulti: Quickshell.env("RICE_PICK_MULTI") === "1"
+    readonly property string pickHead: Quickshell.env("RICE_PICK_TITLE") || (pick === "save" ? "Save" : (pick === "folder" ? "Choose a folder" : (pickMulti ? "Choose files" : "Choose a file")))
+    readonly property string pickLabel: Quickshell.env("RICE_PICK_LABEL") || (pick === "save" ? "Save" : (pick === "folder" ? "Choose this folder" : "Open"))
+    Process { id: pickW; onExited: Qt.quit() }
+    function choose(paths) {
+        if (paths.length === 0) return
+        pickW.command = ["bash", "-c", 'printf "%s\\n" "${@:2}" > "$1"', "_", Quickshell.env("RICE_PICK_OUT")].concat(paths)
+        pickW.running = true
+    }
+    function pickOk() {
+        const l = selected()
+        if (pick === "open") {
+            const fs = l.filter(function(e) { return !e.dir })
+            if (fs.length === 0) { if (l.length === 1) go(l[0].path); return }
+            choose(pickMulti ? fs.map(function(e) { return e.path }) : [fs[0].path])
+        } else if (pick === "folder") {
+            choose([l.length === 1 && l[0].dir ? l[0].path : cur])
+        } else {
+            const n = pickField.text.trim()
+            if (n === "" || n.indexOf("/") >= 0 || n === "." || n === "..") { Ui.snack("That name cannot be used"); return }
+            const p = (cur === "/" ? "" : cur) + "/" + n
+            Sys.run(["stat", p], function(r) {
+                if (!r || r.length === 0) { files.choose([p]); return }
+                if (r[0].fileIsDir) { files.go(p); return }
+                Ui.ask({ icon: "warning", danger: true, title: "Replace “" + n + "”?", text: "A file with this name is already in this folder.",
+                         ok: "Replace", onOk: function() { files.choose([p]) } })
+            })
+        }
+    }
     readonly property string placeName: mode === "trash" ? "Trash" : (mode === "recent" ? "Recent" : (mode === "starred" ? "Starred"
                                         : (mode === "search" ? "Search" : (cur === Theme.home ? "Home" : (cur === "/" ? "Computer" : cur.replace(/^.*\//, ""))))))
 
@@ -63,6 +98,8 @@ Item {
         }
         loadPlaces()
         view_.forceActiveFocus()
+        // saving: the name is ready to type over (without its extension)
+        if (pick === "save") Qt.callLater(function() { pickField.forceActiveFocus(); const d = pickField.text.lastIndexOf("."); pickField.select(0, d > 0 ? d : pickField.text.length) })
     }
     function savePrefs() { if (prefsLoaded) saveT.restart() }
     Timer { id: saveT; interval: 700; onTriggered: Sys.savePrefs("files", { view: files.view, sort: files.sortBy, rev: files.rev, hidden: files.hidden, zoom: files.zoom, details: files.details, starred: files.starred }) }
@@ -263,6 +300,9 @@ Item {
     function openE(e, newWin) {
         if (!e) return
         if (e.dir) { if (newWin) Sys.app("files", [e.path]); else if (mode === "trash") return; else go(e.path); return }
+        if (pick === "open") { choose([e.path]); return }
+        if (pick === "save") { pickField.text = e.name; return }
+        if (pick !== "") return
         if (mode === "trash") { quick.show(e); return }
         Sys.open(e.path)
     }
@@ -609,14 +649,55 @@ Item {
         Item {
             id: status
             anchors.left: parent.left; anchors.right: parent.right; anchors.bottom: parent.bottom
-            height: 40
+            height: files.pick !== "" ? 64 : 40
+            // pick mode: the name to save as, Cancel and Open / Save
+            Row {
+                visible: files.pick !== ""
+                anchors.left: parent.left; anchors.leftMargin: 16
+                anchors.verticalCenter: parent.verticalCenter
+                spacing: 12
+                T { visible: files.pick !== "save"; role: "label"; color: Theme.inkVar; anchors.verticalCenter: parent.verticalCenter
+                    text: files.selN > 0 ? files.plural(files.selN, "item", "items") + " selected" : files.pickHead }
+                Rectangle {
+                    visible: files.pick === "save"
+                    width: Math.min(420, pane.width - 320); height: 44
+                    radius: Theme.sq ? 0 : 22
+                    color: Theme.surfaceHigh
+                    border.width: pickField.activeFocus ? 2 : 0; border.color: Theme.primary
+                    TextInput {
+                        id: pickField
+                        anchors.fill: parent; anchors.leftMargin: 18; anchors.rightMargin: 18
+                        verticalAlignment: TextInput.AlignVCenter
+                        font.family: Theme.font; font.pixelSize: 15
+                        color: Theme.ink
+                        selectionColor: Theme.alpha(Theme.primary, 0.4)
+                        selectedTextColor: Theme.ink
+                        selectByMouse: true
+                        clip: true
+                        text: Quickshell.env("RICE_PICK_NAME") || ""
+                        onAccepted: files.pickOk()
+                        Keys.onEscapePressed: files.forceActiveFocus()
+                    }
+                }
+            }
+            Row {
+                visible: files.pick !== ""
+                anchors.right: parent.right; anchors.rightMargin: 16
+                anchors.verticalCenter: parent.verticalCenter
+                spacing: 8
+                Btn { kind: "text"; text: "Cancel"; onClicked: Qt.quit() }
+                Btn { kind: "filled"; text: files.pickLabel; onClicked: files.pickOk()
+                      enabledBtn: files.pick !== "open" || files.selected().some(function(e) { return !e.dir }) || files.selN === 1 }
+            }
             T {
+                visible: files.pick === ""
                 x: 20; anchors.verticalCenter: parent.verticalCenter
                 role: "small"; color: Theme.inkVar
                 text: files.selN > 0 ? files.plural(files.selN, "item", "items") + " selected" + (files.selSize() > 0 ? " · " + Theme.size(files.selSize()) : "")
                       : files.plural(files.count, "item", "items") + (files.mode === "folder" ? "" : "")
             }
             Row {
+                visible: files.pick === ""
                 anchors.right: parent.right; anchors.rightMargin: 16
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: 8
