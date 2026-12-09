@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+# rice-polkit-fallback: the usual polkit agent (the password window for admin rights), for when the shell's own
+# (PolkitWindow.qml) is not there. One agent at a time: nothing happens when one runs already.
+pgrep -u "$(id -u)" -f 'hyprpolkitagent|polkit-gnome-authentication-agent|polkit-kde-authentication-agent' >/dev/null && exit 0
+systemctl --user start hyprpolkitagent.service 2>/dev/null && exit 0
+for a in /usr/lib/hyprpolkitagent/hyprpolkitagent /usr/libexec/hyprpolkitagent /usr/lib/polkit-gnome/polkit-gnome-authentication-agent-1 \
+         /usr/libexec/polkit-gnome-authentication-agent-1 /usr/lib/polkit-kde-authentication-agent-1; do
+  [ -x "$a" ] && exec setsid -f "$a" >/dev/null 2>&1
+done
+command -v hyprpolkitagent >/dev/null && exec setsid -f hyprpolkitagent >/dev/null 2>&1
+exit 0

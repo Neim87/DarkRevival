@@ -790,6 +790,8 @@ ShellRoot {
     LazyPanel { name: "wifi-open"; WifiMenu { } }
     LazyPanel { name: "bluetooth-open"; BluetoothMenu { } }
     LazyPanel { name: "power-open"; PowerMenu { } }
+    // the password window for administrator rights: the shell is the polkit agent (always there, not lazy)
+    PolkitWindow { }
     // Print: the screenshot tool (the screen frozen, then Region / Window / Screen / Color), and the record menu
     LazyPanel { name: "snip-open"; Snip { } }
     // what the screenshot tool read (text, a translation, a color)
@@ -804,6 +806,7 @@ ShellRoot {
     LazyPanel { name: "keys-open"; Cheatsheet { } }
     LazyPanel { name: "volume-open"; VolumeMenu { } }
     VolumeOsd { islandTakes: mainBar.islandVolume }
+    PillOsd { }
     LazyPanel { name: "gamebar-open"; GamePanel { gb: root.cfg.gamebar ? root.cfg.gamebar : ({}) } }
     Notifs { id: notifs; islandTakes: mainBar.islandNotifs && notifs.shellMode }
     // made only when opened, let go two minutes after it closed (less memory from the start)

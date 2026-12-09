@@ -236,7 +236,7 @@ def default_binds(f, term, files):
         ("Alt+Space", 'hotkey-overlay-title=null', run(b + "rice-launch")),
         ("Mod+U", 'hotkey-overlay-title="Settings"', run(b + "rice-settings")),
         ("Mod+L", 'hotkey-overlay-title="Lock the screen"', run(b + "rice-lock", "now")),
-        ("Mod+W", 'hotkey-overlay-title="Wallpapers"', run(b + "rice-dashboard", "wallpaper")),
+        ("Mod+W", 'hotkey-overlay-title="Wallpapers"', run(b + "rice-walls", "pick")),
         ("Mod+N", 'hotkey-overlay-title="Control center"', run(b + "rice-cc")),
         ("Mod+A", 'hotkey-overlay-title="Quick switches"', run(b + "rice-dashboard", "open", "control")),
         ("Mod+G", 'hotkey-overlay-title="Game bar"', run(b + "rice-gamebar")),
@@ -320,10 +320,10 @@ def default_binds(f, term, files):
         ("XF86AudioMicMute", "allow-when-locked=true", run(b + "rice-media", "mic")),
         ("XF86MonBrightnessUp", "allow-when-locked=true", run(b + "rice-media", "bright-up")),
         ("XF86MonBrightnessDown", "allow-when-locked=true", run(b + "rice-media", "bright-down")),
-        ("XF86AudioPlay", "allow-when-locked=true", run("playerctl", "play-pause")),
-        ("XF86AudioPause", "allow-when-locked=true", run("playerctl", "play-pause")),
-        ("XF86AudioNext", "allow-when-locked=true", run("playerctl", "next")),
-        ("XF86AudioPrev", "allow-when-locked=true", run("playerctl", "previous")),
+        ("XF86AudioPlay", "allow-when-locked=true", run(b + "rice-media", "play-pause")),
+        ("XF86AudioPause", "allow-when-locked=true", run(b + "rice-media", "play-pause")),
+        ("XF86AudioNext", "allow-when-locked=true", run(b + "rice-media", "next")),
+        ("XF86AudioPrev", "allow-when-locked=true", run(b + "rice-media", "prev")),
         ("Alt+BracketRight", "", run(b + "rice-volume", "up")),
         ("Alt+BracketLeft", "", run(b + "rice-volume", "down")),
         ("Mod+F12", "", run(b + "rice-volume", "up")),
@@ -366,6 +366,15 @@ def action_keys():
     return out
 
 
+def unbound():
+    """keys you do not want from the shell's defaults: ~/.config/rice/unbind, one per line (Mod+Return), # comments"""
+    try:
+        with open(RICE + "/unbind") as fh:
+            return {norm_key(k) for k in (l.split("#")[0].strip() for l in fh) if k}
+    except OSError:
+        return set()
+
+
 def binds_section(f, s, term, files):
     custom = []
     for bd in s.get("binds") or []:
@@ -384,6 +393,8 @@ def binds_section(f, s, term, files):
         else:
             rest.append((k, props, act))
     seen, lines = set(), []
+    off = unbound()
+    rest = [b for b in rest if norm_key(b[0]) not in off]
     for k, props, act in custom + moved + rest:       # yours first: they replace the shell's
         nk = norm_key(k)
         if nk in seen:
@@ -753,7 +764,7 @@ def layer_rules(f, flat):
     # (wallpaper only) the windows showed through the bar unblurred, like a hole. Only the small area behind each
     # surface is blurred, so it costs little. The desktop widgets are different: they sit on the wallpaper under every window, so their blur is the shared one.
     if f.blur and not flat:
-        L += block("layer-rule", ['match namespace="^rice-(bar|bluetooth|cc|clipboard|deskmenu|dock|dock-apps|gamebar|hotcorner|launcher|notify-popup|power|volume|osd|taskview|wallum|walls|wifi)$"']
+        L += block("layer-rule", ['match namespace="^rice-(bar|bluetooth|cc|clipboard|deskmenu|dock|dock-apps|gamebar|hotcorner|launcher|notify-popup|power|volume|osd|pill|taskview|wallum|walls|wifi)$"']
                    + block("background-effect", ["xray false"]))
     # blur: the shell asks niri for blur exactly where it draws (Quickshell, ext-background-effect), so no layer
     # gets a rule here: a rule would blur a whole surface, see-through margins included
@@ -777,11 +788,9 @@ def startup(f, s):
         b + "rice-bar start",
         b + "rice-desktop start",
         b + "rice-cursor restore",
-        # a password prompt for apps that need admin rights
-        "systemctl --user start hyprpolkitagent.service 2>/dev/null || "
-        "{ for a in /usr/lib/hyprpolkitagent/hyprpolkitagent /usr/libexec/hyprpolkitagent /usr/lib/polkit-gnome/polkit-gnome-authentication-agent-1 "
-        "/usr/libexec/polkit-gnome-authentication-agent-1 /usr/lib/polkit-kde-authentication-agent-1; do [ -x \"$a\" ] && exec \"$a\"; done; "
-        "command -v hyprpolkitagent >/dev/null && exec hyprpolkitagent; }",
+        # the password prompt for admin rights is the shell's own (PolkitWindow.qml); without the shell, after a
+        # moment, the usual agent takes it
+        "sleep 10; " + b + "rice-desktop status 2>/dev/null | grep -q running || exec " + b + "rice-polkit-fallback",
     ]
     # your autostart (Settings > Autostart); Hyprland-only ones are left out
     for c in s.get("autostart") or []:

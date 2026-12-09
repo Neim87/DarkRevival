@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Volume, microphone and brightness keys (laptop Fn keys, headset +/- buttons).
 #   rice-media up|down|mute|mic|bright-up|bright-down
+#   rice-media play-pause|next|prev      the player key, then the mini player pill shows (the shell)
 # Uses swayosd (pretty on-screen bar) when it is running, otherwise wpctl/brightnessctl + a notification.
 set -u
 step=5
@@ -48,5 +49,9 @@ case "${1:-}" in
   bright-down)
     if osd; then swayosd-client --brightness lower; else
       brightnessctl -q set 5%-; show "Brightness" "$(brightnessctl -m | cut -d, -f4 | tr -d %)" display-brightness; fi ;;
-  *) echo "usage: rice-media up|down|mute|mic|bright-up|bright-down" >&2; exit 1 ;;
+  play-pause|next|prev)
+    playerctl "$([ "$1" = prev ] && echo previous || echo "$1")" 2>/dev/null
+    # the shell shows the song and the buttons for a moment (PillOsd.qml)
+    mkdir -p "$HOME/.cache/rice" && date +"%s.%N show" > "$HOME/.cache/rice/media-pill" ;;
+  *) echo "usage: rice-media up|down|mute|mic|bright-up|bright-down|play-pause|next|prev" >&2; exit 1 ;;
 esac
