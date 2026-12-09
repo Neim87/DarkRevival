@@ -26,7 +26,7 @@ PanelWindow {
     readonly property real et: ease(t)
     onOpenChanged: {
         t = open ? 1 : 0
-        if (open) { query = ""; search.text = ""; kind = "all"; centered = false; list.running = true; prefsP.running = true; focusT.restart() }
+        if (open) { query = ""; search.text = ""; kind = "all"; colorSel = ""; centered = false; list.running = true; prefsP.running = true; focusT.restart() }
     }
     NPal { id: pal; theme: "shell"; alpha: 0.94 }
 
@@ -55,6 +55,14 @@ PanelWindow {
     property string view: "carousel"                  // carousel | coverflow
     readonly property bool flow: view === "coverflow"
     property var favs: []
+    // V7: how they are ordered: "new" (the newest first, the default) or "color" (the rainbow, gray last); in the
+    // color view a dot of a color shows only the wallpapers of that color. Kept in ~/.config/rice/walls-sort.
+    property string sortBy: "new"
+    property string colorSel: ""
+    readonly property var colorList: ["red", "orange", "yellow", "green", "teal", "blue", "purple", "pink", "gray"]
+    readonly property var colorHex: ({ red: "#ff4d3a", orange: "#ff9a1f", yellow: "#ffd60a", green: "#34c759", teal: "#1fc8c8",
+                                       blue: "#2f8cff", purple: "#9b4dff", pink: "#ff5fa8", gray: "#a8a8a8" })
+    function setSort(v) { sortBy = v; if (v !== "color") colorSel = ""; keep("walls-sort", v) }
     function isFav(path) { return favs.indexOf(path) >= 0 }
     function keep(file, text) { Quickshell.execDetached(["bash", "-c", "mkdir -p \"$HOME/.config/rice\" && printf '%s\\n' \"$2\" > \"$HOME/.config/rice/$1\"", "_", file, text]) }
     function toggleFav(path) {
@@ -67,26 +75,35 @@ PanelWindow {
     function setView(v) { view = v; keep("walls-view", v); go(sel, true) }
     Process {
         id: prefsP
-        command: ["bash", "-c", "cat \"$HOME/.config/rice/walls-view\" 2>/dev/null; echo; cat \"$HOME/.config/rice/walls-favs.json\" 2>/dev/null"]
+        command: ["bash", "-c", "printf 'view=%s\\nsort=%s\\n' \"$(cat \"$HOME/.config/rice/walls-view\" 2>/dev/null)\" \"$(cat \"$HOME/.config/rice/walls-sort\" 2>/dev/null)\"; cat \"$HOME/.config/rice/walls-favs.json\" 2>/dev/null"]
         stdout: StdioCollector { onStreamFinished: {
             const l = text.split("\n")
-            wp.view = (l[0] || "").trim() === "coverflow" ? "coverflow" : "carousel"
-            try { const f = JSON.parse(l.slice(1).join("\n").trim() || "[]"); if (Array.isArray(f)) wp.favs = f.filter(function(x) { return typeof x === "string" }) } catch (e) { }
+            wp.view = l[0].trim() === "view=coverflow" ? "coverflow" : "carousel"
+            wp.sortBy = l[1].trim() === "sort=color" ? "color" : "new"
+            try { const f = JSON.parse(l.slice(2).join("\n").trim() || "[]"); if (Array.isArray(f)) wp.favs = f.filter(function(x) { return typeof x === "string" }) } catch (e) { }
         } }
     }
     // local edit: one chip per subfolder (kind "dir:<path>")
     function wdir(p) { return p.substring(0, p.lastIndexOf("/")) }
     readonly property var folders: { const s = {}; all.forEach(function(w) { s[wdir(w.path)] = 1 }); const l = Object.keys(s).sort(); return l.length > 1 ? l : [] }
     readonly property int nLive: all.filter(function(w) { return w.live === true }).length
+    // how many wallpapers each color has (the dots show only the colors you have)
+    readonly property var colorCount: { const c = {}; all.forEach(function(w) { if (w.col) c[w.col] = (c[w.col] || 0) + 1 }); return c }
+    function colorRank(w) { const i = w.col ? colorList.indexOf(w.col) : -1; return i < 0 ? colorList.length : i }
     readonly property var shown: {
-        const q = query.toLowerCase()
-        return all.filter(function(w) {
+        const q = query.toLowerCase(), byColor = sortBy === "color"
+        const l = all.filter(function(w) {
+            if (byColor && wp.colorSel !== "" && w.col !== wp.colorSel) return false
             if (wp.kind === "pics" && w.live === true) return false
             if (wp.kind === "live" && w.live !== true) return false
             if (wp.kind === "favs" && wp.favs.indexOf(w.path) < 0) return false
             if (wp.kind.indexOf("dir:") === 0 && wp.wdir(w.path) !== wp.kind.slice(4)) return false
             return q === "" || w.name.toLowerCase().indexOf(q) >= 0
         })
+        l.sort(byColor
+            ? function(a, b) { return (wp.colorRank(a) - wp.colorRank(b)) || (a.h - b.h) || (a.l - b.l) || (b.m - a.m) }
+            : function(a, b) { return (b.m - a.m) || (a.name < b.name ? -1 : 1) })
+        return l
     }
     property int sel: 0
     // where the carousel is (it glides to `sel`); `snap` puts it there at once (opening, a new search)
@@ -100,12 +117,15 @@ PanelWindow {
     }
     property bool centered: false
     function center() {
+        if (sortBy === "new") { go(0, true); return }       // newest first: you start at the newest
         for (let i = 0; i < shown.length; i++) if (shown[i].path === current) { go(i, true); return }
         go(0, true)
     }
     onShownChanged: { if (centered) go(Math.min(sel, shown.length - 1), true) }
     onQueryChanged: if (open) { go(0, true); ftA.restart() }
     onKindChanged: if (open) { centered = false; center(); centered = true; ftA.restart() }
+    onSortByChanged: if (open) { centered = false; center(); centered = true; ftA.restart() }
+    onColorSelChanged: if (open) { centered = false; center(); centered = true; ftA.restart() }
     // the list changed (you typed, another chip): the cards come in again
     property real ft: 1
     NumberAnimation { id: ftA; target: wp; property: "ft"; from: 0; to: 1; duration: Look.lite ? 260 : 480; easing.type: Easing.Linear }
@@ -127,7 +147,7 @@ PanelWindow {
         } }
     }
     // previews are made in the background the first time: look again a bit later (only while some are missing)
-    readonly property bool missing: all.some(function(w) { return !w.thumb || w.thumb === w.path })
+    readonly property bool missing: all.some(function(w) { return !w.thumb || w.thumb === w.path || w.col === null })
     Timer { interval: 3000; running: wp.open && wp.missing; repeat: true; onTriggered: if (!list.running) list.running = true }
     function apply(path) {
         current = path
@@ -482,6 +502,54 @@ PanelWindow {
                     }
                 }
             }
+            // order: newest first, or by color (then a dot per color you have filters by it)
+            Row {
+                anchors.verticalCenter: parent.verticalCenter
+                spacing: 4
+                Repeater {
+                    model: [{ k: "new", n: Tr.t("Newest"), i: "schedule" }, { k: "color", n: Tr.t("Colors"), i: "palette" }]
+                    delegate: Rectangle {
+                        id: so
+                        readonly property bool on: wp.sortBy === modelData.k
+                        width: soRow.implicitWidth + 28; height: 44
+                        radius: Look.sq ? 0 : (on ? 22 : 12)
+                        color: on ? pal.primary : (soM.containsMouse ? pal.cardHi : pal.card)
+                        Behavior on radius { NumberAnimation { duration: 320; easing.type: Easing.OutBack; easing.overshoot: 1.6 } }
+                        Behavior on color { ColorAnimation { duration: 180 } }
+                        Row {
+                            id: soRow
+                            anchors.centerIn: parent
+                            spacing: 6
+                            MIcon { anchors.verticalCenter: parent.verticalCenter; size: 17; filled: so.on; name: modelData.i; glyph: ""; color: so.on ? pal.inkPrimary : pal.fg }
+                            Text { anchors.verticalCenter: parent.verticalCenter; text: modelData.n; color: so.on ? pal.inkPrimary : pal.fg
+                                font.family: Fonts.main; font.pixelSize: 13; font.weight: Font.DemiBold }
+                        }
+                        scale: soM.pressed ? 0.94 : 1
+                        Behavior on scale { NumberAnimation { duration: 160 } }
+                        MouseArea { id: soM; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: wp.setSort(modelData.k) }
+                    }
+                }
+            }
+            Row {
+                anchors.verticalCenter: parent.verticalCenter
+                spacing: 6
+                visible: wp.sortBy === "color"
+                Repeater {
+                    model: wp.colorList.filter(function(c) { return wp.colorCount[c] > 0 })
+                    delegate: Rectangle {
+                        id: dot
+                        readonly property bool on: wp.colorSel === modelData
+                        width: 30; height: 30; radius: Look.sq ? 0 : (on ? 8 : 15)
+                        color: wp.colorHex[modelData]
+                        border.width: on ? 3 : 0; border.color: pal.fg
+                        Behavior on radius { NumberAnimation { duration: 240; easing.type: Easing.OutBack; easing.overshoot: 1.6 } }
+                        scale: dotM.pressed ? 0.88 : (dotM.containsMouse || on ? 1.1 : 1)
+                        Behavior on scale { NumberAnimation { duration: 140 } }
+                        MouseArea { id: dotM; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                            onClicked: wp.colorSel = dot.on ? "" : modelData }
+                    }
+                }
+            }
             IconBtn { icon: wp.flow ? "view_carousel" : "view_array"; onHit: wp.setView(wp.flow ? "carousel" : "coverflow") }
             IconBtn { icon: "shuffle"; onHit: wp.shuffle() }
             IconBtn { icon: "close"; onHit: wp.open = false }
@@ -501,7 +569,7 @@ PanelWindow {
             spacing: 2
             Text { text: (wp.sel + 1) + " / " + wp.shown.length + (wp.dirs > 1 ? "  ·  " + wp.dirs + Tr.t(" folders") : "")
                 color: "white"; font.family: Fonts.main; font.pixelSize: 14; font.weight: Font.DemiBold }
-            Text { text: Tr.t("Enter sets it  ·  Ctrl+S: favourite  ·  Tab: All, Pictures, Live, Favourites"); color: Qt.rgba(1, 1, 1, 0.6); font.family: Fonts.main; font.pixelSize: 11 }
+            Text { text: Tr.t("Enter sets it  ·  Ctrl+S: favourite  ·  Tab: All, Pictures, Live, Favourites  ·  top right: Newest or Colors"); color: Qt.rgba(1, 1, 1, 0.6); font.family: Fonts.main; font.pixelSize: 11 }
         }
         // Set as wallpaper, or "In use" when it is the one you have (the button turns into a pill with a check)
         Rectangle {

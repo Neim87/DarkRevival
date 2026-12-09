@@ -2,6 +2,7 @@
 """rice-walls: your wallpapers - the folders they come from, live (video) wallpapers and the slideshow.
 
   rice-walls list                 every wallpaper of your folders (JSON: dirs, current, walls)
+  rice-walls pick                 open the wallpaper picker (again: close it); SUPER + W
   rice-walls state                folders, slideshow and live wallpaper settings (JSON, for Settings)
   rice-walls set FILE             a picture or a video (live wallpaper) as your wallpaper, with its colors
   rice-walls folder add|remove DIR
@@ -275,6 +276,92 @@ def awww_args(c=None):
     return a
 
 
+COLORS_CACHE = CACHE + "/wall-colors.json"
+# the color families of the picker's color view, in the order of the rainbow; "gray" (no clear color) comes last
+HUES = (("red", 15), ("orange", 40), ("yellow", 70), ("green", 165), ("teal", 200), ("blue", 255), ("purple", 300), ("pink", 345))
+
+
+def family(h):
+    for n, top in HUES:
+        if h < top:
+            return n
+    return "red"
+
+
+def dominant(path):
+    """(family, hue 0-360, lightness 0-1) of a picture: the strongest color, weighted by how saturated it is"""
+    import colorsys
+    from PIL import Image
+    with Image.open(path) as im:
+        im.draft("RGB", (96, 96))
+        im = im.convert("RGB")
+        im.thumbnail((32, 32))
+        raw = im.tobytes()
+    px = [(raw[i], raw[i + 1], raw[i + 2]) for i in range(0, len(raw), 3)]
+    bins, sat, lum = [0.0] * 36, 0.0, 0.0
+    for r, g, b in px:
+        h, s_, v = colorsys.rgb_to_hsv(r / 255, g / 255, b / 255)
+        w = s_ * (0.35 + v)
+        bins[int(h * 36) % 36] += w
+        sat += s_
+        lum += v
+    n = len(px) or 1
+    lum /= n
+    if sat / n < 0.14 or max(bins) <= 0:
+        return "gray", 0, round(lum, 3)
+    # the peak bin and its two neighbours, so a color on the edge of a bin still gets its own hue
+    k = max(range(36), key=lambda i: bins[i] + bins[i - 1] * 0.5 + bins[(i + 1) % 36] * 0.5)
+    h = k * 10 + 5
+    return family(h), h, round(lum, 3)
+
+
+def wall_info(files, thumbs, compute=False):
+    """{path: [mtime, family, hue, lightness]}: the date and the color of each wallpaper (colors are cached by mtime)"""
+    try:
+        old = json.load(open(COLORS_CACHE))
+    except Exception:
+        old = {}
+    out, dirty = {}, False
+    for f in files:
+        try:
+            m = int(os.stat(f).st_mtime)
+        except OSError:
+            continue
+        e = old.get(f)
+        if (not e or e[0] != m) and not compute:
+            out[f] = [m, None, 0, 0]          # not looked at yet: the background job does it (a picture can take a second)
+            continue
+        if not e or e[0] != m:
+            # the small preview when there is one (a lot faster than the picture itself)
+            src = thumbs.get(f) or f
+            if is_video(f) and not thumbs.get(f):
+                src = MY_THUMBS + "/" + key(f) + ".jpg"
+            try:
+                e = [m, *dominant(src)]
+            except Exception:
+                e = [m, "", 0, 0]
+            dirty = True
+        out[f] = e
+    if dirty:
+        os.makedirs(CACHE, exist_ok=True)
+        tmp = COLORS_CACHE + ".tmp"
+        json.dump({**old, **{f: e for f, e in out.items() if e[1] is not None}}, open(tmp, "w"))
+        os.replace(tmp, COLORS_CACHE)
+    return out
+
+
+def cmd_pick():
+    """SUPER + W: the picker opens (again: it closes). Does nothing when Settings turned the picker or the wallpapers off"""
+    c = load()
+    if c.get("picker") is False or c.get("manage") is False:
+        return
+    os.makedirs(CACHE, exist_ok=True)
+    with open(CACHE + "/walls-open", "w") as fh:
+        fh.write("%f toggle\n" % time.time())
+    subprocess.Popen([HOME + "/.local/bin/rice-desktop", "ensure"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                     start_new_session=True)
+
+
 def cmd_list():
     c = load()
     ds = dirs(c)
@@ -282,6 +369,8 @@ def cmd_list():
     cur = live_now() or read(CURRENT)
     os.makedirs(MY_THUMBS, exist_ok=True)
     need, out = [], []
+    info = wall_info(files, {})
+    pending = [f for f in files if info.get(f, [0, ""])[1] is None]
     for f in files:
         vid = is_video(f)
         t = THUMBS + "/" + os.path.basename(f)
@@ -291,10 +380,12 @@ def cmd_list():
                 need.append((f, t))
                 t = "" if vid else f
         src = next((why for d, why in ds if f.startswith(d + "/")), "default")
-        out.append({"path": f, "thumb": t, "name": os.path.splitext(os.path.basename(f))[0], "live": vid, "from": src})
+        m, col, hue, lum = info.get(f) or [0, "", 0, 0]
+        out.append({"path": f, "thumb": t, "name": os.path.splitext(os.path.basename(f))[0], "live": vid, "from": src,
+                    "m": m, "col": col, "h": hue, "l": lum})
     # small previews for the grid, made in the background (ImageMagick, ffmpeg for videos)
     magick = shutil.which("magick") or shutil.which("convert")
-    if need:
+    if need or pending:
         os.makedirs(CACHE, exist_ok=True)
         lk = open(CACHE + "/thumbs.lock", "w")
         try:
@@ -311,6 +402,13 @@ def cmd_list():
                                            stderr=subprocess.DEVNULL, timeout=30)
                     except Exception:
                         pass
+                # then the colors, from the small previews (the picker looks again while some are missing)
+                try:
+                    prev = {x["path"]: x["thumb"] for x in out if x["thumb"] != x["path"]}
+                    prev.update({f: t for f, t in need if os.path.isfile(t)})
+                    wall_info(pending, prev, True)
+                except Exception:
+                    pass
                 os._exit(0)
         except OSError:
             pass
@@ -730,7 +828,9 @@ def state():
 def main(a):
     cmd = a[1] if len(a) > 1 else ""
     arg = a[2] if len(a) > 2 else ""
-    if cmd == "list":
+    if cmd == "pick":
+        cmd_pick()
+    elif cmd == "list":
         cmd_list()
     elif cmd == "state":
         state()

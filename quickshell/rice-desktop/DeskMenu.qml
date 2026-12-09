@@ -303,7 +303,7 @@ Scope {
                                 font.family: Fonts.main; font.pixelSize: 12; font.weight: Font.DemiBold }
                             MIcon { anchors.verticalCenter: parent.verticalCenter; size: 16; name: "arrow_forward"; glyph: ""; color: allM.containsMouse ? pal.inkPrimary : pal.inkContainer } }
                         MouseArea { id: allM; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
-                            onClicked: { Sfx.play("click"); dm.run("\"$HOME/.local/bin/rice-dashboard\" wallpaper") } }
+                            onClicked: { Sfx.play("click"); dm.run("\"$HOME/.local/bin/rice-walls\" pick") } }
                     }
                 }
                 // ---- the wallpapers: the one you have first; the wheel scrolls sideways
