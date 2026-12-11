@@ -87,7 +87,7 @@ PanelWindow {
             "echo \"dnd $(\"$HOME/.local/bin/rice-cc\" dnd state 2>/dev/null)\"",
             "grep -q '\"engine\": *\"shell\"' \"$HOME/.config/rice/cc.json\" 2>/dev/null || { command -v swaync-client >/dev/null && echo \"nc $(timeout 2 swaync-client -c -sw 2>/dev/null)\"; }",
             "echo \"fpson $(\"$HOME/.local/bin/rice-fps\" state 2>/dev/null)\"",
-            "command -v brightnessctl >/dev/null && echo \"br $(brightnessctl -m 2>/dev/null | cut -d, -f4 | tr -d %)\""
+            "echo \"br $(\"$HOME/.local/bin/rice-bright\" get 2>/dev/null)\""
         ].join("; ")]
         stdout: StdioCollector {
             onStreamFinished: {
@@ -453,7 +453,7 @@ PanelWindow {
                     visible: gp.bright >= 0
                     icon: "brightness_6"; glyph: "󰃟"
                     v: gp.bright / 100
-                    onMoved: function(x) { const p = Math.max(1, Math.round(x * 100)); gp.bright = p; gp.sh("brightnessctl -q set " + p + "%") }
+                    onMoved: function(x) { const p = Math.max(1, Math.round(x * 100)); gp.bright = p; gp.sh("\"$HOME/.local/bin/rice-bright\" set " + p) }
                 }
                 Text { width: parent.width; horizontalAlignment: Text.AlignHCenter; topPadding: 4; text: Tr.t("SUPER + G or Esc to close"); color: Qt.rgba(1, 1, 1, 0.35); font.family: Fonts.main; font.pixelSize: 11 }
             }

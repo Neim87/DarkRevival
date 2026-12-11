@@ -83,7 +83,7 @@ PanelWindow {
         command: ["bash", "-c", [
             "echo \"ssid=$(nmcli -t -f active,ssid dev wifi 2>/dev/null | sed -n 's/^yes://p' | head -1)\"",
             "echo \"bt=$(bluetoothctl devices Connected 2>/dev/null | head -1 | cut -d' ' -f3-)\"",
-            "command -v brightnessctl >/dev/null && echo \"br=$(brightnessctl -m 2>/dev/null | cut -d, -f4 | tr -d %)\""
+            "echo \"br=$(\"$HOME/.local/bin/rice-bright\" get 2>/dev/null)\""
         ].join("; ")]
         stdout: StdioCollector {
             onStreamFinished: {
@@ -323,7 +323,7 @@ PanelWindow {
                     opacity: cc.stg(1); transform: Translate { y: (1 - cc.stg(1)) * 22 }
                     icon: "brightness_6"; glyph: "󰃟"
                     v: cc.bright / 100
-                    onMoved: function(x) { const p = Math.max(1, Math.round(x * 100)); cc.bright = p; cc.sh("brightnessctl -q set " + p + "%") }
+                    onMoved: function(x) { const p = Math.max(1, Math.round(x * 100)); cc.bright = p; cc.sh("\"$HOME/.local/bin/rice-bright\" set " + p) }
                 }
                 Row {
                     width: parent.width

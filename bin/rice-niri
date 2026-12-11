@@ -784,6 +784,8 @@ def startup(f, s):
         # the wallpaper (not when Settings > Wallpaper says the shell sets none)
         b + "rice-walls awww",
         b + "rice-notifyd",
+        # the screen at 80% (a desktop monitor too, over DDC/CI)
+        b + "rice-bright login",
         "hypridle",
         b + "rice-bar start",
         b + "rice-desktop start",
