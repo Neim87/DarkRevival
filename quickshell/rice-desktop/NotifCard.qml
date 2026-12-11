@@ -19,7 +19,18 @@ Item {
     readonly property var made: new Date()
     readonly property int fs: nf ? nf.fontSize : 13
     readonly property bool fromRight: !nf || nf.posX !== "left"
-    readonly property string img: n && n.image && (!nf || nf.images) ? n.image : ""
+    // a picture it sent (a screenshot ...): shown big under the text. Not an icon in disguise: notify-send -i also
+    // puts the icon there (a big "i" for "dialog-information"), and browsers send a site's or extension's logo as
+    // raw image data. Quickshell gives a file and a theme icon the same way (image://icon/...):
+    //   a file (a screenshot): shown; a theme icon: never; image data: only when it is a wide picture, not a logo
+    readonly property string rawImg: n && n.image && (!nf || nf.images) ? String(n.image) : ""
+    readonly property bool imgFile: rawImg.indexOf("image://icon//") === 0 || rawImg.indexOf("file://") === 0 || rawImg.indexOf("/") === 0
+    readonly property string imgCand: imgFile ? (rawImg.indexOf("image://icon/") === 0 ? "file://" + rawImg.slice(13) : rawImg)
+        : (rawImg.indexOf("image://icon/") === 0 ? "" : rawImg)
+    Image { id: probe; visible: false; asynchronous: true; source: nc.imgFile ? "" : nc.imgCand }
+    readonly property bool realPicture: imgCand !== "" && (imgFile
+        || (probe.status === Image.Ready && probe.implicitHeight > 0 && probe.implicitWidth / probe.implicitHeight >= 1.25))
+    readonly property string img: realPicture ? imgCand : ""
     implicitHeight: body.implicitHeight + 30
     height: implicitHeight
 

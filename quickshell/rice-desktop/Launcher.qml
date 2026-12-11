@@ -226,7 +226,7 @@ PanelWindow {
         const ctrl = (e.modifiers & Qt.ControlModifier) !== 0
         const grid = gridNow, cols = mcols
         if (e.key === Qt.Key_Escape) { if (ctx || qs) { ctx = null; qs = false } else if (cat !== "" && query === "") cat = ""; else hide(); e.accepted = true }
-        else if (e.key === Qt.Key_Return || e.key === Qt.Key_Enter) { activate(results[cur]); e.accepted = true }
+        else if (e.key === Qt.Key_Return || e.key === Qt.Key_Enter) { activate(results[cur], (e.modifiers & Qt.ShiftModifier) !== 0); e.accepted = true }
         else if (ctrl && e.key === Qt.Key_D) { toggleFav(results[cur]); e.accepted = true }
         else if (lay !== "spotlight" && ctrl && e.key === Qt.Key_Tab) { const i = cats.findIndex(function(c) { return c.id === cat }); cat = cats[(i + 1) % cats.length].id; e.accepted = true }
         else if (e.key === Qt.Key_Down || (e.key === Qt.Key_Tab && !(e.modifiers & Qt.ShiftModifier)) || (ctrl && (e.key === Qt.Key_J || e.key === Qt.Key_N))) { move(grid && e.key === Qt.Key_Down ? cols : (grid && e.key !== Qt.Key_Tab ? cols : 1)); e.accepted = true }
@@ -293,14 +293,34 @@ PanelWindow {
         const n = Object.assign({}, usage); n[id] = (n[id] || 0) + 1; usage = n
         Quickshell.execDetached(["bash", "-c", "python3 - \"$1\" <<'PY'\nimport json, os, sys, fcntl\np = os.path.expanduser('~/.cache/rice/launcher-usage.json')\nos.makedirs(os.path.dirname(p), exist_ok=True)\nwith open(p + '.lock', 'a') as lk:\n    fcntl.flock(lk, fcntl.LOCK_EX)\n    try:\n        d = json.load(open(p))\n    except Exception:\n        d = {}\n    d[sys.argv[1]] = d.get(sys.argv[1], 0) + 1\n    t = p + '.tmp'\n    json.dump(d, open(t, 'w'))\n    os.replace(t, p)\nPY", "_", id])
     }
-    function activate(r) {
+    // an open window of this app (its id, its class or its command, as the dock matches them), or null
+    function windowOf(e) {
+        const id = (e.id || "").replace(/\.desktop$/, "").toLowerCase()
+        const ids = [id, (e.startupClass || "").toLowerCase(), id.split(".").pop(),
+                     e.command && e.command.length > 0 ? String(e.command[0]).split("/").pop().toLowerCase() : ""]
+            .filter(function(x) { return x !== "" })
+        const tl = ToplevelManager.toplevels.values
+        let hit = null
+        for (let j = 0; j < tl.length; j++) {
+            const k = Icons.appKey(tl[j].appId, tl[j].title)
+            if (k !== "" && (ids.indexOf(k) >= 0 || ids.indexOf(k.split(".").pop()) >= 0)) { hit = tl[j]; if (!tl[j].activated) break }
+        }
+        return hit
+    }
+    // an app that already has a window: that window comes to the front (Shift + Enter starts a new one anyway)
+    function activate(r, fresh) {
         if (!r) return
         // close first (and give the keyboard back), then start the app: the new window gets the focus and the
         // launcher never stays on top of it, even if something below fails
         hide()
         try { Sfx.play("select") } catch (e) { }
         try {
-            if (r.kind === "app") { const e = entryOf(r.id); if (e) e.execute(); bump(r.id) }
+            if (r.kind === "app") {
+                const e = entryOf(r.id)
+                const w = e && !fresh ? windowOf(e) : null
+                if (w) w.activate(); else if (e) e.execute()
+                bump(r.id)
+            }
             else if (r.kind === "calc") Quickshell.execDetached(["bash", "-c", "printf %s \"$1\" | wl-copy", "_", r.val])
             // an emoji: on the clipboard, then typed into the window you were in (wtype, when it is here)
             else if (r.kind === "emoji") Quickshell.execDetached(["bash", "-c", "printf %s \"$1\" | wl-copy; command -v wtype >/dev/null 2>&1 && { sleep 0.25; wtype -- \"$1\"; }", "_", r.val])
