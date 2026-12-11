@@ -21,9 +21,9 @@
   <img src="https://img.shields.io/badge/Quickshell-QML-8B7BFF?style=for-the-badge&labelColor=11111b&logo=qt&logoColor=8B7BFF&color=1a1b26" alt="Quickshell">
 </p>
 <p align="center">
-  <a href="https://github.com/shadowww-dev/DarkShadowShell/releases/latest"><img src="https://img.shields.io/github/v/release/shadowww-dev/DarkShadowShell?style=for-the-badge&labelColor=11111b&logo=github&logoColor=white&color=8B7BFF&label=release" alt="Latest release"></a>
-  <a href="https://github.com/shadowww-dev/DarkShadowShell/stargazers"><img src="https://img.shields.io/github/stars/shadowww-dev/DarkShadowShell?style=for-the-badge&labelColor=11111b&logo=starship&logoColor=f5c542&color=f5c542" alt="Stars"></a>
-  <a href="https://github.com/shadowww-dev/DarkShadowShell/commits"><img src="https://img.shields.io/github/last-commit/shadowww-dev/DarkShadowShell?style=for-the-badge&labelColor=11111b&logo=git&logoColor=white&color=4c566a&label=updated" alt="Last commit"></a>
+  <a href="https://github.com/Neim87/DarkRevival/releases/latest"><img src="https://img.shields.io/github/v/release/Neim87/DarkRevival?style=for-the-badge&labelColor=11111b&logo=github&logoColor=white&color=8B7BFF&label=release" alt="Latest release"></a>
+  <a href="https://github.com/Neim87/DarkRevival/stargazers"><img src="https://img.shields.io/github/stars/Neim87/DarkRevival?style=for-the-badge&labelColor=11111b&logo=starship&logoColor=f5c542&color=f5c542" alt="Stars"></a>
+  <a href="https://github.com/Neim87/DarkRevival/commits"><img src="https://img.shields.io/github/last-commit/Neim87/DarkRevival?style=for-the-badge&labelColor=11111b&logo=git&logoColor=white&color=4c566a&label=updated" alt="Last commit"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-2ea043?style=for-the-badge&labelColor=11111b&logo=opensourceinitiative&logoColor=white" alt="MIT license"></a>
   <a href="https://www.tiktok.com/@shadoww.dev"><img src="https://img.shields.io/badge/TikTok-shadoww.dev-ff0050?style=for-the-badge&labelColor=11111b&logo=tiktok&logoColor=white" alt="TikTok"></a>
 </p>
@@ -76,27 +76,27 @@ Use `git clone` as below, not the ZIP from Releases: a ZIP copy cannot update it
 **Arch Linux / CachyOS / EndeavourOS / Garuda**
 ```bash
 sudo pacman -S --needed git base-devel
-git clone https://github.com/shadowww-dev/DarkShadowShell shadows-shell && cd shadows-shell
+git clone https://github.com/Neim87/DarkRevival shadows-shell && cd shadows-shell
 ./install.sh
 ```
 
 **Fedora / Nobara**
 ```bash
 sudo dnf install -y git
-git clone https://github.com/shadowww-dev/DarkShadowShell shadows-shell && cd shadows-shell
+git clone https://github.com/Neim87/DarkRevival shadows-shell && cd shadows-shell
 ./install.sh
 ```
 
 **Gentoo** (a desktop profile is best: `eselect profile list`)
 ```bash
 sudo emerge --noreplace dev-vcs/git
-git clone https://github.com/shadowww-dev/DarkShadowShell shadows-shell && cd shadows-shell
+git clone https://github.com/Neim87/DarkRevival shadows-shell && cd shadows-shell
 ./install.sh            # or first only the packages: bash install/gentoo.sh  (--pretend shows them)
 ```
 
 **NixOS**
 ```bash
-git clone https://github.com/shadowww-dev/DarkShadowShell shadows-shell && cd shadows-shell
+git clone https://github.com/Neim87/DarkRevival shadows-shell && cd shadows-shell
 # add to /etc/nixos/configuration.nix:
 #   imports = [ /path/to/shadows-shell/nix/module.nix ];
 #   programs.shadows-shell.user = "yourname";

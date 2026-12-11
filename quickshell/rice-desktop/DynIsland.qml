@@ -706,7 +706,7 @@ Item {
                     x: 142; y: 18; width: parent.width - 142 - 24; spacing: 3
                     Text { text: Tr.t("Your system"); color: fInfo.pp ? fInfo.pp.primary : "#aaa"; font.family: Fonts.main; font.pixelSize: 12; font.weight: Font.DemiBold }
                     Text { width: parent.width; elide: Text.ElideRight; text: isl.osName; color: fInfo.pp ? fInfo.pp.fg : "white"; font.family: Fonts.main; font.pixelSize: 24; font.weight: Font.DemiBold }
-                    Text { width: parent.width; elide: Text.ElideRight; text: Tr.t("DarkShadow's Shell") + (isl.up.installed ? "  V" + isl.up.installed : "")
+                    Text { width: parent.width; elide: Text.ElideRight; text: "Dark Revival" + (isl.up.installed ? "  V" + isl.up.installed : "")
                         color: fInfo.pp ? fInfo.pp.dim : "#aaa"; font.family: Fonts.main; font.pixelSize: 13 }
                 }
                 // updates
@@ -728,7 +728,7 @@ Item {
                         anchors.left: upIc.right; anchors.leftMargin: 14; anchors.right: upBtn.left; anchors.rightMargin: 10
                         anchors.verticalCenter: parent.verticalCenter; spacing: 2
                         Text { width: parent.width; elide: Text.ElideRight
-                            text: isl.checking && !isl.up.installed ? Tr.t("Looking for updates") : (isl.up.update ? Tr.t("Update V") + isl.up.latest + Tr.t(" is ready") : Tr.t("You are up to date"))
+                            text: isl.checking && !isl.up.installed ? Tr.t("Looking for updates") : (isl.up.update ? (isl.up.latest !== isl.up.installed ? Tr.t("Update V") + isl.up.latest + Tr.t(" is ready") : isl.up.changes + Tr.t(" new changes are ready")) : Tr.t("You are up to date"))
                             color: isl.up.update ? (fInfo.pp ? fInfo.pp.inkContainer : "white") : (fInfo.pp ? fInfo.pp.fg : "white")
                             font.family: Fonts.main; font.pixelSize: 15; font.weight: Font.DemiBold }
                         Text { width: parent.width; elide: Text.ElideRight; maximumLineCount: 2; wrapMode: Text.WordWrap

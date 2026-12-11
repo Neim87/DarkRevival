@@ -10,7 +10,7 @@ want to pick every piece yourself. There are two ways:
 
 Either way, start with the repo:
 ```bash
-git clone https://github.com/shadowww-dev/DarkShadowShell && cd DarkShadowShell
+git clone https://github.com/Neim87/DarkRevival && cd DarkShadowShell
 ```
 
 ## 1. The programs

@@ -21,9 +21,9 @@ import urllib.request
 
 HOME = os.path.expanduser("~")
 BIN = HOME + "/.local/bin/"
-REPO_RAW = "https://raw.githubusercontent.com/shadowww-dev/DarkShadowShell/main/"
+REPO_RAW = "https://raw.githubusercontent.com/Neim87/DarkRevival/main/"
 INDEX_URL = REPO_RAW + "community/index.json"
-SUBMIT_URL = "https://github.com/shadowww-dev/DarkShadowShell/issues/new?template=theme.yml"
+SUBMIT_URL = "https://github.com/Neim87/DarkRevival/issues/new?template=theme.yml"
 CACHE = HOME + "/.cache/rice/explore"
 STATE = HOME + "/.config/rice/explore.json"
 SHARE_DIR = HOME + "/DarkShadow-themes"

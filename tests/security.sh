@@ -85,7 +85,7 @@ other="$(git -C "$ROOT" rev-parse HEAD)"
 
 remote() { git -C "$ROOT" remote remove origin 2>/dev/null; git -C "$ROOT" remote add origin "$1"; update_remote_ok; }
 remote "git@github.com:notwafel/DarkShadowShell.git" && ok "accepts the ssh remote" || bad "ssh remote"
-remote "https://github.com/shadowww-dev/DarkShadowShell" && ok "accepts the https remote" || bad "https remote"
+remote "https://github.com/Neim87/DarkRevival" && ok "accepts the https remote" || bad "https remote"
 remote "https://github.com/evil/DarkShadowShell" && ok "accepts a fork" || bad "fork remote"
 remote "https://github.com/Neim87/DarkRevival.git" && ok "accepts the Dark Revival remote" || bad "Dark Revival remote"
 remote "https://example.com/x/DarkShadowShell" && bad "accepted a foreign host" || ok "refuses a foreign host"

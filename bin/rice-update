@@ -180,7 +180,7 @@ def latest(offline=False):
     Also: how many new commits GitHub has that this computer does not (an update without a new number)."""
     r = repo()
     found, err = [], ""
-    latest.ahead, latest.sha, latest.log = 0, "", ""
+    latest.ahead, latest.sha, latest.log, latest.subjects = 0, "", "", []
     if r and os.path.isdir(r + "/.git") and shutil.which("git"):
         try:
             if not offline:
@@ -202,6 +202,9 @@ def latest(offline=False):
                     found.append(clean(s.stdout))
                     a = git(r, "rev-list", "--count", "HEAD.." + ref, timeout=5)
                     latest.ahead = int(a.stdout.strip() or 0) if a.returncode == 0 else 0
+                    # what the new commits are about (shown when they come without a new version number)
+                    sj = git(r, "log", "--format=%s", "-n", "4", "HEAD.." + ref, timeout=5)
+                    latest.subjects = sj.stdout.strip().splitlines() if sj.returncode == 0 else []
                     h = git(r, "rev-parse", "--short", ref, timeout=5)
                     latest.sha = h.stdout.strip() if h.returncode == 0 else ""
                     cl = git(r, "show", ref + ":CHANGELOG.md", timeout=5)
@@ -238,7 +241,9 @@ def check(offline=False):
     ahead = getattr(latest, "ahead", 0)
     out = {"installed": have, "latest": new or have, "update": newer or ahead > 0,
            "changes": ahead, "commit": getattr(latest, "sha", ""),
-           "news": news(getattr(latest, "log", ""), new or have)[:4],
+           # the CHANGELOG of the new version; new commits of the same version: their own titles, not the notes of the
+           # version you already have
+           "news": (news(getattr(latest, "log", ""), new or have) if newer or not ahead else getattr(latest, "subjects", []))[:4],
            "checked": int(time.time()), "error": err if not new else ""}
     if is_zip(repo()):
         out["update"] = True

@@ -1,5 +1,26 @@
 # Changelog
 
+## V8.0: Dark Revival
+The first version of Dark Revival, the fork of DarkShadow's Shell: niri only, updates from this project.
+
+**The fork**
+- **Updates come from Dark Revival** (github.com/Neim87/DarkRevival), with no background checks by default. Every link of the shell (Update Center, About, bug reports, the theme gallery) points here.
+- **niri only:** the Hyprland parts are gone (the window manager layer, the installer, the Lua configs, Infinite Desktop and the input group).
+
+**Files, a file manager of its own**
+- The file manager for folders and "Show in folder", and the Open / Save dialog of other apps (FileChooser portal).
+- Safe copying with conflicts, cancel and pause, undo and redo, tabs, the trash of every drive, batch rename, permissions, templates, pasting pictures, devices and network folders, disk images, password archives, a tree in the list view, and Open as administrator (gvfs `admin://`).
+
+**The desktop**
+- **Blur comes with the popups** and the dock, slides with them, stays while they close and leaves no blurred patch behind.
+- **The shell's own polkit window**, with Material 3 shapes instead of password dots.
+- **Pills at the top of the screen**, over full screen windows too: the keyboard layout, Num Lock, and a mini player on the media keys. A new song swipes the cover away and pulls the title through like a strip.
+- **Wallpaper picker:** newest first, and a color view with a dot per color; SUPER + W opens it directly (`rice-walls pick`).
+- **Launcher:** an app that already has a window brings that window forward (Shift + Enter starts a new one).
+- **Notifications** no longer show an app's icon or logo as a big picture (Keep Awake showed a big "i").
+- **Brightness** works on desktop monitors over DDC/CI (`rice-bright`), and is set to 80% at login.
+- `~/.config/rice/unbind` switches off the shell's default keys you do not want.
+
 ## V7.23: Keys that work, a lighter shell, Christmas
 **Keybinds**
 - **A fullscreen key made in Settings now works** ("it doesn't work when I put it through settings"): the preset ran `hyprctl dispatch` as a program, which Hyprland 0.55+ does not take. Fullscreen, maximize, close, float and pin are now bound as real dispatchers, and the keys are written in one spelling (`super+shift+f` is `SUPER + SHIFT + F`), so a key you add always replaces the one that had it.
@@ -847,7 +868,7 @@ Thanks to notwafel, who reviewed the shell and sent all of this (pull request #1
 
 ## V3.96: only the clock
 - Settings > Dynamic island > **Dynamic island**: off, the island is only your clock. It grows into nothing (no player on hover, no volume, workspaces, notifications or charger); the volume and notifications pop up as usual, and a click still opens Today
-- The project moved to github.com/shadowww-dev/DarkShadowShell: the updater, README, About and the installer use the new address (the old one still leads there)
+- The project moved to github.com/Neim87/DarkRevival: the updater, README, About and the installer use the new address (the old one still leads there)
 
 ## V3.95: the title's app icon, left or right
 - Settings > DarkShadow bar > App icon by the title: left of the title, right of it, or off

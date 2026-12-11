@@ -24,7 +24,7 @@ DIR = HOME + "/.config/rice"
 CACHE = HOME + "/.cache/rice"
 OUT = CACHE + "/report.md"
 BIN = HOME + "/.local/bin/"
-ISSUES = "https://github.com/shadowww-dev/DarkShadowShell/issues/new"
+ISSUES = "https://github.com/Neim87/DarkRevival/issues/new"
 
 
 def sh(args, t=8):

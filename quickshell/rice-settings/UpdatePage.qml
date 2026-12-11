@@ -357,7 +357,7 @@ Item {
                 }
             }
             Btn { text: I18n.t("All changes on GitHub"); sym: "open_in_new"; icon: ""; variant: "text"
-                onClicked: Quickshell.execDetached(["xdg-open", "https://github.com/shadowww-dev/DarkShadowShell/blob/main/CHANGELOG.md"]) }
+                onClicked: Quickshell.execDetached(["xdg-open", "https://github.com/Neim87/DarkRevival/blob/main/CHANGELOG.md"]) }
         }
         // V5.03: the version you have, in the What's new dialog
         Btn { text: I18n.t("What's new in my version"); sym: "new_releases"; icon: ""; variant: "tonal"

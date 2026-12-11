@@ -813,7 +813,7 @@ SHARE_DIR = HOME + "/DarkShadow-themes"
 WALLS = HOME + "/.local/share/rice/theme-walls"
 PIC_EXT = (".jpg", ".jpeg", ".png", ".webp")
 MAX_FILE = 60 * 1024 * 1024
-REPO_RAW = "https://raw.githubusercontent.com/shadowww-dev/DarkShadowShell/main/"
+REPO_RAW = "https://raw.githubusercontent.com/Neim87/DarkRevival/main/"
 
 
 def slug(name):

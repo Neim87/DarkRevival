@@ -2,7 +2,7 @@
 
 ## Arch Linux (and CachyOS, EndeavourOS, Garuda)
 ```bash
-git clone https://github.com/shadowww-dev/DarkShadowShell && cd DarkShadowShell
+git clone https://github.com/Neim87/DarkRevival && cd DarkShadowShell
 ./install.sh
 ```
 The installer runs `sudo pacman -S --needed` for packages found in the repos and uses `paru` or `yay` for the rest (for example `quickshell`, `awww`). Without an AUR helper it prints the list for you to install.
@@ -20,7 +20,7 @@ PipeWire and the password prompt agent are started by the shell itself at login 
 ## Fedora (and Nobara)
 ```bash
 sudo dnf install -y git
-git clone https://github.com/shadowww-dev/DarkShadowShell && cd DarkShadowShell
+git clone https://github.com/Neim87/DarkRevival && cd DarkShadowShell
 ./install.sh
 ```
 Hyprland, its tools and Quickshell come from the `nett00n/hyprland` COPR, `awww` from `scottames/awww`. Packages Fedora does not have are listed and skipped. Fedora Atomic (Bazzite, Silverblue): the installer prints the `rpm-ostree` commands.
@@ -34,7 +34,7 @@ imports = [ /path/to/DarkShadowShell/nix/module.nix ];
 ```
 With flakes:
 ```nix
-inputs.DarkShadowShell.url = "github:shadowww-dev/DarkShadowShell";
+inputs.DarkShadowShell.url = "github:Neim87/DarkRevival";
 # in your nixosSystem modules list:
 DarkShadowShell.nixosModules.default
 ```

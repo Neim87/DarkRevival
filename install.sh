@@ -639,7 +639,7 @@ step_packages() {
       info "NixOS installs packages from your system configuration, not from this script."
       note "Add this line to /etc/nixos/configuration.nix:"
       printf '\n        %simports = [ %s/nix/module.nix ];%s\n\n' "$CW" "$ROOT" "$C0"
-      note "or with flakes:  inputs.darkshadows-shell.url = \"github:shadowww-dev/DarkShadowShell\";"
+      note "or with flakes:  inputs.darkshadows-shell.url = \"github:Neim87/DarkRevival\";"
       note "then run:  sudo nixos-rebuild switch"
       note "Infinite Desktop (SUPER + ALT + mouse) also needs, next to the module import:  programs.shadows-shell.user = \"$USER\";"
       ;;
@@ -1154,7 +1154,7 @@ if [ "$MODE" = update ]; then
     if [ "$DRY_RUN" = 1 ]; then info "would run: git pull"
     elif ! { u="$(git -C "$ROOT" remote get-url origin 2>/dev/null)"
              # the project's old name first (GitHub sends it on), then: only this project or a fork of it
-             case "$u" in *shadowww-dev/shadows-shell*) git -C "$ROOT" remote set-url origin https://github.com/shadowww-dev/DarkShadowShell.git ;; esac
+             case "$u" in *shadowww-dev/shadows-shell*) git -C "$ROOT" remote set-url origin https://github.com/Neim87/DarkRevival.git ;; esac
              update_remote_ok; }; then
       fail "The update remote is not this project: $(git -C "$ROOT" remote get-url origin 2>/dev/null). Not updating."
       exit 1

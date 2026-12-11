@@ -102,7 +102,7 @@ Item {
             height: 44
             spacing: 8
             Btn { anchors.verticalCenter: parent.verticalCenter; text: I18n.t("All changes"); sym: "open_in_new"; icon: ""; variant: "text"
-                onClicked: Quickshell.execDetached(["xdg-open", "https://github.com/shadowww-dev/DarkShadowShell/blob/main/CHANGELOG.md"]) }
+                onClicked: Quickshell.execDetached(["xdg-open", "https://github.com/Neim87/DarkRevival/blob/main/CHANGELOG.md"]) }
             Btn { anchors.verticalCenter: parent.verticalCenter; primary: true; text: I18n.t("Got it"); sym: "check"; icon: ""; onClicked: wn.close() }
         }
     }

@@ -121,7 +121,7 @@ main() {
   ROOT="$(find_repo)" || {
     warn "The shell's folder was not found (it lists the files to take away)."
     say "Get it again and run this from there:"
-    say "  git clone https://github.com/shadowww-dev/DarkShadowShell; and cd DarkShadowShell; and ./install.sh --uninstall"
+    say "  git clone https://github.com/Neim87/DarkRevival; and cd DarkShadowShell; and ./install.sh --uninstall"
     exit 1
   }
   FB="$(first_backup)"
