@@ -45,13 +45,14 @@ case "${1:-}" in
       if wpctl get-volume @DEFAULT_AUDIO_SOURCE@ | grep -q MUTED; then show "Microphone off" 0 microphone-sensitivity-muted; else show "Microphone on" 100 audio-input-microphone; fi; fi ;;
   bright-up)
     if osd; then swayosd-client --brightness raise; else
-      brightnessctl -q set 5%+; show "Brightness" "$(brightnessctl -m | cut -d, -f4 | tr -d %)" display-brightness; fi ;;
+      "$HOME/.local/bin/rice-bright" set +5; show "Brightness" "$("$HOME/.local/bin/rice-bright" get)" display-brightness; fi ;;
   bright-down)
     if osd; then swayosd-client --brightness lower; else
-      brightnessctl -q set 5%-; show "Brightness" "$(brightnessctl -m | cut -d, -f4 | tr -d %)" display-brightness; fi ;;
+      "$HOME/.local/bin/rice-bright" set -5; show "Brightness" "$("$HOME/.local/bin/rice-bright" get)" display-brightness; fi ;;
   play-pause|next|prev)
-    playerctl "$([ "$1" = prev ] && echo previous || echo "$1")" 2>/dev/null
-    # the shell shows the song and the buttons for a moment (PillOsd.qml)
-    mkdir -p "$HOME/.cache/rice" && date +"%s.%N show" > "$HOME/.cache/rice/media-pill" ;;
+    # the pill first (it shows the song that is playing), the key a moment later: the cover swipes to the new song
+    mkdir -p "$HOME/.cache/rice" && date +"%s.%N $1" > "$HOME/.cache/rice/media-pill"
+    [ "$1" = play-pause ] || sleep 0.22
+    playerctl "$([ "$1" = prev ] && echo previous || echo "$1")" 2>/dev/null ;;
   *) echo "usage: rice-media up|down|mute|mic|bright-up|bright-down|play-pause|next|prev" >&2; exit 1 ;;
 esac

@@ -105,7 +105,9 @@ PanelWindow {
     }
 
     // ---- the music ----
-    Trigger { name: "media-pill"; onFired: function(l) { osd.pop("media") } }
+    // which way the song went (rice-media writes the key: next, prev or play-pause): the cover swipes that way
+    property int dir: 1
+    Trigger { name: "media-pill"; onFired: function(l) { if (l.indexOf("prev") >= 0) osd.dir = -1; else if (l.indexOf("next") >= 0) osd.dir = 1; osd.pop("media") } }
 
     function pop(k) {
         // a layout change while the player is out does not take its place (it would pull the buttons away)
@@ -236,22 +238,90 @@ PanelWindow {
             anchors.fill: parent
             readonly property bool hovered: mm.containsMouse || prevM.containsMouse || playM.containsMouse || nextM.containsMouse
             MouseArea { id: mm; anchors.fill: parent; hoverEnabled: true }
-            Component.onCompleted: Player.hold()
-            RoundImage {
-                x: 9; width: 38; height: 38; anchors.verticalCenter: parent.verticalCenter
-                cornerRadius: 12; source: Player.art; visible: Player.art !== ""
+            Component.onCompleted: { Player.hold(); curArt = Player.art; curTitle = Player.title; curArtist = Player.artist }
+            // ---- the song: when it changes, the old cover is swiped away (a little pull back first, then off) and the
+            // new one comes in from the other side; the new text flies up from below ----
+            property string curArt: ""
+            property string curTitle: ""
+            property string curArtist: ""
+            property string oldArt: ""
+            property string oldTitle: ""
+            property string oldArtist: ""
+            property real out: 1                // 0..1: the old cover on its way out
+            property real inn: 1                // 0..1: the new one on its way in
+            property real txt: 1                // 0..1: the new text rising
+            // title and cover do not change in the same moment: look once they settled
+            Connections { target: Player
+                function onTitleChanged() { settle.restart() }
+                function onArtChanged() { settle.restart() }
+                function onArtistChanged() { settle.restart() } }
+            Timer { id: settle; interval: 150; onTriggered: media.track() }
+            function track() {
+                if (Player.title === curTitle && Player.art === curArt && Player.artist === curArtist) return
+                if (!(osd.shown && osd.kind === "media") || !Player.has) { curArt = Player.art; curTitle = Player.title; curArtist = Player.artist; return }
+                // only the picture came late: no new swipe
+                if (Player.title === curTitle && Player.artist === curArtist) { curArt = Player.art; return }
+                oldArt = curArt; oldTitle = curTitle; oldArtist = curArtist
+                curArt = Player.art; curTitle = Player.title; curArtist = Player.artist
+                swipe.restart()
             }
-            Rectangle {
-                x: 9; width: 38; height: 38; radius: Look.sq ? 0 : 12; anchors.verticalCenter: parent.verticalCenter
-                visible: Player.art === ""; color: pill.tile
-                MIcon { anchors.centerIn: parent; size: 18; name: "music_note"; glyph: String.fromCodePoint(0xF0387); color: pal.inkContainer }
+            ParallelAnimation {
+                id: swipe
+                // InBack leans back against the direction first (the wind-up), then goes
+                NumberAnimation { target: media; property: "out"; from: 0; to: 1; duration: 340; easing.type: Easing.InBack; easing.overshoot: 2.2 }
+                SequentialAnimation {
+                    PauseAnimation { duration: 140 }
+                    NumberAnimation { target: media; property: "inn"; from: 0; to: 1; duration: 380; easing.type: Easing.OutBack; easing.overshoot: 1.4 }
+                }
+                // the text: one strip pulled through the window, the old line out one side, the new one in from the other
+                NumberAnimation { target: media; property: "txt"; from: 0; to: 1; duration: 420; easing.type: Easing.OutCubic }
             }
-            Column {
-                x: 57; width: parent.width - 57 - 138; anchors.verticalCenter: parent.verticalCenter
-                Text { width: parent.width; elide: Text.ElideRight; text: Player.title; color: pal.fg
-                    font.family: Fonts.main; font.pixelSize: 12; font.bold: true }
-                Text { width: parent.width; elide: Text.ElideRight; visible: Player.artist !== ""; text: Player.artist; color: pal.dim
-                    font.family: Fonts.main; font.pixelSize: 10 }
+            readonly property bool moving: swipe.running
+            readonly property real reach: 54
+
+            // the covers swipe inside a window a little wider than the cover
+            Item {
+                x: 5; width: 46; height: 46; anchors.verticalCenter: parent.verticalCenter
+                clip: media.moving
+                CoverTile {
+                    visible: media.moving && media.out < 1
+                    tileColor: pill.tile; inkColor: pal.inkContainer
+                    src: media.oldArt
+                    x: 4 - osd.dir * media.reach * media.out; y: 4
+                    opacity: 1 - Math.max(0, media.out - 0.6) / 0.4
+                    scale: 1 - 0.18 * Math.max(0, media.out)
+                }
+                CoverTile {
+                    tileColor: pill.tile; inkColor: pal.inkContainer
+                    src: media.curArt
+                    x: 4 + osd.dir * media.reach * (1 - media.inn) * (media.moving ? 1 : 0); y: 4
+                    opacity: media.moving ? Math.min(1, media.inn * 2) : 1
+                    scale: media.moving ? 0.82 + 0.18 * media.inn : 1
+                }
+            }
+            Item {
+                x: 57; width: parent.width - 57 - 138; height: 36; anchors.verticalCenter: parent.verticalCenter
+                clip: true
+                // next: the old line leaves upward and the new one comes up from below; back: the other way round
+                Column {
+                    width: parent.width
+                    visible: media.moving && media.txt < 1
+                    y: (parent.height - height) / 2 - osd.dir * parent.height * media.txt
+                    opacity: 1 - 0.8 * media.txt
+                    Text { width: parent.width; elide: Text.ElideRight; text: media.oldTitle; color: pal.fg
+                        font.family: Fonts.main; font.pixelSize: 12; font.bold: true }
+                    Text { width: parent.width; elide: Text.ElideRight; visible: media.oldArtist !== ""; text: media.oldArtist; color: pal.dim
+                        font.family: Fonts.main; font.pixelSize: 10 }
+                }
+                Column {
+                    width: parent.width
+                    y: (parent.height - height) / 2 + (media.moving ? osd.dir * parent.height * (1 - media.txt) : 0)
+                    opacity: media.moving ? 0.2 + 0.8 * media.txt : 1
+                    Text { width: parent.width; elide: Text.ElideRight; text: media.curTitle; color: pal.fg
+                        font.family: Fonts.main; font.pixelSize: 12; font.bold: true }
+                    Text { width: parent.width; elide: Text.ElideRight; visible: media.curArtist !== ""; text: media.curArtist; color: pal.dim
+                        font.family: Fonts.main; font.pixelSize: 10 }
+                }
             }
             Row {
                 anchors.right: parent.right; anchors.rightMargin: 11; anchors.verticalCenter: parent.verticalCenter
@@ -261,7 +331,7 @@ PanelWindow {
                     Behavior on radius { NumberAnimation { duration: 160 } }
                     MIcon { anchors.centerIn: parent; size: 16; name: "skip_previous"; glyph: String.fromCodePoint(0xF04AE); color: pal.inkContainer }
                     MouseArea { id: prevM; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
-                        onClicked: { Player.prev(); hideT.restart() } }
+                        onClicked: { osd.dir = -1; Player.prev(); hideT.restart() } }
                 }
                 // pause / play in the middle, in the key color
                 Rectangle { width: 40; height: 34; radius: Look.sq ? 0 : (playM.pressed ? 11 : 17); color: pal.primary
@@ -276,7 +346,7 @@ PanelWindow {
                     Behavior on radius { NumberAnimation { duration: 160 } }
                     MIcon { anchors.centerIn: parent; size: 16; name: "skip_next"; glyph: String.fromCodePoint(0xF04AD); color: pal.inkContainer }
                     MouseArea { id: nextM; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
-                        onClicked: { Player.next(); hideT.restart() } }
+                        onClicked: { osd.dir = 1; Player.next(); hideT.restart() } }
                 }
             }
         }
