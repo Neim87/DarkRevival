@@ -112,13 +112,16 @@ DEFAULTS = {
     "width": 420, "radius": 26, "opacity": 0.9, "animation": "grow", "speed": 1.0,
     "audio": False, "rec_sound": True, "rec_mic": False, "clipboard": True,
     "rec_quality": "high", "rec_res": "native", "rec_fps": "60", "rec_encoder": "cpu",
+    "replay_mode": "manual", "replay_secs": "30",
     "blur": True, "transparency": True, "card_alpha": 0.05, "tint": False, "scale": 1.0,
 }
 INTS = {"trigger": (1, 16), "delay": (0, 800), "width": (300, 680), "radius": (0, 36)}
 FLOATS = {"opacity": (0.3, 1.0), "speed": (0.5, 2.0), "card_alpha": (0.0, 0.2), "scale": (0.75, 1.5)}
 CHOICES = {"corner": ["bottom-right", "bottom-left", "top-right", "top-left"], "animation": ["grow", "slide", "scale", "fade"],
            "rec_quality": ["best", "high", "balanced", "small"], "rec_res": ["native", "1440", "1080", "720"],
-           "rec_fps": ["30", "60"], "rec_encoder": ["cpu", "gpu"]}
+           "rec_fps": ["30", "60"], "rec_encoder": ["cpu", "gpu"],
+           # rice-replay (the last seconds, SUPER + ALT + C): when the buffer runs, and how long it is
+           "replay_mode": ["always", "gaming", "manual"], "replay_secs": ["15", "30", "60", "120", "300"]}
 BOOLS = ("enabled", "close_on_leave", "audio", "rec_sound", "rec_mic", "clipboard", "header", "blur", "transparency", "tint")
 
 

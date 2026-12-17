@@ -249,6 +249,8 @@ def default_binds(f, term, files):
         ("Ctrl+Print", "", "screenshot-screen;"),
         ("Alt+Print", "", "screenshot-window;"),
         ("Mod+Shift+R", 'hotkey-overlay-title="Record the screen (again: stop)"', run(b + "rice-hotcorner", "record", "region")),
+        # a clip of the last seconds (rice-replay); works over fullscreen games and apps that grab the keyboard
+        ("Mod+Alt+C", 'allow-inhibiting=false hotkey-overlay-title="Save a clip (the last seconds)"', run(b + "rice-replay", "save")),
         # windows
         ("Mod+Q", 'repeat=false hotkey-overlay-title="Close the window"', "close-window;"),
         ("Mod+C", "repeat=false", "close-window;"),
@@ -344,7 +346,7 @@ ACTION_KEYS = {
     "terminal": "Mod+Return", "launcher": "Mod+D", "launcher2": "Alt+Space", "settings": "Mod+U", "wallpaper": "Mod+W",
     "quick": "Mod+A", "cc": "Mod+N", "gamebar": "Mod+G", "dashboard": "Mod+Alt+D", "lock": "Mod+L", "close": "Mod+Q",
     "float": "Mod+Shift+V", "clipboard": "Mod+V", "shot": "Print", "shotfull": "Shift+Print", "record": "Mod+Shift+R", "widgets": "Mod+Alt+W",
-    "taskview": "Mod+Tab", "switcher": "Alt+Tab", "keys": "Mod+Slash",
+    "clip": "Mod+Alt+C", "taskview": "Mod+Tab", "switcher": "Alt+Tab", "keys": "Mod+Slash",
 }
 
 
@@ -789,6 +791,8 @@ def startup(f, s):
         "hypridle",
         b + "rice-bar start",
         b + "rice-desktop start",
+        # clips of the last seconds: the buffer runs when Settings > Recorder > Clips says so
+        b + "rice-replay daemon",
         b + "rice-cursor restore",
         # the password prompt for admin rights is the shell's own (PolkitWindow.qml); without the shell, after a
         # moment, the usual agent takes it

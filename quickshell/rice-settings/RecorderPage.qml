@@ -17,6 +17,8 @@ Item {
         Quickshell.execDetached(["bash", "-c", "\"$HOME/.local/bin/rice-hotcorner\" set \"$1\" \"$2\"", "_", key, String(value)])
         page.ctl.status = I18n.t("Applied")
     }
+    // the clips' watcher (it reads the settings again on its own; this only starts it when it is not running)
+    function replay() { Quickshell.execDetached(["bash", "-c", "\"$HOME/.local/bin/rice-replay\" ensure"]) }
     function rec(mode) {
         Quickshell.execDetached(["bash", "-c", "\"$HOME/.local/bin/rice-hotcorner\" record \"$1\"", "_", mode])
         Qt.quit()
@@ -201,6 +203,27 @@ Item {
         SectionTitle { text: I18n.t("Sound") }
         ToggleRow { label: I18n.t("Record sound"); desc: I18n.t("The sound of your computer: games, videos, calls"); dflt: true; checked: page.v("rec_sound", true) === true; onToggled: function(x) { page.setv("rec_sound", x ? "on" : "off") } }
         ToggleRow { label: I18n.t("Record microphone"); desc: I18n.t("Your voice instead (with wf-recorder only one of the two; gpu-screen-recorder can take both)"); dflt: false; checked: page.v("rec_mic", false) === true; onToggled: function(x) { page.setv("rec_mic", x ? "on" : "off") } }
+
+        // ---------- replay (rice-replay): the last seconds as a clip ----------
+        SectionTitle { text: I18n.t("Clips"); sub: I18n.t("The last seconds are kept in memory; SUPER + ALT + C saves them to Videos/Clips. Frame rate, quality and sound are the ones above.") }
+        SegRow {
+            label: I18n.t("Keep the buffer")
+            desc: I18n.t("Always: ready any time, a little GPU work all the time. Gaming mode: only while it is on. Manual: the game bar's button")
+            options: [{ label: I18n.t("Always"), value: "always" }, { label: I18n.t("Gaming mode"), value: "gaming" }, { label: I18n.t("Manual"), value: "manual" }]
+            dflt: "manual"; current: page.v("replay_mode", "manual")
+            onChosen: function(x) { page.setv("replay_mode", x); page.replay() }
+        }
+        SegRow {
+            label: I18n.t("Clip length")
+            desc: I18n.t("How many seconds before the key are saved; longer takes more memory")
+            options: [{ label: "15 s", value: "15" }, { label: "30 s", value: "30" }, { label: "1 min", value: "60" }, { label: "2 min", value: "120" }, { label: "5 min", value: "300" }]
+            dflt: "30"; current: page.v("replay_secs", "30")
+            onChosen: function(x) { page.setv("replay_secs", x); page.replay() }
+        }
+        Row {
+            spacing: 8
+            Btn { icon: ""; text: I18n.t("Open Clips"); onClicked: Quickshell.execDetached(["bash", "-c", "\"$HOME/.local/bin/rice-app\" clips"]) }
+        }
 
         T {
             visible: page.noTool

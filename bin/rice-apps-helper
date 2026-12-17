@@ -1799,6 +1799,30 @@ def library(kind):
     out({"root": root, "items": res})
 
 
+def clips():
+    """Clips: the clips rice-replay saved (newest first), with a picture and the length of each"""
+    d = (user_dirs().get("VIDEOS") or HOME + "/Videos") + "/Clips"
+    try:
+        names = [n for n in os.listdir(d) if ext(n) in VID]
+    except OSError:
+        names = []
+    os.makedirs(THUMBS, exist_ok=True)
+
+    def one(n):
+        p = os.path.join(d, n)
+        try:
+            st = os.stat(p)
+        except OSError:
+            return None
+        # shortcut: ffprobe on every run, fine for hundreds of clips; cache it like the thumbs if it gets slow
+        return {"path": p, "name": n, "t": st.st_mtime * 1000, "size": st.st_size,
+                "dur": probe(p).get("dur", 0), "thumb": make_thumb(p)[1]}
+    with cf.ThreadPoolExecutor(4) as ex:
+        items = [x for x in ex.map(one, names) if x]
+    items.sort(key=lambda x: -x["t"])
+    out({"dir": d, "items": items})
+
+
 def tracks(paths):
     """what the Player shows of files opened on their own (not in the library)"""
     files = []
@@ -1862,7 +1886,7 @@ def exif(p):
 
 # ---------------------------------------------------------------- the apps' icons
 
-ICON_APPS = ("files", "photos", "music", "videos", "settings")
+ICON_APPS = ("files", "photos", "music", "videos", "settings", "clips")
 
 
 def hexrgb(h):
@@ -1919,6 +1943,10 @@ def icon_svg(app, pal):
     elif app == "settings":
         bg, glyph, glyph_back = p["secondary_container"], mixc(p["primary"], "#ffffff", 0.3), p["secondary_container"]
         shape = "square"
+    elif app == "clips":
+        bg, glyph = mixc(p["tertiary"], p["surface"], 0.55), mixc(p["tertiary"], "#ffffff", 0.35)
+        glyph_back = bg
+        shape = "cookie"
     else:
         bg, glyph, glyph_back = p["primary"], p["on_primary"], p["on_primary"]
         shape = "clover"
@@ -1949,6 +1977,12 @@ def icon_svg(app, pal):
             pts.append((64 + r * math.cos(t), 64 + r * math.sin(t)))
         gear = "M" + " L".join("%.2f %.2f" % q for q in pts) + " Z"
         g = '<path d="' + gear + '" fill="{f}"/><circle cx="64" cy="64" r="13" fill="{b}"/>'
+    elif app == "clips":
+        # a frame with a "play" in it and a small arrow back (the last seconds)
+        g = ('<rect x="28" y="38" width="72" height="52" rx="13" fill="{f}"/>'
+             '<path d="M57 53 L57 75 L76 64 Z" fill="{b}" stroke="{b}" stroke-width="6" stroke-linejoin="round"/>'
+             '<path d="M40 30 A30 30 0 0 1 88 30" fill="none" stroke="{f}" stroke-width="6" stroke-linecap="round"/>'
+             '<path d="M34 24 L40 32 L48 26" fill="none" stroke="{f}" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>')
     else:
         g = '<path d="M54 45 L54 83 L87 64 Z" fill="{f}" stroke="{f}" stroke-width="12" stroke-linejoin="round"/>'
     g = g.format(b=glyph_back, f=glyph, bg=bg)
@@ -2119,6 +2153,8 @@ def main():
         thumbs(a[1:])
     elif c == "apps" and len(a) == 2:
         apps(a[1])
+    elif c == "default-app" and len(a) == 2:
+        default_app(a[1])
     elif c == "launch" and len(a) >= 2:
         launch(a[1], a[2:])
     elif c == "default" and len(a) == 3:
@@ -2127,6 +2163,8 @@ def main():
         photos()
     elif c in ("music", "videos"):
         library(c)
+    elif c == "clips":
+        clips()
     elif c == "tracks":
         tracks(a[1:])
     elif c == "exif" and len(a) == 2:

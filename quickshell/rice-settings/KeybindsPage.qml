@@ -57,7 +57,8 @@ Item {
             ["Super + O", "niri's own overview"], ["Super + Shift + Arrows", "Focus another screen"] ] },
         { name: "Screenshots and recording", sym: "screenshot_monitor", keys: [
             ["Print", "Screenshot of an area", "shot"], ["Shift + Print", "Screenshot of the whole screen", "shotfull"],
-            ["Alt + Print", "Screenshot of the window"], ["Super + Shift + R", "Record menu: region, window or screen (again: stop)", "record"] ] },
+            ["Alt + Print", "Screenshot of the window"], ["Super + Shift + R", "Record menu: region, window or screen (again: stop)", "record"],
+            ["Super + Alt + C", "Save a clip of the last seconds (Settings > Recorder > Clips)", "clip"] ] },
         { name: "Sound, brightness, music", sym: "volume_up", keys: [
             ["Volume keys", "Louder, quieter, mute"], ["Super + F12 / F11 / F10", "Louder / quieter / mute"],
             ["Alt + ]  /  [", "Louder / quieter"], ["Brightness keys", "Screen brighter / darker"],

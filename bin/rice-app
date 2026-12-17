@@ -4,6 +4,7 @@
 #   rice-app photos [PICTURE|FOLDER]  Photos
 #   rice-app music [FILE...]          Music (the player); one player: a new file goes to the one that is open
 #   rice-app videos [FILE...]         Videos (the same player, on your videos)
+#   rice-app clips                    Clips: the clips of the last seconds (rice-replay, SUPER + ALT + C)
 #   rice-app install                  their entries and icons in the app menu (the icons take the wallpaper's colors)
 #   rice-app icons                    color the icons again (the wallpaper changed)
 #   rice-app defaults on|off|state    open folders, pictures, music and videos in them (off: what you had before)
@@ -37,7 +38,7 @@ entry() {   # id name generic app mimes categories keywords polish-name
     echo "Categories=$6"
     echo "Keywords=$7"
     # shellcheck disable=SC2086  # the list is split on purpose
-    echo "MimeType=$(printf '%s;' $5)"
+    [ -n "$5" ] && echo "MimeType=$(printf '%s;' $5)"
   } >"$f"
 }
 
@@ -54,6 +55,7 @@ install_entries() {
   entry photos "Photos" "Photo viewer" photos "$IMAGES" "Graphics;Viewer;Photography;" "pictures;gallery;images;" "Zdjęcia"
   entry music "Music" "Music player" music "$AUDIO" "AudioVideo;Audio;Player;" "songs;albums;player;" "Muzyka"
   entry videos "Videos" "Video player" videos "$VIDEO" "AudioVideo;Video;Player;" "movies;player;" "Filmy"
+  entry clips "Clips" "Game clips" clips "" "AudioVideo;Video;" "clips;replay;medal;games;" "Klipy"
   # V4.95: Settings in the launcher (and so it can be pinned to the dock)
   {
     echo "[Desktop Entry]"
@@ -213,7 +215,7 @@ run_app() {   # app tab arg...
 
 need_entries() { [ -f "$LA/darkshadow-$1.desktop" ] || install_entries >/dev/null 2>&1; }
 case "${1:-}" in
-  files|photos) app="$1"; shift; need_entries "$app"; run_app "$app" "" "$@" ;;
+  files|photos|clips) app="$1"; shift; need_entries "$app"; run_app "$app" "" "$@" ;;
   music|player) shift; need_entries music; run_app player home "$@" ;;
   videos) shift; need_entries videos; run_app player videos "$@" ;;
   install) install_entries; echo "Files, Photos, Music and Videos are in the app menu" ;;
@@ -222,5 +224,5 @@ case "${1:-}" in
   folders) folders "${2:-state}" ;;
   chooser) chooser "${2:-state}" ;;
   hide-old) hide_old "${2:-on}" ;;
-  *) sed -n '2,12p' "$0" | sed 's/^# \{0,1\}//'; exit 2 ;;
+  *) sed -n '2,13p' "$0" | sed 's/^# \{0,1\}//'; exit 2 ;;
 esac

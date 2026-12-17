@@ -53,6 +53,7 @@ PanelWindow {
     property var fx: ({ gaming: false, opts: {} })
     property bool dnd: false
     property bool recording: false
+    property var replay: ({ mode: "manual", secs: 30, running: false })    // rice-replay state
     property real recStart: 0
     property bool micMuted: false
     property int bright: -1
@@ -87,7 +88,8 @@ PanelWindow {
             "echo \"dnd $(\"$HOME/.local/bin/rice-cc\" dnd state 2>/dev/null)\"",
             "grep -q '\"engine\": *\"shell\"' \"$HOME/.config/rice/cc.json\" 2>/dev/null || { command -v swaync-client >/dev/null && echo \"nc $(timeout 2 swaync-client -c -sw 2>/dev/null)\"; }",
             "echo \"fpson $(\"$HOME/.local/bin/rice-fps\" state 2>/dev/null)\"",
-            "echo \"br $(\"$HOME/.local/bin/rice-bright\" get 2>/dev/null)\""
+            "echo \"br $(\"$HOME/.local/bin/rice-bright\" get 2>/dev/null)\"",
+            "echo \"rp $(\"$HOME/.local/bin/rice-replay\" state 2>/dev/null)\""
         ].join("; ")]
         stdout: StdioCollector {
             onStreamFinished: {
@@ -101,6 +103,7 @@ PanelWindow {
                     else if (k === "dnd") gp.dnd = v === "on"
                     else if (k === "nc") { const n = parseInt(v); gp.notifCount = isNaN(n) ? 0 : n }
                     else if (k === "fpson") gp.fpsOn = v === "on"
+                    else if (k === "rp") { try { gp.replay = JSON.parse(v) } catch (e) { } }
                     else if (k === "br") { const n = parseInt(v); gp.bright = isNaN(n) ? -1 : n }
                 })
             }
@@ -382,6 +385,31 @@ PanelWindow {
                         onClicked: { gp.bin(["rice-cc", "dnd", gp.dnd ? "off" : "on"]); gp.dnd = !gp.dnd; gp.later() } }
                 }
                 Timer { id: shotT; interval: 450; onTriggered: gp.bin(["rice-hotcorner", "shot", "region"]) }
+
+                // ---- clips (rice-replay): save the last seconds, the buffer's switch (manual mode), the Clips app
+                Row {
+                    opacity: gp.stg(3); transform: Translate { x: (1 - gp.stg(3)) * -26 }
+                    spacing: 8
+                    Rectangle {
+                        width: body.width - (gp.replay.mode === "manual" ? 2 : 1) * (46 + 8); height: 46
+                        radius: Look.sq ? 0 : (cm.pressed ? 14 : 23)
+                        opacity: gp.replay.running ? 1 : 0.55
+                        color: cm.containsMouse && gp.replay.running ? gp.cardHi : gp.card
+                        Behavior on color { ColorAnimation { duration: 160 } }
+                        Row {
+                            anchors.centerIn: parent; spacing: 10
+                            MIcon { size: 18; name: "history"; glyph: "󰋚"; color: gp.primary; anchors.verticalCenter: parent.verticalCenter }
+                            Text { anchors.verticalCenter: parent.verticalCenter
+                                text: gp.replay.running ? Tr.t("Save the last ") + gp.replay.secs + Tr.t(" s") : Tr.t("Clips: the buffer is off")
+                                color: gp.fg; font.family: Fonts.main; font.pixelSize: 13; font.weight: Font.Medium }
+                        }
+                        MouseArea { id: cm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                            onClicked: { gp.open = false; gp.bin(["rice-replay", "save"]) } }
+                    }
+                    Pip { visible: gp.replay.mode === "manual"; icon: "radio_button_checked"; glyph: "󰑊"; on: gp.replay.running
+                        onClicked: { gp.bin(["rice-replay", "toggle"]); gp.replay = Object.assign({}, gp.replay, { running: !gp.replay.running }) } }
+                    Pip { icon: "video_library"; glyph: "󰕧"; onClicked: { gp.open = false; gp.bin(["rice-app", "clips"]) } }
+                }
 
                 // ---- RAM and ping
                 Row {

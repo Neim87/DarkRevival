@@ -1,0 +1,251 @@
+#!/usr/bin/env python3
+"""rice-replay: clips of the last seconds (like Medal / ShadowPlay), with gpu-screen-recorder's replay buffer.
+
+  rice-replay save              save the last seconds as a clip (SUPER + ALT + C), in ~/Videos/Clips
+  rice-replay on|off|toggle     the buffer in "manual" mode (the game bar's button)
+  rice-replay state             JSON: mode, seconds, running, manual, dir
+  rice-replay ensure            start the watcher if it is not running (Settings, the game bar)
+  rice-replay daemon            the watcher (niri starts it): runs the buffer when the mode says so
+  rice-replay selftest
+
+When the buffer runs: Settings > Recorder > Replay. always: all the time; gaming: while gaming mode is on
+(rice-effects); manual: after "rice-replay on". The length, frame rate, quality and sound are the Recorder's.
+"""
+import fcntl
+import glob
+import json
+import os
+import shutil
+import signal
+import subprocess
+import sys
+import time
+
+HOME = os.path.expanduser("~")
+DIR = HOME + "/.config/rice"
+CACHE = HOME + "/.cache/rice"
+GAMING_ON = DIR + "/gaming-on"           # rice-effects writes it while gaming mode is on
+MANUAL_ON = CACHE + "/replay-on"         # "manual" mode: the buffer was turned on
+PID = CACHE + "/replay.pid"              # the gpu-screen-recorder of the buffer
+STATE = CACHE + "/replay.json"           # what the bar / game bar watch: {"running": true, "secs": 30}
+LOCK = CACHE + "/replay.lock"
+LOG = CACHE + "/replay.log"
+BIN = HOME + "/.local/bin"
+# gpu-screen-recorder's -q for the Recorder's quality
+QUALITY = {"best": "ultra", "high": "very_high", "balanced": "high", "small": "medium"}
+
+
+def videos_dir():
+    try:
+        r = subprocess.run(["xdg-user-dir", "VIDEOS"], capture_output=True, text=True, timeout=3).stdout.strip()
+        if r and r != HOME:
+            return r
+    except Exception:
+        pass
+    return HOME + "/Videos"
+
+
+CLIPS = videos_dir() + "/Clips"
+
+
+def conf():
+    """the Recorder's settings (rice-hotcorner keeps them, checked there)"""
+    try:
+        r = subprocess.run([BIN + "/rice-hotcorner", "config"], capture_output=True, text=True, timeout=5)
+        return json.loads(r.stdout)
+    except Exception:
+        return {}
+
+
+def want(c, gaming, manual):
+    m = c.get("replay_mode", "manual")
+    return m == "always" or (m == "gaming" and gaming) or (m == "manual" and manual)
+
+
+def gsr_cmd(c):
+    cmd = ["gpu-screen-recorder", "-w", "screen", "-c", "mp4", "-k", "h264", "-ac", "aac",
+           "-f", str(c.get("rec_fps", "60")), "-q", QUALITY.get(c.get("rec_quality"), "very_high"),
+           "-r", str(c.get("replay_secs", "30")), "-o", CLIPS]
+    snd, mic = c.get("rec_sound", True), c.get("rec_mic", False)
+    if snd and mic:
+        cmd += ["-a", "default_output|default_input"]
+    elif snd:
+        cmd += ["-a", "default_output"]
+    elif mic:
+        cmd += ["-a", "default_input"]
+    return cmd
+
+
+def alive():
+    try:
+        pid = int(open(PID).read())
+        st = open("/proc/%d/stat" % pid).read()
+        # "(gpu-screen-reco) S ...": the name (cut to 15) and the state; a zombie (Z) has stopped already
+        if "(gpu-screen-reco)" in st and st.rsplit(")", 1)[1].split()[0] != "Z":
+            return pid
+    except Exception:
+        pass
+    return 0
+
+
+def notify(title, body, icon="media-record", action=False):
+    if not shutil.which("notify-send"):
+        return
+    cmd = ["notify-send", "-a", "DarkShadow's Shell", "-i", icon, title, body]
+    if not action:
+        subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+        return
+    # "Open" on the notification opens Clips (it waits for the click in the background)
+    sh = 'a=$("$@" -A open=Open -w); [ "$a" = open ] && exec "%s/rice-app" clips' % BIN
+    subprocess.Popen(["bash", "-c", sh, "_"] + cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+
+
+def write_state(running, secs):
+    tmp = STATE + ".tmp"
+    json.dump({"running": running, "secs": int(secs)}, open(tmp, "w"))
+    os.replace(tmp, STATE)
+
+
+def stop():
+    pid = alive()
+    if pid:
+        os.kill(pid, signal.SIGINT)
+        for _ in range(30):
+            try:
+                os.waitpid(pid, os.WNOHANG)      # ours (the watcher's): reap it; anyone else's: not a child
+            except ChildProcessError:
+                pass
+            if not alive():
+                break
+            time.sleep(0.1)
+    try:
+        os.remove(PID)
+    except OSError:
+        pass
+
+
+def daemon():
+    os.makedirs(CACHE, exist_ok=True)
+    lk = open(LOCK, "w")
+    try:
+        fcntl.flock(lk, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError:
+        return                                   # one watcher is enough
+    if not shutil.which("gpu-screen-recorder"):
+        sys.stderr.write("rice-replay: gpu-screen-recorder is missing\n")
+        return
+    signal.signal(signal.SIGTERM, lambda *_: (stop(), write_state(False, 0), sys.exit(0)))
+    running_cmd, started, warned = None, 0.0, False
+    while True:
+        c = conf()
+        on = want(c, os.path.exists(GAMING_ON), os.path.exists(MANUAL_ON))
+        cmd = gsr_cmd(c) if on else None
+        if cmd != running_cmd or (on and not alive()):
+            stop()
+            if on and time.time() - started < 10 and running_cmd == cmd:
+                # it stopped right after starting (no screen, a sound device it does not take): not again at once
+                if not warned:
+                    notify("Clips: the buffer stopped", "See ~/.cache/rice/replay.log", "dialog-warning")
+                    warned = True
+                time.sleep(20)
+            if on:
+                os.makedirs(CLIPS, exist_ok=True)
+                log = open(LOG, "w")
+                log.write("$ " + " ".join(cmd) + "\n"); log.flush()
+                p = subprocess.Popen(cmd, stdout=log, stderr=log, stdin=subprocess.DEVNULL, start_new_session=True)
+                open(PID, "w").write(str(p.pid))
+                started = time.time()
+            else:
+                warned = False
+            running_cmd = cmd
+            write_state(on, c.get("replay_secs", "30") if on else 0)
+        # wait() reaps a buffer that stopped, so alive() sees it gone
+        try:
+            os.waitpid(-1, os.WNOHANG)
+        except ChildProcessError:
+            pass
+        time.sleep(2)
+
+
+def ensure():
+    try:
+        lk = open(LOCK, "w")
+        fcntl.flock(lk, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        lk.close()                               # nobody holds it: no watcher
+    except OSError:
+        return
+    subprocess.Popen([os.path.abspath(__file__), "daemon"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                     stdin=subprocess.DEVNULL, start_new_session=True)
+
+
+def newest():
+    l = glob.glob(CLIPS + "/*.mp4")
+    return max(l, key=os.path.getmtime) if l else ""
+
+
+def save():
+    pid = alive()
+    if not pid:
+        m = conf().get("replay_mode", "manual")
+        hint = {"gaming": "It runs while gaming mode is on", "manual": "Turn it on in the game bar (SUPER + G)"}.get(m, "")
+        notify("Clips: the buffer is off", hint, "dialog-information")
+        return 1
+    before = newest()
+    os.kill(pid, signal.SIGUSR1)
+    for _ in range(100):                         # writing 5 minutes can take a few seconds
+        time.sleep(0.1)
+        f = newest()
+        if f and f != before:
+            notify("Clip saved", os.path.basename(f), "media-record", action=True)
+            return 0
+    notify("Clips: nothing was saved", "See ~/.cache/rice/replay.log", "dialog-warning")
+    return 1
+
+
+def manual(op):
+    os.makedirs(CACHE, exist_ok=True)
+    on = os.path.exists(MANUAL_ON)
+    on = {"on": True, "off": False}.get(op, not on)
+    if on:
+        open(MANUAL_ON, "w").close()
+    elif os.path.exists(MANUAL_ON):
+        os.remove(MANUAL_ON)
+    ensure()
+    print("on" if on else "off")
+
+
+def selftest():
+    c = {"replay_mode": "gaming", "replay_secs": "60", "rec_fps": "30", "rec_quality": "small", "rec_sound": True, "rec_mic": True}
+    assert want(c, True, False) and not want(c, False, True)
+    assert want(dict(c, replay_mode="always"), False, False)
+    assert want(dict(c, replay_mode="manual"), False, True) and not want(dict(c, replay_mode="manual"), True, False)
+    cmd = gsr_cmd(c)
+    assert cmd[cmd.index("-r") + 1] == "60" and cmd[cmd.index("-q") + 1] == "medium" and cmd[cmd.index("-f") + 1] == "30"
+    assert cmd[cmd.index("-a") + 1] == "default_output|default_input"
+    assert "-a" not in gsr_cmd(dict(c, rec_sound=False, rec_mic=False))
+    print("ok")
+
+
+def main():
+    a = sys.argv[1:] or ["state"]
+    if a[0] == "save":
+        sys.exit(save())
+    elif a[0] in ("on", "off", "toggle"):
+        manual(a[0])
+    elif a[0] == "state":
+        c = conf()
+        print(json.dumps({"mode": c.get("replay_mode", "manual"), "secs": int(c.get("replay_secs", "30")),
+                          "running": bool(alive()), "manual": os.path.exists(MANUAL_ON), "dir": CLIPS}))
+    elif a[0] == "ensure":
+        ensure()
+    elif a[0] == "daemon":
+        daemon()
+    elif a[0] == "selftest":
+        selftest()
+    else:
+        sys.stdout.write(__doc__)
+        sys.exit(2)
+
+
+if __name__ == "__main__":
+    main()
