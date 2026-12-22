@@ -139,22 +139,16 @@ Item {
             }
         }
 
-        // ---------- find a key, the tour ----------
+        // ---------- find a key ----------
         Item {
             width: parent.width
             height: 48
             Field {
                 id: find
-                width: parent.width - tourBtn.width - 12
+                width: parent.width
                 anchors.verticalCenter: parent.verticalCenter
                 placeholder: I18n.t("Find a key: screenshot, close, workspace ...")
                 onTextChanged: page.q = text.trim()
-            }
-            Btn {
-                id: tourBtn
-                anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
-                text: I18n.t("Show me around"); sym: "tour"; icon: ""; variant: "tonal"
-                onClicked: if (page.ctl && page.ctl.startTour) page.ctl.startTour()
             }
         }
 

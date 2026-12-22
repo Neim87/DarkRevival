@@ -16,7 +16,7 @@ Item {
         { key: "main", label: I18n.t("Text"), desc: I18n.t("Everything you read in the interface"), sample: "The quick brown fox jumps over the lazy dog", px: 17, sym: "text_fields", g: "" },
         { key: "reading", label: I18n.t("Descriptions"), desc: I18n.t("The small lines under settings"), sample: "Lower is more see-through. Blur sits behind it.", px: 14, sym: "notes", g: "" },
         { key: "numbers", label: I18n.t("Numbers"), desc: I18n.t("Clocks and stats"), sample: "12:45  ·  98%  ·  3.14", px: 26, sym: "pin", g: "" },
-        { key: "mono", label: I18n.t("Monospace"), desc: I18n.t("Terminal (kitty) and code"), sample: "~/shadows-shell $ rice-update", px: 15, sym: "terminal", g: "" },
+        { key: "mono", label: I18n.t("Monospace"), desc: I18n.t("Terminal (kitty) and code"), sample: "~ $ rice-desktop restart", px: 15, sym: "terminal", g: "" },
         { key: "icons", label: I18n.t("Icon font"), desc: I18n.t("Nerd Font symbols in the bar and widgets"), sample: "        ", px: 20, sym: "emoji_symbols", g: "" }
     ]
     readonly property var suggestions: ["Google Sans Flex", "Google Sans Code", "Rubik", "Inter", "Google Sans", "Outfit", "Space Grotesk", "Gabarito", "Readex Pro", "Manrope", "JetBrainsMono Nerd Font", "Iosevka Nerd Font"]
@@ -150,7 +150,7 @@ Item {
                 T { kind: "title"; text: Fonts.main; font.pixelSize: 26; font.weight: Font.Medium; color: M3.inkPrimaryC }
                 T { kind: "reading"; width: parent.width; wrapMode: Text.WordWrap; font.pixelSize: 12; color: M3.alpha(M3.inkPrimaryC, 0.85)
                     text: page.have("Google Sans Flex") ? I18n.t("Settings, the bar, the launcher, notifications, the island and widgets all use it. Point at Aa to see it bold.")
-                                                         : "Google Sans Flex is not installed yet: run rice-fonts (the installer does it for you)." }
+                                                         : "Google Sans Flex is not installed yet: run rice-fonts." }
                 Btn { visible: page.have("Google Sans Flex") && Fonts.main !== "Google Sans Flex"; text: I18n.t("Use Google Sans Flex"); sym: "font_download"; icon: ""; primary: true; onClicked: page.useGoogle() }
             }
         }

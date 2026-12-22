@@ -29,10 +29,10 @@ Item {
     property var now: new Date()
     Timer { interval: 1000; running: page.visible; repeat: true; onTriggered: page.now = new Date() }
     // Online lookups (V4.48): what the shell asks other websites; nothing goes out for one that is off
-    property var on: ({ weather: { place: "" }, lyrics: { enabled: false }, updates: { watch: true } })
+    property var on: ({ weather: { place: "" }, lyrics: { enabled: false } })
     Process {
         id: onSt
-        command: ["bash", "-c", "b=\"$HOME/.local/bin\"; printf '{\"weather\":%s,\"lyrics\":%s,\"updates\":%s}' \"$(\"$b/rice-weather\" state 2>/dev/null || echo '{}')\" \"$(\"$b/rice-lyrics\" state 2>/dev/null || echo '{}')\" \"$(\"$b/rice-update\" watch state 2>/dev/null || echo '{}')\""]
+        command: ["bash", "-c", "b=\"$HOME/.local/bin\"; printf '{\"weather\":%s,\"lyrics\":%s}' \"$(\"$b/rice-weather\" state 2>/dev/null || echo '{}')\" \"$(\"$b/rice-lyrics\" state 2>/dev/null || echo '{}')\""]
         running: true
         stdout: StdioCollector { onStreamFinished: { try { page.on = JSON.parse(text); placeField.text = page.on.weather.place || "" } catch (e) { } } }
     }
@@ -119,11 +119,6 @@ Item {
             label: I18n.t("Song lyrics"); desc: I18n.t("Asks lrclib.net for the lyrics of what you play (it learns the artist and the title). Lyrics already found keep working")
             checked: !!(page.on.lyrics && page.on.lyrics.enabled)
             onToggled: function(v) { page.runBin(["rice-lyrics", v ? "on" : "off"], v ? I18n.t("Lyrics lookups on") : I18n.t("Lyrics lookups off")) }
-        }
-        ToggleRow {
-            label: I18n.t("Check for updates"); desc: I18n.t("Asks GitHub once a day whether a new version is out, and tells you")
-            checked: !(page.on.updates && page.on.updates.watch === false)
-            onToggled: function(v) { page.runBin(["rice-update", "watch", v ? "on" : "off"], v ? I18n.t("Update checks on") : I18n.t("Update checks off")) }
         }
 
         SectionTitle { text: I18n.t("Language"); sub: I18n.t("The shell and your terminals. It changes right away; a program that is already open follows at its next start.") }

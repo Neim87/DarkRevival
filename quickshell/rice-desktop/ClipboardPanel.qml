@@ -300,7 +300,7 @@ PanelWindow {
                 Blob { anchors.horizontalCenter: parent.horizontalCenter; width: 64; height: 64; kind: Look.shape; color: pal.container
                     MIcon { anchors.centerIn: parent; size: 26; name: "content_paste_off"; glyph: String.fromCodePoint(0xF0192); color: pal.inkContainer } }
                 Text { anchors.horizontalCenter: parent.horizontalCenter; color: cb.dim; font.family: Fonts.main; font.pixelSize: 13
-                    text: !cb.ok ? Tr.t("cliphist is not installed (run the installer again)") : (!cb.loaded ? Tr.t("Loading...") : (cb.query !== "" ? Tr.t("Nothing found") : Tr.t("Copy something, it shows up here"))) }
+                    text: !cb.ok ? Tr.t("cliphist is not installed") : (!cb.loaded ? Tr.t("Loading...") : (cb.query !== "" ? Tr.t("Nothing found") : Tr.t("Copy something, it shows up here"))) }
             }
         }
 

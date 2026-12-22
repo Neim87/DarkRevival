@@ -13,7 +13,7 @@ Singleton {
     property bool loaded: false
     property int volume: 45
     property string pack: "tap"
-    property var opt: ({ click: true, "switch": true, slider: true, typing: true, music: true })
+    property var opt: ({ click: true, "switch": true, slider: true, typing: true })
     readonly property string dir: Quickshell.env("HOME") + "/.local/share/rice/sounds/sfx/"
     property var bank: null
     property var lastAt: ({})
@@ -22,10 +22,9 @@ Singleton {
     // the same sound again this soon is skipped (typing, sliding)
     readonly property var gaps: ({ slide: 45, type: 30, click: 35 })
 
-    function file(ev) { return ev.indexOf("intro/") === 0 ? dir + ev + ".wav" : dir + pack + "/" + ev + ".wav" }
+    function file(ev) { return dir + pack + "/" + ev + ".wav" }
     function allowed(ev) {
         if (!loaded || !enabled || volume <= 0) return false
-        if (ev.indexOf("intro/") === 0) return true          // the welcome intro and the tour: only the main switch
         return opt[kinds[ev] || "click"] !== false
     }
     // outside: play in its own process, so it is heard even if this window closes right away
@@ -41,10 +40,6 @@ Singleton {
             "elif command -v paplay >/dev/null; then exec paplay --volume \"$(awk -v v=\"$v\" 'BEGIN{print int(v*65536)}')\" \"$f\"; fi",
             "_", file(ev), v])
     }
-    function music(on) {
-        Quickshell.execDetached(["bash", "-c", "\"$HOME/.local/bin/rice-sfx\" music " + (on ? "start" : "stop")])
-    }
-
     function applyCfg(t) {
         try {
             const j = JSON.parse(t)
@@ -52,7 +47,7 @@ Singleton {
             if (j.volume !== undefined) volume = Math.max(0, Math.min(100, Number(j.volume)))
             if (j.pack) pack = j.pack
             const o = {}
-            for (const k of ["click", "switch", "slider", "typing", "music"]) o[k] = j[k] !== false
+            for (const k of ["click", "switch", "slider", "typing"]) o[k] = j[k] !== false
             opt = o
         } catch (e) { }
         loaded = true

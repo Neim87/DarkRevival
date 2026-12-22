@@ -6,7 +6,7 @@ import QtQuick.Effects
 Item {
     id: page
     property var ctl
-    // the "Make it yours" cards (the Settings tour points at them)
+    // the "Make it yours" cards 
     property alias quickArea: quick
 
     readonly property string home: Quickshell.env("HOME")

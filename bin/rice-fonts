@@ -6,8 +6,8 @@
 #   rice-fonts status    show what is installed
 set -euo pipefail
 dir="$HOME/.local/share/fonts/shadows-shell"
-# V7.01: every font is downloaded from a pinned commit/tag and checked against install/checksums.txt before it is
-# unpacked (SECURITY.md says every download is pinned and hashed). Bump a commit here and its line there together.
+# V7.01: every font is downloaded from a pinned commit/tag and checked against checksums.txt before it is
+# unpacked. Bump a commit here and its line there together.
 GOOGLE_COMMIT="5026800714d07231937d92eb4cceabf06e05d74e"
 MDI_COMMIT="10ecc14790612ca8fd164e3f4ffe9c16fc50d5b7"
 NERD_TAG="v3.5.1"
@@ -15,9 +15,9 @@ INTER_URL="https://github.com/rsms/inter/releases/download/v4.1/Inter-4.1.zip"
 # icons of the dashboard (the same set Caelestia and end4 use)
 SYMBOLS_URL="https://raw.githubusercontent.com/google/material-design-icons/$MDI_COMMIT/variablefont/MaterialSymbolsRounded%5BFILL%2CGRAD%2Copsz%2Cwght%5D.ttf"
 
-# the one hash list (installed by install.sh; the repo copy when run from a clone before that)
+# the one hash list (~/.local/share/rice, else the repo's copy)
 CHECKSUMS="$HOME/.local/share/rice/checksums.txt"
-[ -f "$CHECKSUMS" ] || CHECKSUMS="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." 2>/dev/null && pwd)/install/checksums.txt"
+[ -f "$CHECKSUMS" ] || CHECKSUMS="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." 2>/dev/null && pwd)/checksums.txt"
 sha_of() { if command -v sha256sum >/dev/null; then sha256sum "$1" | cut -c1-64; else shasum -a 256 "$1" | cut -c1-64; fi; }
 want_of() { awk -v n="$1" 'NF >= 2 && $1 !~ /^#/ && $2 == n { print $1; exit }' "$CHECKSUMS" 2>/dev/null; }
 # fetch URL NAME DEST: download once, keep it only when its SHA-256 matches
@@ -25,7 +25,7 @@ fetch() {
   local url="$1" name="$2" dst="$3" want got
   want="$(want_of "$name")"
   if [ -z "$want" ]; then
-    echo "$name: no SHA-256 in the checksums list (run the installer again, or update it): not downloading" >&2
+    echo "$name: no SHA-256 in the checksums list: not downloading" >&2
     return 1
   fi
   if ! curl -fsSL --max-time 300 -o "$dst.part" "$url"; then

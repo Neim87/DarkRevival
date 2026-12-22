@@ -168,16 +168,6 @@ Item {
         ToggleRow { label: I18n.t("Switches"); desc: I18n.t("A soft up when something turns on, down when it turns off"); dflt: true; checked: page.v("switch", true); onToggled: function(x) { page.setv("switch", x) } }
         ToggleRow { label: I18n.t("Sliders"); desc: I18n.t("A tiny tick for every step while you drag"); dflt: true; checked: page.v("slider", true); onToggled: function(x) { page.setv("slider", x) } }
         ToggleRow { label: I18n.t("Typing"); desc: I18n.t("Search fields and text boxes"); dflt: true; checked: page.v("typing", true); onToggled: function(x) { page.setv("typing", x) } }
-        ToggleRow { label: I18n.t("Welcome music"); desc: I18n.t("Quiet music during the welcome intro and the Settings tour"); dflt: true; checked: page.v("music", true); onToggled: function(x) { page.setv("music", x) } }
-
-        Row {
-            spacing: 10
-            topPadding: 6
-            Btn { icon: ""; text: I18n.t("Play the music"); onClicked: Sfx.music(true) }
-            Btn { icon: ""; text: I18n.t("Stop"); onClicked: Sfx.music(false) }
-            Btn { icon: ""; text: I18n.t("Replay the welcome"); onClicked: Quickshell.execDetached(["bash", "-c", "\"$HOME/.local/bin/rice-welcome\" show"]) }
-            Btn { icon: ""; text: I18n.t("Start the tour"); onClicked: page.ctl.startTour() }
-        }
 
         // ---------- notification sound (it was in Notifications before) ----------
         SectionTitle { text: I18n.t("Notification sound"); sub: I18n.t("Plays when a notification arrives (Discord, updates, ...). Silent during Do Not Disturb. Click one to hear it.") }

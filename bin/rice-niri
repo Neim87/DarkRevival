@@ -760,8 +760,6 @@ def layer_rules(f, flat):
     # the workspaces keep the sharp wallpaper (awww)
     if f.backdrop:
         L += block("layer-rule", ['match namespace="^rice-backdrop$"', "place-within-backdrop true"])
-    # full-screen layers that animate themselves get no shadow
-    L += block("layer-rule", ['match namespace="^rice-(welcome|tour-dim)$"', "shadow { off; }"])
     # blur that shows what is behind the shell (windows too), not only the wallpaper: xray off for the shell's layers
     # (the bar / Dynamic Island, menus, dock ...); the blur region itself still comes from the shell.
     # The desktop widgets keep xray: they sit on the wallpaper under every window, and the experimental non-xray blur

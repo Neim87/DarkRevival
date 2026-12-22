@@ -897,7 +897,7 @@ def gaming_toggle():
     if os.path.exists(eff):
         q([eff, "gaming", "toggle"], timeout=40)
         return
-    notify("Gaming mode", "rice-effects is missing. Run ./install.sh --update", "dialog-warning")
+    notify("Gaming mode", "rice-effects is missing", "dialog-warning")
 
 
 def gif_offer(f):

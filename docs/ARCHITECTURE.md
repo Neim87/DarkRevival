@@ -11,18 +11,15 @@ everything, small programs in `bin/` that do the work and keep the settings, and
 | `quickshell/rice-desktop/` | the bar, the island, dock, widgets, launcher, menus, notifications, Infinite Desktop's view | `~/.config/quickshell/rice-desktop` |
 | `quickshell/rice-settings/` | the Settings app (`SUPER + U`), one `*Page.qml` per page | `~/.config/quickshell/rice-settings` |
 | `quickshell/rice-apps/` | Files, Photos, Music, Videos | `~/.config/quickshell/rice-apps` |
-| `quickshell/rice-lockscreen/`, `rice-welcome/`, `rice-scene/`, `hyprquickpaper/` | lock screen, first-run welcome, scenes, the old wallpaper picker | `~/.config/quickshell/…` |
+| `quickshell/rice-lockscreen/`, `rice-scene/`, `hyprquickpaper/` | lock screen, scenes, the old wallpaper picker | `~/.config/quickshell/…` |
 | `bin/` | about 100 scripts (bash and Python), all named `rice-*` and a few others | `~/.local/bin` |
-| `lua/` | the shell's Hyprland modules: keys, rules, Infinite Desktop, the guard | `~/.config/hypr` |
 | `config/` | configs of other programs: `hypr/hyprland.lua`, kitty, fish, btop, swaync, matugen, waybar … | `~/.config/<name>` |
 | `settings/` | default settings (`~/.config/rice/*.json`) for a fresh install | `~/.config/rice`, `~/.config/waybar` |
 | `sddm/` | the login screen theme | `/usr/share/sddm/themes/darkshadow-shell` (via `rice-sddm`) |
-| `install/` | the installer's parts: `lib/ui.sh` (the TUI), `lib/distro.sh` (packages per distro), `gentoo.sh`, `lib/fixup.py`, `checksums.txt` | stays in the repo |
-| `community/` | the Explore themes (`index.json`, `themes/`, `previews/`, `add-theme.py`) | read from GitHub |
-| `nix/`, `flake.nix` | the NixOS module | |
-| `tests/` | the checks CI runs | |
+| `community/` | the Explore themes (`index.json`, `themes/`, `previews/`) | read from GitHub |
+| `tests/` | checks to run by hand | |
 
-`@HOME@` and `@USER@` in any file are replaced by the installer with your home and user name.
+`@HOME@` and `@USER@` in any file stand for your home and user name: replace them when you copy the file.
 
 ## Settings: one file, one writer
 
@@ -68,23 +65,12 @@ Two rules that kept the shell from crashing:
   Keep its id and look it up when it is used. A binding that reads a deleted one crashes Quickshell (issue #21).
 - Never bind a property twice in one object: the whole component then fails to load. `tests/qml-syntax.sh` catches it.
 
-## Install and update
-
-`install.sh` (the TUI in `install/lib/ui.sh`): packages per distro (`install/lib/distro.sh`, Gentoo in
-`install/gentoo.sh`), then the files (`put`/`copy_tree`: a file you edited is kept, the new one goes next to it as
-`.rice-update`), then each part sets itself up. Every file of yours it replaces or changes goes to
-`~/.config/darkshadows-shell-backup-<time>/` first. `rice-update` and Settings > Update Center run
-`install.sh --update`. `rice-uninstall` takes it all off again.
-
 ## Checking a change
 
 ```bash
-bash tests/security.sh && bash tests/dock.sh && bash tests/gentoo.sh && python3 tests/hotcorner.py
+bash tests/security.sh && bash tests/dock.sh && python3 tests/hotcorner.py
 bash tests/qml-syntax.sh          # needs qmllint (qt6-declarative)
-bash tests/infinite.sh            # needs lua 5.4
-shellcheck -x install.sh sync.sh install/lib/*.sh
-SHADOWS_ALLOW_ROOT=1 ./install.sh --yes --dry-run
 ```
 
-CI runs all of them on every push and pull request. Then try it on a real desktop: restart the shell with
-`rice-desktop restart` and watch `~/.cache/rice/desktop.log`.
+Then copy the changed files to where they go (the table above), restart the shell with `rice-desktop restart` and
+watch `~/.cache/rice/desktop.log`.

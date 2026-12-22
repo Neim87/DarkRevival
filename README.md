@@ -1,131 +1,7 @@
-<p align="center">
-  <img src="assets/banner-dark.svg" alt="DarkShadow's Shell" width="100%">
-</p>
+# Dark Revival
 
-<p align="center">
-  <b>Dark Revival: a niri rice (a fork of DarkShadow's Shell, niri only) with its own Quickshell settings app, bar, launcher, desktop widgets and a dock.</b><br>
-  Everything is set with sliders and switches in one app. No config editing.<br>
-  Made by <a href="https://www.tiktok.com/@shadoww.dev">shadoww.dev</a>
-</p>
-
-<p align="center">
-  <a href="#supported-systems"><img src="https://img.shields.io/badge/Arch_Linux-1793D1?style=for-the-badge&labelColor=11111b&logo=archlinux&logoColor=1793D1&color=1a1b26" alt="Arch Linux"></a>
-  <a href="#supported-systems"><img src="https://img.shields.io/badge/Artix_Linux-10A0CC?style=for-the-badge&labelColor=11111b&logo=artixlinux&logoColor=10A0CC&color=1a1b26" alt="Artix Linux"></a>
-  <a href="#supported-systems"><img src="https://img.shields.io/badge/CachyOS-08A283?style=for-the-badge&labelColor=11111b&logo=cachyos&logoColor=08A283&color=1a1b26" alt="CachyOS"></a>
-  <a href="#supported-systems"><img src="https://img.shields.io/badge/Fedora-51A2DA?style=for-the-badge&labelColor=11111b&logo=fedora&logoColor=51A2DA&color=1a1b26" alt="Fedora"></a>
-  <a href="#supported-systems"><img src="https://img.shields.io/badge/Gentoo-54487A?style=for-the-badge&labelColor=11111b&logo=gentoo&logoColor=DDDAEC&color=1a1b26" alt="Gentoo"></a>
-  <a href="#supported-systems"><img src="https://img.shields.io/badge/NixOS-5277C3?style=for-the-badge&labelColor=11111b&logo=nixos&logoColor=7EBAE4&color=1a1b26" alt="NixOS"></a>
-</p>
-<p align="center">
-  <img src="https://img.shields.io/badge/niri-25.05%2B-F4A261?style=for-the-badge&labelColor=11111b&logo=wayland&logoColor=F4A261&color=1a1b26" alt="niri 25.05+">
-  <img src="https://img.shields.io/badge/Quickshell-QML-8B7BFF?style=for-the-badge&labelColor=11111b&logo=qt&logoColor=8B7BFF&color=1a1b26" alt="Quickshell">
-</p>
-<p align="center">
-  <a href="https://github.com/Neim87/DarkRevival/releases/latest"><img src="https://img.shields.io/github/v/release/Neim87/DarkRevival?style=for-the-badge&labelColor=11111b&logo=github&logoColor=white&color=8B7BFF&label=release" alt="Latest release"></a>
-  <a href="https://github.com/Neim87/DarkRevival/stargazers"><img src="https://img.shields.io/github/stars/Neim87/DarkRevival?style=for-the-badge&labelColor=11111b&logo=starship&logoColor=f5c542&color=f5c542" alt="Stars"></a>
-  <a href="https://github.com/Neim87/DarkRevival/commits"><img src="https://img.shields.io/github/last-commit/Neim87/DarkRevival?style=for-the-badge&labelColor=11111b&logo=git&logoColor=white&color=4c566a&label=updated" alt="Last commit"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-2ea043?style=for-the-badge&labelColor=11111b&logo=opensourceinitiative&logoColor=white" alt="MIT license"></a>
-  <a href="https://www.tiktok.com/@shadoww.dev"><img src="https://img.shields.io/badge/TikTok-shadoww.dev-ff0050?style=for-the-badge&labelColor=11111b&logo=tiktok&logoColor=white" alt="TikTok"></a>
-</p>
-
-<p align="center">
-  <a href="#install-in-one-minute">Install</a> ·
-  <a href="#supported-systems">Systems</a> ·
-  <a href="#features">Features</a> ·
-  <a href="#keybinds">Keybinds</a> ·
-  <a href="docs/INSTALL.md">Docs</a> ·
-  <a href="docs/CUSTOMIZE.md">Customize</a>
-</p>
-
----
-
-## See it in motion
-<p align="center">
-  <a href="https://github.com/shadowww-dev/DarkShadowShell/releases/download/v5.06/darkshadow-showcase.mp4">
-    <img src="assets/showcase.webp" alt="DarkShadow's Shell in motion: the desktop, the dock, widgets, presets, the Update Center and the modes" width="100%">
-  </a><br>
-  <sub>The dock, widgets, presets, the Update Center and the modes. <a href="https://github.com/shadowww-dev/DarkShadowShell/releases/download/v5.06/darkshadow-showcase.mp4"><b>▶ Watch the whole video with sound (1:48)</b></a></sub>
-</p>
-
-## Supported systems
-The bar, the welcome window and Settings show **your distro's logo** automatically.
-
-| System | Status | How |
-| --- | --- | --- |
-| **NixOS** | main system | the module in `nix/`, then `./install.sh` |
-| **Arch Linux** | supported | `./install.sh` |
-| **CachyOS** | new in V2.70 | `./install.sh` (Arch based: its repositories and `paru` are used) |
-| **EndeavourOS, Garuda** | Arch route | `./install.sh` |
-| **Artix Linux** | supported | `./install.sh` (OpenRC, runit, s6 or dinit: Arch's repos turned on, services with your init, a login session with D-Bus) |
-| **Fedora, Nobara** | new in V2.60 | `./install.sh` (COPR for Hyprland and Quickshell) |
-| **Gentoo** | new in V6.70 | `./install.sh` (OpenRC or systemd: GURU and hyproverlay turned on, everything emerged with `install/gentoo.sh`) |
-| **Bazzite, Silverblue** | commands only | the installer prints the `rpm-ostree` steps |
-| **Manjaro** | may not work | its packages are held back, Hyprland can be older than 0.55 |
-
-CachyOS and Fedora support is new: if something does not install, open an issue with the installer log and it gets fixed fast.
-
-### niri only
-Dark Revival runs on **niri** (the scrollable-tiling window manager) only; the Hyprland support of DarkShadow's Shell is gone.
-
-Everything is there on niri: the bar, the island, workspaces, widgets, dock, launcher, lock screen, Settings and its sliders (gaps, borders, corners, shadows, blur, animation styles, keyboard, monitors, your keybinds and autostart). The shell writes `~/.config/niri/config.kdl` for you (`rice-niri`) and checks it with `niri validate`, so it fits your niri version; your own niri settings go in `~/.config/niri/user.kdl` and always win. Blur needs niri 26.04 or newer. niri extras: `SUPER + Tab` (or the top-left corner) shows the overview, `SUPER + Shift + /` lists every key, and windows sit in columns (`SUPER + R` changes the width, `SUPER + F` maximizes, `SUPER + [` / `]` takes a window in or out of a column).
-
-## Install in one minute
-Pick your system, paste the three lines, then log out, choose **niri** on the login screen and press `SUPER + U`.
-Use `git clone` as below, not the ZIP from Releases: a ZIP copy cannot update itself (`rice-update` turns one into a git copy).
-
-**Arch Linux / CachyOS / EndeavourOS / Garuda**
-```bash
-sudo pacman -S --needed git base-devel
-git clone https://github.com/Neim87/DarkRevival shadows-shell && cd shadows-shell
-./install.sh
-```
-
-**Fedora / Nobara**
-```bash
-sudo dnf install -y git
-git clone https://github.com/Neim87/DarkRevival shadows-shell && cd shadows-shell
-./install.sh
-```
-
-**Gentoo** (a desktop profile is best: `eselect profile list`)
-```bash
-sudo emerge --noreplace dev-vcs/git
-git clone https://github.com/Neim87/DarkRevival shadows-shell && cd shadows-shell
-./install.sh            # or first only the packages: bash install/gentoo.sh  (--pretend shows them)
-```
-
-**NixOS**
-```bash
-git clone https://github.com/Neim87/DarkRevival shadows-shell && cd shadows-shell
-# add to /etc/nixos/configuration.nix:
-#   imports = [ /path/to/shadows-shell/nix/module.nix ];
-#   programs.shadows-shell.user = "yourname";
-#   programs.shadows-shell.inputGroup = true;    # only for the push at the edge of Infinite Desktop
-sudo nixos-rebuild switch && ./install.sh
-```
-
-The installer sets up niri, installs the packages, copies the configs and sets everything up. Every file it replaces is saved in `~/.config/darkshadows-shell-backup-<time>/`.
-- **Arch:** no AUR helper needed. `paru` or `yay` are used when you have one; otherwise yay is set up only if your Arch lacks something the shell needs. The Bibata cursor comes from GitHub when there is no AUR helper.
-- **Fedora:** COPR repositories give the newest Hyprland, Quickshell and awww; Atomic Fedora (Bazzite, Silverblue) gets the `rpm-ostree` commands instead.
-- **Gentoo:** `install/gentoo.sh` turns on the GURU and hyproverlay repositories (Hyprland moved out of the main tree in 2026), writes the keywords and USE flags the shell needs into `/etc/portage/package.accept_keywords/darkshadow-shell` and `/etc/portage/package.use/darkshadow-shell`, lets Portage work out the rest (`--autounmask`, only the `package.*` files are changed) and emerges everything, using your binhost when you have one. It turns the services on with OpenRC or systemd. The first run compiles for an hour or more (Qt 6, Hyprland); an update emerges only what is missing.
-- **NixOS:** the module turns on Hyprland and niri (`programs.niri.enable = false;` leaves niri out).
-
-| Option | What it does |
-| --- | --- |
-| `--yes` | everything, no questions |
-| `--aur` / `--no-aur` | Arch: always get yay and every AUR package / never build yay |
-| `--no-packages` | skip the package step |
-| `--dry-run` | show what would happen, change nothing |
-| `--restore` | put back the files from the last backup |
-| `--skip=kitty,fish,...` / `--minimal` | leave out extras you do not want (Waybar, kitty, fish, Nautilus, fastfetch, btop, cava, terminal toys, GNOME Calendar, pavucontrol, live wallpapers); `--all-extras` brings them back. **Choose what to install** in the menu asks one by one |
-| `--reinstall` | every file written again, your own edits too (they are backed up first) |
-| `--uninstall` | take the shell off this computer (same as `rice-uninstall`) |
-
-**No installer?** [docs/MANUAL.md](docs/MANUAL.md) installs the shell by hand on any distro (Chimera, Void, Alpine, Debian ...), piece by piece, with only the parts you want.
-
-**Uninstall:** `rice-uninstall` (or `./install.sh --uninstall`). It stops the shell, puts back the files you had before the first install and moves everything the shell added to `~/darkshadows-shell-removed-<time>/`, so nothing is lost until you delete that folder. `--keep-settings` keeps your Settings for later, `--packages` also offers to remove the shell's programs (your package manager shows the list and asks), `-n` only shows what it would do.
-
-**Updating:** Settings > **Update Center** > Update now (the steps show live, no terminal), the update notification, or `rice-update` in a terminal.
+My own niri desktop in Quickshell. A fork of [DarkShadow's Shell](https://github.com/shadowww-dev/DarkShadowShell) by shadoww.dev.
+Made for one computer: there is no installer and no updater. How it is put together: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ## Features
 **Settings app** (`SUPER+U`) in the spirit of Material 3: a navigation rail (Home, Wallpaper, Appearance, Motion, Desktop, Bar & island, Sound, System, Gaming, About) with tabs, Google icons, colors made from your theme and a search over every setting.
@@ -165,7 +41,6 @@ The installer sets up niri, installs the packages, copies the configs and sets e
 | **Notifications** | shown by the shell in the Google style (or swaync, one click away): pop-ups with the app icon in your shape, pictures, action buttons and a line that shows how long they stay; position, width, time on screen, six themes, text size, corners, transparency and blur, live preview and a test button |
 | **Sfx & sounds** | interface sounds in the shell's own parts (clicks, switches, sliders, typing), eight packs (Pebble, Tap, Soft, Pluck, Keys, Crystal, Bubble, Retro), volume, each sound on or off, quiet music for the welcome; ten notification sounds (Glass, Droplet, Chime, Bubble, Marimba, Aurora, Ping, Harp, Keys, Ripple) or Off |
 | **Search** | "Search anything!" in Settings finds every setting ("bar position", "blur", "clock font") and jumps to it |
-| **Updates** | a notification when a new version is out ("Update is Available!"), the **Update Center** in Settings (Update now, every step live, no terminal), `rice-update` in a terminal |
 | **Idle & Lockscreen** | lock, screen-off and sleep timers; the shell's own Material 3 lock screen: your wallpaper (or the screen) blurred, the clock big, stacked, minimal or inside your shape, a greeting with your picture in your shape, chips for weather, battery, notifications, CPU and RAM (wavy rings), the music with a wavy line, the password as shapes, power buttons (Shut down in red), a Preview button; hyprlock is the fallback and still one switch away |
 | **Launcher** | the built-in DarkShadow Launcher: 5 themes (Shadow, Graphite, Midnight, Rose, Paper), layouts list / grid / full-width bar / split (wallpaper on the left), position top, center or bottom, width, rows, corner radius, transparency, blur, font size, icons |
 | **Cursors** | Bibata, Hyprcursor themes (Rose Pine) and packs you can download in Settings: Catppuccin, Phinger; live preview |
@@ -173,11 +48,8 @@ The installer sets up niri, installs the packages, copies the configs and sets e
 | **Motion** | Hyprland animation styles (calm, lively, bouncy, snappy, minimal) and speed, spring and easing graphs, durations, a shape you can throw |
 | **Keyboard** | up to four layouts, the one in use, the keys that switch them, search over every layout |
 | **Game bar** | `SUPER + G`: CPU and GPU with their heat, RAM, ping, screenshot, record, microphone, power mode, gaming mode, Do Not Disturb, volume and brightness over your game; its transparency and blur in Settings > Gaming |
-| **Welcome intro** | once after installing: night falls over the desktop, a few words, the black hole logo draws itself in, then **Make it yours**: pick a look, the dock and the bar while you watch your desktop change behind the night. "Take a look" opens it up again and Settings starts a short tour (it lights up one part at a time). Play it again with `rice-welcome show`, only the tour: `rice-welcome tour` |
 | **Performance & gaming** | one switch turns off all blur and transparency (Hyprland, kitty, bar, launcher, notifications, dock, widgets); Gaming mode with options to keep blur, animations, shadows or gaps, Do Not Disturb (Settings > Services) |
-| **Your settings everywhere** | `./sync.sh` saves your Settings choices to `settings/`, `./install.sh` puts them on your other computers (files you changed there are kept) |
 | **Languages** | English and Polish (Settings and the desktop) |
-| **Installer** | interactive (Install, Update, Choose, Restore), backs up everything, supports Arch, CachyOS, Artix, Fedora, Gentoo and NixOS, warns when Hyprland is too old; a wallpaper is put on right after installing |
 
 ## Keybinds
 `SUPER` is the main modifier. On niri the same keys work (the shell's own ones are identical), with niri's column keys in place of the Hyprland layout keys; `SUPER + Shift + /` shows them all there.
@@ -223,27 +95,6 @@ The installer sets up niri, installs the packages, copies the configs and sets e
 | `SUPER + ALT + W` | edit desktop widgets (add, move, resize, style) |
 | `SUPER + ALT + D` | today & system card from the bar's island |
 | `SUPER + W` | wallpaper picker |
-
-## Layout
-| Path | Contents |
-| --- | --- |
-| `bin/` | helper scripts installed to `~/.local/bin` |
-| `quickshell/` | Settings app (`rice-settings`) and widgets/dock (`rice-desktop`) |
-| `config/` | dotfiles installed to `~/.config` (Hyprland, Waybar, ...); the niri config is written by `bin/rice-niri` |
-| `install/` | installer UI and distro detection |
-| `wallpapers/` | original wallpapers, copied to `~/Pictures/Wallpapers` |
-| `sounds/` | notification sounds (made by `install/tools/make-sounds.py`, CC0) |
-| `VERSION` | the current version, used by the update check |
-| `nix/`, `flake.nix` | NixOS module |
-| `.github/` | CI (shellcheck, dry-run install) and issue template |
-
-## Contributing
-Bug fixes and small improvements are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md), and [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for how the shell is put together. Report a problem with `rice-report` (or Settings > About > Report a problem).
-
-## Maintainers
-`./sync.sh` copies your current setup from this machine into the repo (paths become `@HOME@`, no username is stored) and scans for secrets. Your choices in Settings go to `settings/`; `./install.sh` applies them on other computers, keeps files you changed there, and `./install.sh --update --use-saved-settings` takes the saved ones anyway.
-
-To release a new version, put the new number in `VERSION` (for example `2.03`) and push. Everyone gets the update notification within a few hours.
 
 ## Thanks
 **Sarods2D** ([sarodscommits](https://github.com/sarodscommits)): a big part of this shell stands on his work, and it should have said so from the start.

@@ -58,7 +58,7 @@ gpu_report() {
 
 shell_report() {
   printf '\n%sDesktop%s\n' "$B" "$Z"
-  printf '  DarkShadow'\''s Shell V%s\n' "$(cat "$(cat "$HOME/.config/rice/repo" 2>/dev/null || echo "$HOME/shadows-shell")/VERSION" 2>/dev/null || echo '?')"
+  printf '  DarkShadow'\''s Shell V%s\n' "$(cat "$HOME/.config/rice/version" 2>/dev/null || echo '?')"
   command -v niri >/dev/null && printf '  %s\n' "$(niri --version 2>/dev/null | head -1)"
   command -v qs >/dev/null && printf '  %s\n' "$(qs --version 2>/dev/null | head -1)"
   printf '  session: %s\n' "${XDG_SESSION_TYPE:-?} ${XDG_CURRENT_DESKTOP:-}"

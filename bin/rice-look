@@ -1109,7 +1109,7 @@ def main(a):
         print("Files open in %s" % f["name"])
     elif cmd == "apps-default" and len(a) == 3 and a[2] in ("on", "off"):
         if not os.access(BIN + "/rice-app", os.X_OK):
-            sys.exit("rice-app is missing (run rice-update)")
+            sys.exit("rice-app is missing")
         print(run([BIN + "/rice-app", "defaults", a[2]], 20).strip() or a[2])
     elif cmd == "files-colors" and len(a) == 3 and a[2] in ("on", "off"):
         c["files_colors"] = a[2] == "on"

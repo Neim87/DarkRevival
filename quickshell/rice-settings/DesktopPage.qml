@@ -322,10 +322,10 @@ Item {
                     id: clipCol
                     width: parent.width; spacing: 8
                     T { visible: clip.c.cliphist === false; width: parent.width; wrapMode: Text.WordWrap; color: "#e5c07b"; font.pixelSize: 12
-                        text: I18n.t("cliphist is not installed. Run the installer again (Settings > Update Center), or install cliphist and wl-clipboard.") }
+                        text: I18n.t("cliphist is not installed: install cliphist and wl-clipboard.") }
                     ToggleRow { label: I18n.t("Keep a clipboard history"); desc: I18n.t("Off: nothing you copy is written down")
                         checked: clip.c.enabled !== false; onToggled: function(v) { clip.setv("enabled", v ? "on" : "off") } }
-                    ToggleRow { label: I18n.t("Paste right away"); desc: clip.c.wtype === false ? I18n.t("Needs wtype (the installer adds it)") : I18n.t("Picking an entry also pastes it into the window you were in")
+                    ToggleRow { label: I18n.t("Paste right away"); desc: clip.c.wtype === false ? I18n.t("Needs wtype") : I18n.t("Picking an entry also pastes it into the window you were in")
                         checked: clip.c.paste !== false; onToggled: function(v) { clip.setv("paste", v ? "on" : "off") } }
                     ToggleRow { label: I18n.t("Pictures too"); desc: I18n.t("Screenshots and copied images, with a small preview")
                         checked: clip.c.images !== false; onToggled: function(v) { clip.setv("images", v ? "on" : "off") } }

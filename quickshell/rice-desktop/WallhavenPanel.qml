@@ -26,7 +26,7 @@ PanelWindow {
 
     // under the bar (rice-bar state: its height and style), like the power menu
     property var bc: ({})
-    readonly property real top: bc.position === "bottom" || bc.enabled === false ? 16
+    readonly property real barTop: bc.position === "bottom" || bc.enabled === false ? 16
                                 : (bc.height ? bc.height : 38) + (bc.style === "flat" ? 0 : 16) + 8
     Process {
         id: barProc
@@ -161,7 +161,7 @@ PanelWindow {
     readonly property real cellW: 236
     readonly property real cellH: 150
     readonly property real headH: 168               // the search bar and the two rows of filters
-    readonly property real fullH: Math.min(wh.height - wh.top - 24, headH + 3.2 * (cellH + 10) + 56)
+    readonly property real fullH: Math.min(wh.height - wh.barTop - 24, headH + 3.2 * (cellH + 10) + 56)
     Shadow { anchors.fill: card; radius: card.radius; opacity: card.opacity; scale: card.scale; transformOrigin: Item.Top
         on: wh.bc.shadow !== false && Look.shadows && Look.shadowBar }
     Rectangle {
@@ -170,7 +170,7 @@ PanelWindow {
         width: wh.cols * (wh.cellW + 10) + 26
         height: 72 + (wh.fullH - 72) * wh.p
         x: (wh.width - width) / 2
-        y: wh.top - (1 - wh.p) * 14
+        y: wh.barTop - (1 - wh.p) * 14
         radius: Look.sq ? 0 : 34
         clip: true
         color: Look.sq || wh.barGoo ? pal.surface : Qt.rgba(0.05, 0.05, 0.05, Look.flat ? 1 : wh.barAlpha)

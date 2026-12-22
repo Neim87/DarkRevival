@@ -194,7 +194,7 @@ chooser() {   # the "Open" / "Save" dialogs of other apps are Files (the FileCho
 
 run_app() {   # app tab arg...
   command -v qs >/dev/null 2>&1 || { echo "Quickshell (qs) is missing"; exit 1; }
-  [ -f "$APPS/shell.qml" ] || { echo "rice-app: $APPS is missing (run rice-update)"; exit 1; }
+  [ -f "$APPS/shell.qml" ] || { echo "rice-app: $APPS is missing"; exit 1; }
   local app="$1" tab="$2"; shift 2
   local args="" a p
   for a in "$@"; do

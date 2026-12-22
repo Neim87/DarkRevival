@@ -34,8 +34,6 @@ def name_of(pid):
         return "Settings", full
     if "quickshell/rice-scene" in full:
         return "Moving wallpaper", full
-    if "quickshell/rice-welcome" in full:
-        return "Welcome", full
     if "quickshell/rice-apps" in full:
         # our Files, Photos or Music / Videos (which one: its environment says)
         try:

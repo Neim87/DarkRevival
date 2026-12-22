@@ -167,34 +167,13 @@ Item {
     function upText(sec) { const h = Math.floor(sec / 3600), m = Math.floor(sec / 60) % 60; return (h > 0 ? h + " h " : "") + m + " min" }
 
 
-    // the About tab: the system's name, DarkShadow's Shell and its updates
+    // the About tab: the system's name
     property string osName: "Linux"
     Process {
         running: true
         command: ["bash", "-c", ". /etc/os-release 2>/dev/null; echo \"${PRETTY_NAME:-${NAME:-Linux}}\""]
         stdout: StdioCollector { onStreamFinished: if (text.trim() !== "") isl.osName = text.trim() }
     }
-    property var up: ({ installed: "", latest: "", update: false, news: [], checked: 0 })
-    property bool checking: false
-    Process {
-        id: upCache
-        command: ["bash", "-c", "cat \"$HOME/.cache/rice/update.json\" 2>/dev/null"]
-        stdout: StdioCollector { onStreamFinished: { try { if (text.trim() !== "") isl.up = JSON.parse(text) } catch (e) { } } }
-    }
-    Process {
-        id: upProc
-        command: ["bash", "-c", "\"$HOME/.local/bin/rice-update\" check --json 2>/dev/null"]
-        stdout: StdioCollector { onStreamFinished: { try { if (text.trim() !== "") isl.up = JSON.parse(text) } catch (e) { } isl.checking = false } }
-    }
-    function checkUpdates() { if (!upProc.running) { checking = true; upProc.running = true } }
-    readonly property bool aboutOpen: big && cardMode === "info" && infoTab === "about"
-    onAboutOpenChanged: if (aboutOpen) { upCache.running = true; if (Date.now() / 1000 - (up.checked || 0) > 1800) checkUpdates() }
-    function ago(t) {
-        if (!t) return "never"
-        const m = Math.floor((Date.now() / 1000 - t) / 60)
-        return m < 1 ? "just now" : (m < 60 ? m + " min ago" : (m < 1440 ? Math.floor(m / 60) + " h ago" : Math.floor(m / 1440) + " d ago"))
-    }
-
     // ---------- its size ----------
     readonly property bool showDate: cfg.island_date !== false
     readonly property real tw: {
@@ -684,7 +663,7 @@ Item {
             }
 
 
-            // ---------- about: your system and DarkShadow's Shell (with updates) ----------
+            // ---------- about: your system and the shell ----------
             Item {
                 id: ab
                 x: 0; y: 62; width: parent.width; height: parent.height - 62
@@ -695,7 +674,7 @@ Item {
                 // the system: its logo in your shape, its name
                 Item {
                     id: osIc
-                    x: 28; y: 8; width: 96; height: 96
+                    x: 28; y: 66; width: 96; height: 96
                     Blob { anchors.fill: parent; kind: Look.shape; color: fInfo.pp ? fInfo.pp.primary : "white"
                         SlowSpin { turn: 360; period: 36000; running: ab.visible && !Look.lite } }
                     Text { anchors.centerIn: parent; anchors.horizontalCenterOffset: 2
@@ -703,56 +682,11 @@ Item {
                         font.family: Fonts.icons; font.pixelSize: 44; color: fInfo.pp ? fInfo.pp.inkPrimary : "black" }
                 }
                 Column {
-                    x: 142; y: 18; width: parent.width - 142 - 24; spacing: 3
+                    x: 142; y: 76; width: parent.width - 142 - 24; spacing: 3
                     Text { text: Tr.t("Your system"); color: fInfo.pp ? fInfo.pp.primary : "#aaa"; font.family: Fonts.main; font.pixelSize: 12; font.weight: Font.DemiBold }
                     Text { width: parent.width; elide: Text.ElideRight; text: isl.osName; color: fInfo.pp ? fInfo.pp.fg : "white"; font.family: Fonts.main; font.pixelSize: 24; font.weight: Font.DemiBold }
-                    Text { width: parent.width; elide: Text.ElideRight; text: "Dark Revival" + (isl.up.installed ? "  V" + isl.up.installed : "")
+                    Text { width: parent.width; elide: Text.ElideRight; text: "Dark Revival"
                         color: fInfo.pp ? fInfo.pp.dim : "#aaa"; font.family: Fonts.main; font.pixelSize: 13 }
-                }
-                // updates
-                Rectangle {
-                    x: 24; y: 124; width: parent.width - 48; height: 104; radius: Look.sq ? 0 : (24)
-                    color: isl.up.update ? (fInfo.pp ? fInfo.pp.container : "#333") : (fInfo.pp ? fInfo.pp.card : "#222")
-                    Behavior on color { ColorAnimation { duration: 260 } }
-                    Item { id: upIc; x: 18; anchors.verticalCenter: parent.verticalCenter; width: 48; height: 48
-                        Blob { id: upBlob; anchors.fill: parent; kind: isl.up.update ? Look.shape : "circle"; color: fInfo.pp ? (isl.up.update ? fInfo.pp.primary : fInfo.pp.cardHi) : "#444"
-                            RotationAnimator on rotation { from: 0; to: 360; duration: 2400; loops: Animation.Infinite; running: isl.checking && ab.visible
-                                onRunningChanged: if (running) upBlobSettle.stop(); else Qt.callLater(upBlobSettle.go) }
-                            NumberAnimation { id: upBlobSettle; target: upBlob; property: "rotation"; to: 360; duration: 600; easing.type: Easing.OutCubic
-                                function go() { const r = ((upBlob.rotation % 360) + 360) % 360; upBlob.rotation = r; from = r; restart() }
-                                onFinished: upBlob.rotation = 0 } }
-                        MIcon { anchors.centerIn: parent; size: 22; filled: true; glyph: ""
-                            name: isl.checking ? "sync" : (isl.up.update ? "system_update_alt" : "check_circle")
-                            color: fInfo.pp ? (isl.up.update ? fInfo.pp.inkPrimary : fInfo.pp.fg) : "white" } }
-                    Column {
-                        anchors.left: upIc.right; anchors.leftMargin: 14; anchors.right: upBtn.left; anchors.rightMargin: 10
-                        anchors.verticalCenter: parent.verticalCenter; spacing: 2
-                        Text { width: parent.width; elide: Text.ElideRight
-                            text: isl.checking && !isl.up.installed ? Tr.t("Looking for updates") : (isl.up.update ? (isl.up.latest !== isl.up.installed ? Tr.t("Update V") + isl.up.latest + Tr.t(" is ready") : isl.up.changes + Tr.t(" new changes are ready")) : Tr.t("You are up to date"))
-                            color: isl.up.update ? (fInfo.pp ? fInfo.pp.inkContainer : "white") : (fInfo.pp ? fInfo.pp.fg : "white")
-                            font.family: Fonts.main; font.pixelSize: 15; font.weight: Font.DemiBold }
-                        Text { width: parent.width; elide: Text.ElideRight; maximumLineCount: 2; wrapMode: Text.WordWrap
-                            text: isl.up.update && isl.up.news && isl.up.news.length > 0 ? isl.up.news[0] : (isl.checking ? Tr.t("Asking GitHub ...") : Tr.t("Checked ") + isl.ago(isl.up.checked))
-                            color: fInfo.pp ? fInfo.pp.dim : "#aaa"; font.family: Fonts.main; font.pixelSize: 12 }
-                        // a wave while it looks
-                        WavyLine { visible: isl.checking; width: parent.width; height: 14; value: 1; handle: false; moving: true; thick: 3
-                            color: fInfo.pp ? fInfo.pp.primary : "white"; track: "transparent" }
-                    }
-                    Rectangle {
-                        id: upBtn
-                        anchors.right: parent.right; anchors.rightMargin: 16; anchors.verticalCenter: parent.verticalCenter
-                        width: ubt.implicitWidth + 36; height: 42; radius: Look.sq ? 0 : (ubm.pressed ? 14 : 21)
-                        Behavior on radius { NumberAnimation { duration: 200 } }
-                        color: isl.up.update ? (fInfo.pp ? fInfo.pp.primary : "white") : (fInfo.pp ? fInfo.pp.cardHi : "#444")
-                        Text { id: ubt; anchors.centerIn: parent; text: isl.up.update ? Tr.t("Update now") : Tr.t("Check")
-                            color: isl.up.update ? (fInfo.pp ? fInfo.pp.inkPrimary : "black") : (fInfo.pp ? fInfo.pp.fg : "white")
-                            font.family: Fonts.main; font.pixelSize: 13; font.weight: Font.DemiBold }
-                        MouseArea { id: ubm; anchors.fill: parent; cursorShape: Qt.PointingHandCursor
-                            onClicked: {
-                                if (isl.up.update) { isl.infoOpen = false; Quickshell.execDetached([Quickshell.env("HOME") + "/.local/bin/rice-update", "center"]) }
-                                else isl.checkUpdates()
-                            } }
-                    }
                 }
             }
 

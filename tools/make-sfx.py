@@ -1,24 +1,21 @@
 #!/usr/bin/env python3
 """Builds the interface sounds in sounds/sfx/ (our own synthesis, free to use: CC0).
 
-  python3 install/tools/make-sfx.py        needs numpy and scipy; ffmpeg for the music (.ogg)
+  python3 tools/make-sfx.py        needs numpy and scipy
 
 sounds/sfx/<pack>/<event>.wav   packs: tap soft pluck keys crystal bubble retro
                                 events: click switch-on switch-off slide type select done page-next page-prev add remove
-  python3 install/tools/make-sfx.py --extra   only page-next, page-prev, add and remove
-sounds/sfx/intro/*.wav          welcome intro and tour: night reveal open tip
-sounds/sfx/music/calm.ogg       quiet music for the welcome intro and the Settings tour
+  python3 tools/make-sfx.py --extra   only page-next, page-prev, add and remove
 """
 import os
 import shutil
-import subprocess
 import wave
 
 import numpy as np
 from scipy.signal import butter, lfilter, sosfilt
 
 SR = 44100
-OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "sounds", "sfx")
+OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "sounds", "sfx")
 rng = np.random.default_rng(11)
 
 
@@ -79,16 +76,6 @@ def pluck(f, dur, bright=0.5, damp=0.996):
         out[i] = v
         buf[j] = damp * 0.5 * (v + nxt)
     return out * env(len(out), 0.0005, dur * 0.6)
-
-
-def rhodes(f, dur, vel=1.0, decay=1.2):
-    """soft electric piano (two-operator FM with a little bell)"""
-    x = t(dur)
-    idx = vel * (1.6 * np.exp(-x / 0.35) + 0.25)
-    mod = np.sin(2 * np.pi * f * x) * idx
-    car = np.sin(2 * np.pi * f * x + mod)
-    tine = 0.12 * vel * np.sin(2 * np.pi * f * 7.0 * x) * np.exp(-x / 0.05)
-    return (car + tine) * env(len(x), 0.004, decay)
 
 
 def bell(f, dur, decay, partials=((1, 1), (2.76, 0.3), (5.4, 0.1), (8.9, 0.03)), attack=0.001):
@@ -288,58 +275,6 @@ def retro():
 PEAK = {"click": 0.42, "switch-on": 0.45, "switch-off": 0.4, "slide": 0.22, "type": 0.2, "select": 0.42, "done": 0.45}
 
 
-# ---------------------------------------------------------------- intro and tour
-def intro():
-    # night falls: a low, warm electric piano chord that blooms, no hiss
-    night = room(mix(*[rhodes(f, 3.0, 0.6, 1.4) * g for f, g in ((130.8, 0.7), (196.0, 0.5), (246.9, 0.45), (329.6, 0.35))]), 0.3, 1.2, 1.5)
-    # the moon draws itself in: a music-box run
-    notes = (1046.5, 1318.5, 1568.0, 1975.5, 2349.3, 2637.0)
-    reveal = room(seq(*[(bell(f, 1.2, 0.5, ((1, 1), (3.0, 0.15), (6.1, 0.04))) * (1 - i * 0.07), i * 0.13) for i, f in enumerate(notes)]), 0.3, 1.1, 1.2)
-    # "Take a look": a bright, happy chord
-    opening = room(mix(*[rhodes(f, 1.8, 0.8, 0.9) * g for f, g in ((261.6, 0.6), (329.6, 0.5), (392.0, 0.5), (523.3, 0.45))],
-                       seq((bell(2093, 1.0, 0.4) * 0.25, 0.05), (bell(2637, 1.0, 0.4) * 0.2, 0.12))), 0.3, 1.2, 1.2)
-    # one step of the tour: a soft two-note ping
-    tip = room(seq((bell(1568, 0.7, 0.25, ((1, 1), (3.0, 0.12))), 0), (bell(2093, 0.8, 0.3, ((1, 1), (3.0, 0.12))) * 0.8, 0.08)), 0.25, 1.0, 0.8)
-    return {"night": norm(night, 0.32), "reveal": norm(reveal, 0.36), "open": norm(opening, 0.38), "tip": norm(tip, 0.34)}
-
-
-def calm(seconds=72, bpm=72):
-    """lo-fi and friendly: soft electric piano chords, a little music box melody, a warm bass. No drums."""
-    beat = 60 / bpm
-    bar = 4 * beat
-    out = np.zeros(int(SR * (seconds + 3)))
-
-    def put(sig, at):
-        i = int(at * SR)
-        end = min(len(out), i + len(sig))
-        out[i:end] += sig[:end - i]
-
-    # Fmaj7 - Em7 - Dm7 - Cmaj7 (a gentle walk down)
-    chords = [(174.6, 220.0, 261.6, 329.6), (164.8, 196.0, 246.9, 293.7),
-              (146.8, 174.6, 220.0, 261.6), (130.8, 164.8, 196.0, 246.9)]
-    bass = [87.3, 82.4, 73.4, 65.4]
-    nbars = int(seconds / bar)
-    for k in range(nbars):
-        ch, start = chords[k % 4], k * bar
-        for j, f in enumerate(ch):                  # a soft strum
-            put(rhodes(f, bar + 1.2, 0.55, 1.6) * 0.32, start + j * 0.025)
-        put(rhodes(ch[1], beat * 2, 0.35, 0.8) * 0.18, start + 2.5 * beat)   # a quiet echo of the chord
-        put(sine(bass[k % 4], bar, 1.5, attack=0.02) * 0.45, start)
-    melody = [(0, 659.3), (1.5, 784.0), (3, 880.0), (4, 784.0), (6, 659.3), (8, 587.3), (9.5, 659.3), (11, 523.3),
-              (12, 587.3), (14, 659.3), (16, 698.5), (17.5, 659.3), (19, 587.3), (20, 523.3), (22, 587.3), (24, 659.3),
-              (26, 784.0), (27.5, 659.3), (28, 587.3), (30, 523.3)]
-    for rep in range(nbars // 8 + 1):
-        for b, f in melody:
-            at = 2 * bar + rep * 8 * bar + b * beat
-            if at < seconds - 4:
-                put(bell(f * 2, 1.6, 0.6, ((1, 1), (3.0, 0.12), (6.1, 0.03))) * 0.16, at)
-    out = lowp(out, 4200)
-    out = room(out, 0.28, 1.3, 2.0)[:len(out)]
-    x = np.arange(len(out)) / SR
-    out *= np.clip(x / 3.0, 0, 1) * np.clip((seconds - x) / 6.0, 0, 1)
-    return norm(out, 0.5)
-
-
 # ---------------------------------------------------------------- extra events (own noise source, so the older sounds never change)
 rng2 = np.random.default_rng(302)
 
@@ -444,15 +379,7 @@ def main():
     for name, fn in packs.items():
         for ev, s in fn().items():
             write(os.path.join(OUT, name, ev + ".wav"), norm(s, min(0.8, PEAK[ev] * gain.get(name, 1.0))))
-    for ev, s in intro().items():
-        write(os.path.join(OUT, "intro", ev + ".wav"), s)
     write_extra()
-    wav = os.path.join(OUT, "music", "calm.wav")
-    write(wav, calm())
-    if shutil.which("ffmpeg"):
-        ogg = os.path.join(OUT, "music", "calm.ogg")
-        subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", wav, "-c:a", "libvorbis", "-q:a", "3", ogg], check=True)
-        os.remove(wav)
     print("sounds written to", os.path.normpath(OUT))
 
 

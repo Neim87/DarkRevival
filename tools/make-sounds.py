@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Builds the notification sounds in sounds/ (our own synthesis, free to use: CC0).
 
-  python3 install/tools/make-sounds.py      needs numpy
+  python3 tools/make-sounds.py      needs numpy
 """
 import os
 import wave
@@ -9,7 +9,7 @@ import wave
 import numpy as np
 
 SR = 48000
-OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "sounds")
+OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "sounds")
 
 
 def t(sec):

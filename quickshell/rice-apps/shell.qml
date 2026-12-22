@@ -45,7 +45,7 @@ ShellRoot {
                 Ic { anchors.horizontalCenter: parent.horizontalCenter; name: "error"; size: 48; color: Theme.error }
                 T { anchors.horizontalCenter: parent.horizontalCenter; role: "title"; text: "This app could not start" }
                 T { anchors.horizontalCenter: parent.horizontalCenter; color: Theme.inkVar
-                    text: root.app === "player" || root.app === "clips" ? "The Player and Clips need Qt Multimedia: sudo pacman -S qt6-multimedia" : "Run rice-update, then open it again" }
+                    text: root.app === "player" || root.app === "clips" ? "The Player and Clips need Qt Multimedia: sudo pacman -S qt6-multimedia" : "This app's files are missing" }
             }
             Overlay { }
         }

@@ -82,9 +82,6 @@ FloatingWindow {
     }
 
     readonly property string home: Quickshell.env("HOME")
-    // the tour is on: the rest of the screen goes dark (dimWin below)
-    property bool tourOn: false
-    function startTour() { page = 0; tour.start() }
 
     // falling stars across the whole window (Home: Falling stars)
     property bool stars: true
@@ -252,11 +249,9 @@ FloatingWindow {
     }
     readonly property string presetTool: home + "/.local/bin/waybar-preset"
     property int page: 0
-    function showWhatsNew() { whatsNew.showNow() }
     // rice-settings PAGE: open on that page (the Settings card of the dashboard uses it)
     Process {
-        command: ["bash", "-c", "f=\"$HOME/.cache/rice/settings-page\"; if [ -f \"$f\" ]; then cat \"$f\"; rm -f \"$f\"; " +
-                  "elif grep -q '\"state\": \"running\"' \"$HOME/.cache/rice/update-live.json\" 2>/dev/null; then echo 35; fi"]
+        command: ["bash", "-c", "f=\"$HOME/.cache/rice/settings-page\"; if [ -f \"$f\" ]; then cat \"$f\"; rm -f \"$f\"; fi"]
         running: true
         stdout: StdioCollector {
             onStreamFinished: {
@@ -406,7 +401,7 @@ FloatingWindow {
         { name: "Security", icon: "\uf132" },
         { name: "(removed)", icon: "" },   // 33: Infinite Desktop (Hyprland), gone in Dark Revival
         { name: "Themes", icon: "\uf53f" },
-        { name: "Update Center", icon: "\uf021" },
+        { name: "(removed)", icon: "" },   // 35: Update Center
         { name: "Window rules", icon: "\uf2d2" },
         { name: "", icon: "" },          // 37: the toolbox, gone in V4.92 (the number stays: the pages after it keep theirs)
         { name: "Account", icon: "\uf007" },
@@ -433,23 +428,11 @@ FloatingWindow {
         { group: "snd", name: "Sound & language", icon: "\uf028", sym: "graphic_eq", pages: [1, 46, 10, 26], caption: I18n.t("Sounds, the equalizer, notifications, language and region") },
         { group: "sys", name: "System", icon: "\uf013", sym: "settings", pages: [41, 43, 44, 38, 30, 31, 28, 5, 23, 15], caption: I18n.t("Care, profiles, screen time, your account, keybinds, languages, monitors, recording, keyboard and services") },
         { group: "game", name: "Gaming", icon: "\uf11b", sym: "sports_esports", pages: [16], caption: I18n.t("Play without distractions") },
-        { group: "about", name: "About", icon: "\uf05a", sym: "info", pages: [17], caption: I18n.t("Version, system and credits") },
-        { group: "upd", name: "Update Center", icon: "\uf021", sym: "system_update_alt", pages: [35], caption: I18n.t("Get the newest version, right here") }
+        { group: "about", name: "About", icon: "\uf05a", sym: "info", pages: [17], caption: I18n.t("Version, system and credits") }
     ]
     // the navigation rail: Home, then one stop per group (Gaming hub and About are groups with one page)
     readonly property var rail: [{ gid: "", name: "Home", icon: "\uf015", sym: "home", pages: [0], caption: I18n.t("Your desktop at a glance") }]
         .concat(navTree.filter(function(n) { return n.group }).map(function(n) { return { gid: n.group, name: n.name, icon: n.icon, sym: n.sym, pages: n.pages, caption: n.caption } }))
-    // the tour: where a group's stop on the rail is, and where an item is (in the window's card)
-    function railRect(idx) {
-        const i = railOf(idx)
-        return { x: navFlick.x + 2, y: navFlick.y + i * 58 - navFlick.contentY, w: navFlick.width - 4, h: 58 }
-    }
-    function rectOf(item, pad) {
-        const p = item.mapToItem(card, 0, 0), d = pad || 0
-        return { x: p.x - d, y: p.y - d, w: item.width + 2 * d, h: item.height + 2 * d }
-    }
-    // the part of the screen the tour lights up outside this window (the Dynamic island)
-    readonly property string tourSpot: tour.spot
     function railOf(idx) { for (let i = 0; i < rail.length; i++) if (rail[i].pages.indexOf(idx) >= 0) return i; return 0 }
     readonly property int curRailIdx: railOf(page)
     readonly property var curRail: rail[curRailIdx]
@@ -1087,7 +1070,6 @@ FloatingWindow {
             PageSlot { nav: win; idx: 44; cur: win.page; page: Component { ScreenTimePage { anchors.fill: parent; ctl: win } } }
             PageSlot { nav: win; idx: 45; cur: win.page; page: Component { BarStylesPage { anchors.fill: parent; ctl: win } } }
             PageSlot { nav: win; idx: 46; cur: win.page; page: Component { EqualizerPage { anchors.fill: parent; ctl: win } } }
-            PageSlot { nav: win; idx: 35; cur: win.page; page: Component { UpdatePage { anchors.fill: parent; ctl: win } } }
             PageSlot { nav: win; idx: 36; cur: win.page; page: Component { WindowRulesPage { anchors.fill: parent; ctl: win } } }
             PageSlot { nav: win; idx: 38; cur: win.page; page: Component { AccountPage { anchors.fill: parent; ctl: win } } }
         }
@@ -1148,60 +1130,6 @@ FloatingWindow {
         // ---------- your profile picture (click it in the sidebar) ----------
         FacePicker { id: faceBox; onChanged: { faceReload.restart(); win.faceRev++ } }
 
-        // ---------- V5.03: what is new (once after an update; Update Center shows it again) ----------
-        WhatsNew { id: whatsNew; objectName: "whatsNew" }
-
-        // ---------- the tour (after the welcome intro, or rice-welcome tour) ----------
-        Tour {
-            id: tour
-            objectName: "tour"
-            onFinished: { card.forceActiveFocus(); win.tourOn = false }
-            onActiveChanged: if (active) win.tourOn = true
-            nav: win
-            steps: [
-                { title: I18n.t("Welcome to DarkShadow's Shell"), art: "welcome", icon: "waving_hand", page: 0,
-                  body: "A one-minute tour: where things are on your desktop and in Settings. Enter or the arrow keys move on, Esc ends it." },
-                { title: I18n.t("The Dynamic island"), art: "island", spot: "island", icon: "smart_display",
-                  body: "The pill in the middle of your bar. It shows the time and the weather, and grows for music, the volume, workspace changes, recordings and notifications." },
-                { title: I18n.t("Click the island for more"), art: "islandCard", spot: "island", icon: "touch_app",
-                  body: "A left click opens Today (calendar and weather), a right click System (CPU, GPU and memory, live). About and Music are tabs inside. Scroll over the island to change the volume." },
-                { title: I18n.t("Find anything"), r: 15, icon: "search",
-                  body: "Type what you want to change, like \"blur\", \"bar position\" or \"terminal\", and jump right to it.",
-                  rect: function() { return { x: searchBox.x - 5, y: searchBox.y - 5, w: searchBox.width + 10, h: searchBox.height + 10 } } },
-                { title: I18n.t("Every part has a place"), r: 18, icon: "menu",
-                  body: "Wallpaper, Appearance, Motion, Desktop, Bar, Sound, System, Gaming and About. Each one has a few tabs at the top.",
-                  rect: function() { return { x: navFlick.x - 6, y: navFlick.y - 6, w: navFlick.width + 12, h: Math.min(navFlick.height, railCol.height) + 12 } } },
-                { title: I18n.t("Bar & launcher"), page: 2, r: 14, icon: "toolbar",
-                  body: "The bar's look and place, its modules, the Dynamic island's own settings (what it shows, what a click opens) and the app launcher (" + "Super + D" + ").",
-                  rect: function() { return win.railRect(2) } },
-                { title: I18n.t("Wallpaper and colors"), page: 18, r: 14, icon: "wallpaper",
-                  body: "Super + W picks a wallpaper, and the colors of everything follow it. Appearance has the theme, fonts, shapes and cursors.",
-                  rect: function() { return win.railRect(18) } },
-                { title: I18n.t("Desktop: Look & Feel and widgets"), page: 29, r: 14, icon: "desktop_windows",
-                  body: "Look & Feel: your terminal, shell and fastfetch. Widgets: a clock, weather, music and more on the desktop (Super + Alt + W moves them). Windows: gaps, borders, corners.",
-                  rect: function() { return win.railRect(29) } },
-                { title: I18n.t("Every key in one place"), page: 30, r: 20, icon: "keyboard", art: "keys",
-                  body: "System > Keybinds lists all the keys, in groups, with a search. Start with these three. Super is the key with the Windows logo.",
-                  rect: function() { return win.rectOf(pagesHolder, 4) } },
-                { title: I18n.t("Gaming"), page: 16, r: 14, icon: "sports_esports",
-                  body: "One switch for games: no animations, blur or gaps while you play, and the game bar (Super + G).",
-                  rect: function() { return win.railRect(16) } },
-                { title: I18n.t("This is you"), page: 0, r: 22, icon: "account_circle",
-                  body: "Click your picture to change it, it shows on the lock screen too.",
-                  rect: function() { return { x: profile.x - 5, y: profile.y - 5, w: profile.width + 10, h: profile.height + 10 } } },
-                { title: I18n.t("That's it!"), r: 20, icon: "celebration",
-                  body: "Open Settings any time with Super + U. The tour is in System > Keybinds (Show me around). Have fun with your desktop.",
-                  rect: function() { return { x: closeBtn.x - 6, y: closeBtn.y - 6, w: closeBtn.width + 12, h: closeBtn.height + 12 } } }
-            ]
-        }
-        Process {
-            // the welcome intro leaves this file behind when it opens Settings
-            id: tourCheck
-            running: true
-            command: ["bash", "-c", "f=\"$HOME/.cache/rice/settings-tour\"; [ -e \"$f\" ] && rm -f \"$f\" && echo 1 || echo 0"]
-            stdout: StdioCollector { onStreamFinished: if (text.trim() === "1") tourDelay.start() }
-        }
-        Timer { id: tourDelay; interval: 650; onTriggered: { win.page = 0; tour.start() } }
 
         // the click sound for everything clickable in Settings (Sfx & sounds)
         SfxTap {}
@@ -1214,111 +1142,6 @@ FloatingWindow {
             text: win.status
             color: M3.inkDim
             font.pixelSize: 12
-        }
-    }
-}
-
-// ---------- during the tour: the whole screen goes dark (wallpaper, Waybar, widgets), only Settings stays lit ----------
-PanelWindow {
-    id: dimWin
-    readonly property bool want: win.tourOn
-    // where the Settings window is on this monitor (rice-wm), plus a little room for its border
-    property real hx: 0
-    property real hy: 0
-    property real hw: 0
-    property real hh: 0
-    property real k: 0
-    visible: k > 0.01
-    color: "transparent"
-    anchors { top: true; bottom: true; left: true; right: true }
-    exclusionMode: ExclusionMode.Ignore
-    WlrLayershell.layer: WlrLayer.Overlay
-    WlrLayershell.namespace: "rice-tour-dim"
-    WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
-    // clicks on the dark part go nowhere, clicks on Settings go to Settings
-    mask: Region { item: dimAll; Region { item: dimHole; intersection: Intersection.Subtract } }
-    Item { id: dimAll; anchors.fill: parent }
-    Item { id: dimHole; x: dimWin.hx; y: dimWin.hy; width: dimWin.hw; height: dimWin.hh }
-
-    onWantChanged: { dimK.to = want ? 1 : 0; dimK.restart(); if (want) dimWhere.running = true }
-    NumberAnimation { id: dimK; target: dimWin; property: "k"; duration: 420; easing.type: Easing.OutCubic }
-    Process {
-        id: dimWhere
-        // "MONITOR x y w h" of the Settings window (Hyprland or niri), relative to its monitor
-        command: ["bash", "-c", "\"$HOME/.local/bin/rice-wm\" window 'Rice Settings'"]
-        stdout: StdioCollector {
-            onStreamFinished: {
-                const w = text.trim().split(" ")
-                if (w.length < 5) return
-                for (let j = 0; j < Quickshell.screens.length; j++)
-                    if (Quickshell.screens[j].name === w[0]) dimWin.screen = Quickshell.screens[j]
-                dimWin.hx = Number(w[1]) - 3; dimWin.hy = Number(w[2]) - 3
-                dimWin.hw = Number(w[3]) + 6; dimWin.hh = Number(w[4]) + 6
-            }
-        }
-    }
-    // follow the window if it is moved during the tour
-    Timer { interval: 500; repeat: true; running: dimWin.want; onTriggered: if (!dimWhere.running) dimWhere.running = true }
-
-    // the tour can light the Dynamic island too (in the middle of the bar, at the top or the bottom)
-    property var bar: ({})
-    readonly property bool spotOn: win.tourSpot === "island"
-    property real sk: 0
-    Behavior on sk { NumberAnimation { duration: 450; easing.type: Easing.OutCubic } }
-    onSpotOnChanged: { sk = spotOn ? 1 : 0; if (spotOn) barProc.running = true }
-    Process {
-        id: barProc
-        command: ["bash", "-c", "\"$HOME/.local/bin/rice-bar\" state 2>/dev/null"]
-        stdout: StdioCollector { onStreamFinished: { try { dimWin.bar = JSON.parse(text) } catch (e) { } } }
-    }
-    readonly property real iw: 460 * sk
-    readonly property real ih: ((bar.height ? bar.height : 38) + 26) * sk
-    readonly property real ix: (width - iw) / 2
-    readonly property real iy: bar.position === "bottom" ? height - ih - 4 : 4
-    onIwChanged: shade.requestPaint()
-    onHxChanged: shade.requestPaint()
-    onHyChanged: shade.requestPaint()
-    onHwChanged: shade.requestPaint()
-    onHhChanged: shade.requestPaint()
-
-    Canvas {
-        id: shade
-        anchors.fill: parent
-        opacity: dimWin.k
-        function hole(c, x, y, w, h, r) {
-            if (w <= 0 || h <= 0) return
-            r = Math.min(r, w / 2, h / 2)
-            c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r)
-            c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath()
-        }
-        onPaint: {
-            const c = getContext("2d")
-            c.reset()
-            c.fillStyle = Qt.rgba(0, 0, 0, 0.88)
-            c.fillRule = Qt.OddEvenFill
-            c.beginPath()
-            c.rect(0, 0, width, height)
-            hole(c, dimWin.hx, dimWin.hy, dimWin.hw, dimWin.hh, 14)
-            hole(c, dimWin.ix, dimWin.iy, dimWin.iw, dimWin.ih, dimWin.ih / 2)
-            c.fill()
-        }
-        onWidthChanged: requestPaint()
-        onHeightChanged: requestPaint()
-    }
-    // the island's outline, in your key color
-    Rectangle {
-        visible: dimWin.sk > 0.02
-        property real pulse: 1
-        opacity: dimWin.k * dimWin.sk * pulse
-        x: dimWin.ix - 4; y: dimWin.iy - 4; width: dimWin.iw + 8; height: dimWin.ih + 8
-        radius: M3.sq ? 0 : (height / 2)
-        color: "transparent"
-        border.width: 3
-        border.color: M3.primary
-        SequentialAnimation on pulse {
-            running: dimWin.spotOn; loops: Animation.Infinite
-            NumberAnimation { from: 1; to: 0.45; duration: 1200; easing.type: Easing.InOutSine }
-            NumberAnimation { from: 0.45; to: 1; duration: 1200; easing.type: Easing.InOutSine }
         }
     }
 }

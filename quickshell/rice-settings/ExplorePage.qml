@@ -11,7 +11,6 @@ Item {
     property var pd: ({ themes: [], offline: false })
     property string busy: ""          // the id being downloaded or put on
     property bool loading: true
-    property bool sharing: false
 
     Process {
         id: listP
@@ -41,58 +40,12 @@ Item {
         run.command = ["bash", "-c", "\"$HOME/.local/bin/rice-explore\" \"$1\" \"$2\"", "_", verb, t.id]
         run.running = true
     }
-    Process {
-        id: shareP
-        stdout: StdioCollector {
-            onStreamFinished: {
-                page.sharing = false
-                try {
-                    const j = JSON.parse(text)
-                    if (page.ctl) page.ctl.status = I18n.t("Saved: drop %1 on the page that opened", j.upload.split("/").pop())
-                } catch (e) { if (page.ctl) page.ctl.status = I18n.t("That did not work") }
-            }
-        }
-    }
 
     PageScroll {
         anchors.fill: parent
 
         SectionTitle { text: I18n.t("Explore"); sym: "travel_explore"
             sub: I18n.t("Themes made by people who use DarkShadow's Shell: a wallpaper and a whole look each. Get one, then use it like your other themes.") }
-
-        // ---------- share yours ----------
-        Rectangle {
-            width: parent.width
-            height: shareRow.height + 36
-            radius: M3.sq ? 0 : M3.rL
-            color: M3.primaryContainer
-            Row {
-                id: shareRow
-                x: 20; y: 18
-                width: parent.width - 40
-                spacing: 16
-                Item { width: 52; height: 52; anchors.verticalCenter: parent.verticalCenter
-                    Blob { anchors.fill: parent; kind: Prefs.accentShape; color: M3.primary }
-                    Icon { anchors.centerIn: parent; name: "ios_share"; glyph: ""; size: 22; color: M3.inkPrimary } }
-                Column {
-                    width: parent.width - 52 - shareBtn.width - 32
-                    anchors.verticalCenter: parent.verticalCenter
-                    spacing: 2
-                    T { text: I18n.t("Share your setup"); font.pixelSize: 17; font.weight: Font.DemiBold; color: M3.inkPrimaryC }
-                    T { kind: "reading"; width: parent.width; wrapMode: Text.WordWrap; font.pixelSize: 13; color: M3.inkPrimaryC; opacity: 0.85
-                        text: I18n.t("Your desktop as a theme file (its wallpaper too) in DarkShadow-themes, and the page on GitHub to send it in. Once it is checked, everyone sees it here.") }
-                }
-                Btn {
-                    id: shareBtn
-                    anchors.verticalCenter: parent.verticalCenter
-                    primary: true
-                    enabled: !page.sharing
-                    sym: "upload"; icon: ""
-                    text: page.sharing ? I18n.t("Saving...") : I18n.t("Share my setup")
-                    onClicked: { page.sharing = true; shareP.command = ["bash", "-c", "\"$HOME/.local/bin/rice-explore\" share \"$1\"", "_", Quickshell.env("USER") + "'s setup"]; shareP.running = true }
-                }
-            }
-        }
 
         Item { width: 1; height: 8 }
         Row {
