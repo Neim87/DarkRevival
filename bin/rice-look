@@ -132,24 +132,6 @@ def spawn(cmd):
         return False
 
 
-def distro():
-    s = read("/etc/os-release")
-    ids = " ".join(re.findall(r'^(?:ID|ID_LIKE)="?([^"\n]*)"?', s, re.M)).lower()
-    if "nixos" in ids:
-        return "nixos"
-    if "arch" in ids or "cachyos" in ids:
-        return "arch"
-    if "fedora" in ids or "rhel" in ids:
-        return "fedora"
-    if "debian" in ids or "ubuntu" in ids:
-        return "debian"
-    if "void" in ids.split():
-        return "void"
-    if "gentoo" in ids.split() or "funtoo" in ids.split():
-        return "gentoo"
-    return "other"
-
-
 def login_shell():
     try:
         import pwd
@@ -247,12 +229,12 @@ ICONS = {
     "shell": "", "display": "\U000f0379", "de": "", "wm": "", "wmtheme": "\U000f03d8",
     "theme": "\U000f03d8", "icons": "", "font": "", "cursor": "\U000f01bf", "terminal": "",
     "terminalfont": "", "cpu": "", "gpu": "\U000f08ae", "memory": "\U000f035b", "disk": "\U000f02ca",
-    "locale": "", "battery": "",
+    "locale": "",
 }
 NAMES = {"os": "OS", "host": "Host", "kernel": "Kernel", "uptime": "Uptime", "packages": "Packages", "shell": "Shell",
          "display": "Display", "de": "DE", "wm": "WM", "wmtheme": "WM Theme", "theme": "Theme", "icons": "Icons",
          "font": "Font", "cursor": "Cursor", "terminal": "Terminal", "terminalfont": "Terminal Font", "cpu": "CPU",
-         "gpu": "GPU", "memory": "Memory", "disk": "Disk", "locale": "Locale", "battery": "Battery"}
+         "gpu": "GPU", "memory": "Memory", "disk": "Disk", "locale": "Locale"}
 INFO = {
     "full": ["title", "separator", "os", "host", "kernel", "uptime", "packages", "shell", "display", "de", "wm",
              "wmtheme", "theme", "icons", "font", "cursor", "terminal", "terminalfont", "cpu", "gpu", "memory",
@@ -946,8 +928,7 @@ def apply_files_theme(c):
 
 def desktop_exists(name):
     dirs = [HOME + "/.local/share/applications", "/usr/share/applications", "/usr/local/share/applications",
-            "/var/lib/flatpak/exports/share/applications", HOME + "/.local/share/flatpak/exports/share/applications",
-            "/run/current-system/sw/share/applications", HOME + "/.nix-profile/share/applications"]
+            "/var/lib/flatpak/exports/share/applications", HOME + "/.local/share/flatpak/exports/share/applications"]
     return any(os.path.exists(d + "/" + name) for d in dirs)
 
 
@@ -972,14 +953,7 @@ def apply_files_choice(c):
 
 # ---------------------------------------------------------------- install / open
 
-PKGS = {"arch": {"wezterm": "wezterm", "ghostty": "ghostty", "pcmanfm": "pcmanfm-gtk3"}, "void": {"fish": "fish-shell"},
-        "fedora": {"ghostty": "ghostty", "wezterm": "wezterm", "thunar": "Thunar"},
-        # Gentoo: CATEGORY/NAME (ghostty and wezterm are in GURU)
-        "gentoo": {"fish": "app-shells/fish", "zsh": "app-shells/zsh", "bash": "app-shells/bash", "kitty": "x11-terms/kitty",
-                   "foot": "gui-apps/foot", "alacritty": "x11-terms/alacritty", "ghostty": "x11-terms/ghostty",
-                   "wezterm": "x11-terms/wezterm", "konsole": "kde-apps/konsole", "nautilus": "gnome-base/nautilus",
-                   "thunar": "xfce-base/thunar", "nemo": "gnome-extra/nemo", "dolphin": "kde-apps/dolphin",
-                   "pcmanfm": "x11-misc/pcmanfm"}}
+PKGS = {"pcmanfm": "pcmanfm-gtk3"}     # the package, where it is not the name
 
 
 def term_cmd(script):
@@ -989,27 +963,9 @@ def term_cmd(script):
 
 
 def install(name):
-    d = distro()
     if name not in [x["id"] for x in SHELLS + TERMS + FILES]:
         sys.exit("unknown: " + name)
-    pkg = PKGS.get(d, {}).get(name, name)
-    if d == "arch":
-        s = 'echo "Installing %s ..."; sudo pacman -S --needed %s' % (name, pkg)
-    elif d == "fedora":
-        s = 'echo "Installing %s ..."; sudo dnf install -y %s' % (name, pkg)
-    elif d == "debian":
-        s = 'echo "Installing %s ..."; sudo apt install -y %s' % (name, pkg)
-    elif d == "void":
-        s = 'echo "Installing %s ..."; sudo xbps-install -y %s' % (name, pkg)
-    elif d == "gentoo":
-        s = ('echo "Installing %s (it is compiled, this can take a while) ..."; '
-             'sudo emerge --noreplace --autounmask=y --autounmask-continue=y %s' % (name, pkg))
-    elif d == "nixos":
-        s = ('echo "On NixOS, add %s to your configuration:"; echo; echo "  environment.systemPackages = [ pkgs.%s ];"; '
-             'echo; echo "then: sudo nixos-rebuild switch"' % (name, pkg))
-    else:
-        s = 'echo "Install %s with your package manager."' % name
-    spawn(term_cmd(s))
+    spawn(term_cmd('echo "Installing %s ..."; sudo pacman -S --needed %s' % (name, PKGS.get(name, name))))
     print("Installing %s in a terminal" % name)
 
 
@@ -1037,7 +993,6 @@ def state():
                               for x in TERMS]},
         "files": {"current": current_files(c), "colors": c["files_colors"], "glass": c["files_glass"], "apps": apps_default(),
                   "list": [dict(x, installed=files_installed(x)) for x in FILES]},
-        "distro": distro(),
         "wallpaper": wallpaper(),
     }
 

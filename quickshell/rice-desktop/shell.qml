@@ -38,13 +38,12 @@ ShellRoot {
         { id: "calendar", name: "Calendar", icon: "\uf073", card: true },
         { id: "usercard", name: "User", icon: "\uf007", card: true },
         { id: "resources", name: "CPU & RAM", icon: "\uf2db", card: true },
-        { id: "battery", name: "Battery", icon: "\uf240", card: true },
         { id: "todo", name: "To-do", icon: "\uf14a", card: true },
         { id: "focus", name: "Focus", icon: "\uf017", card: true },
         { id: "notes", name: "Note", icon: "\uf249", card: true },
         { id: "gauge", name: "Gauge", icon: "\uf4bc", card: true,
           styles: [["water", "Water"], ["pentagon", "Pentagon"], ["cookie", "Cookie"], ["flower", "Flower"], ["clover", "Clover"], ["hexagon", "Hexagon"], ["sun", "Sun"], ["circle", "Circle"]],
-          optKey: "metric", opts: [["cpu", "CPU"], ["ram", "RAM"], ["gpu", "GPU"], ["temp", "CPU heat"], ["battery", "Battery"]], optDefault: "cpu" },
+          optKey: "metric", opts: [["cpu", "CPU"], ["ram", "RAM"], ["gpu", "GPU"], ["temp", "CPU heat"]], optDefault: "cpu" },
         { id: "sky", name: "Sky", icon: "\uf0c2", card: true },
         { id: "nowring", name: "Now playing", icon: "\uf001", card: true },
         { id: "player", name: "Player", icon: "\uf144", card: true },
@@ -75,7 +74,7 @@ ShellRoot {
     // what the editor's list offers (15 instead of 23)
     readonly property var catalog: [rawInfo("visualizer"), rawInfo("clock"), famEntry("media", "Music", "\uf001"), rawInfo("lyrics"),
         famEntry("weather", "Weather", "\uf0c2"), rawInfo("calendar"), famEntry("date", "Date", "\uf073"), famEntry("resources", "System", "\uf2db"),
-        rawInfo("gauge"), rawInfo("progress"), rawInfo("storage"), rawInfo("battery"), rawInfo("todo"), rawInfo("focus"), rawInfo("notes"), rawInfo("usercard")]
+        rawInfo("gauge"), rawInfo("progress"), rawInfo("storage"), rawInfo("todo"), rawInfo("focus"), rawInfo("notes"), rawInfo("usercard")]
     // what a widget is in the editor (a member of a family: the family, with its styles)
     function infoOf(id) { const f = famOf(id); if (f !== "") return catalog.filter(function(c) { return c.id === f })[0]; return rawInfo(id) }
     // the widget of a family that is on ("" when none)
@@ -268,7 +267,7 @@ ShellRoot {
         stdout: StdioCollector { onStreamFinished: { try { Vibe.sky = Vibe.skyOf(JSON.parse(text).cond) } catch (e) { } } }
     }
     Timer { interval: 15 * 60000; repeat: true; triggeredOnStart: true; running: Vibe.weather && Vibe.weatherMode === "live"; onTriggered: if (!vibeSky.running) vibeSky.running = true }
-    Trigger { path: root.home + "/.config/waybar/colors.css"; every: 2000
+    Trigger { path: root.home + "/.config/rice/colors.css"; every: 2000
         onContent: function(t) { const r = /@define-color accent *(#[0-9a-fA-F]{6})/.exec(t); if (r) root.setAccent(r[1]) } }
     // desktop.json is read as soon as it changes (no more starting a program 5 times a second to look at it);
     // the flags (flat, lite) and the accent color every 3 seconds
@@ -464,18 +463,6 @@ ShellRoot {
             Component.onCompleted: root.reg(wid, resWin)
             Component.onDestruction: root.unreg(wid)
             ResourcesWidget { anchors.fill: parent; pal: resWin.pal; running: root.on("resources") && !root.hideWidgets; bg: resWin.bgv }
-        }
-    }
-    // made only while it is on (an off widget takes no memory)
-    LazyLoader { active: root.on("battery")
-        WidgetWindow {
-            id: batWin
-            wid: "battery"; wc: root.wc("battery"); active: root.on("battery"); editing: root.editing; hidden: root.hideWidgets
-            bw: root.sw; bh: root.sh; cw: 280; ch: 110; defX: 40; defY: 520
-            onMoved: function(id, x, y) { root.savePos(id, x, y) }
-            Component.onCompleted: root.reg(wid, batWin)
-            Component.onDestruction: root.unreg(wid)
-            BatteryWidget { anchors.fill: parent; pal: batWin.pal; running: root.on("battery") && !root.hideWidgets; bg: batWin.bgv }
         }
     }
     // to-do list, focus timer, note (click them to type)
@@ -812,7 +799,7 @@ ShellRoot {
     PillOsd { }
     Crosshair { }
     LazyPanel { name: "gamebar-open"; GamePanel { gb: root.cfg.gamebar ? root.cfg.gamebar : ({}) } }
-    Notifs { id: notifs; islandTakes: mainBar.islandNotifs && notifs.shellMode }
+    Notifs { id: notifs; islandTakes: mainBar.islandNotifs }
     // made only when opened, let go two minutes after it closed (less memory from the start)
     LazyPanel { name: "cc-open"; ControlCenter { nf: notifs } }
 

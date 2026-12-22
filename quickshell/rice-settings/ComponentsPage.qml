@@ -108,7 +108,7 @@ Item {
         }
 
         // ---------- sliders ----------
-        SectionTitle { text: I18n.t("Sliders"); sub: I18n.t("Thicker tracks are easier to grab on a touchpad.") }
+        SectionTitle { text: I18n.t("Sliders"); sub: I18n.t("Thicker tracks are easier to grab.") }
         SliderRow {
             label: I18n.t("Slider thickness")
             desc: "×" + Number(Prefs.sliderThick).toFixed(1)

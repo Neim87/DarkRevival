@@ -3,7 +3,7 @@ import Quickshell.Io
 import QtQuick
 
 // Desktop widget "Gauge": one number in a soft shape (pentagon, cookie, flower ...) with a wavy ring that
-// fills up: CPU, RAM, GPU, CPU temperature or battery. Settings > Desktop > Edit widgets: shape and value.
+// fills up: CPU, RAM, GPU or CPU temperature. Settings > Desktop > Edit widgets: shape and value.
 Item {
     id: gw
     property var pal: null
@@ -26,26 +26,8 @@ Item {
         else { val = j.cpu; big = String(j.cpu); unit = "%"; label = j.temp ? "CPU · " + j.temp + "°" : "CPU"; sym = "\uf4bc" }
     }
     // one rice-stats for the whole shell (Stats.qml)
-    StatsHold { on: gw.running && gw.metric !== "battery" }
-    Connections { target: Stats; function onStChanged() { if (gw.running && gw.metric !== "battery") gw.take(Stats.st) } }
-    // battery from sysfs, no extra program
-    Timer {
-        interval: 20000; repeat: true; triggeredOnStart: true
-        running: gw.running && gw.metric === "battery"
-        onTriggered: batProc.running = true
-    }
-    Process {
-        id: batProc
-        command: ["bash", "-c", "for b in /sys/class/power_supply/BAT*; do echo \"$(cat $b/capacity) $(cat $b/status)\"; break; done"]
-        stdout: StdioCollector {
-            onStreamFinished: {
-                const p = text.trim().split(" ")
-                const n = parseInt(p[0])
-                gw.val = isNaN(n) ? 0 : n; gw.big = isNaN(n) ? "–" : String(n); gw.unit = "%"
-                gw.label = p[1] === "Charging" ? "Charging" : "Battery"; gw.sym = p[1] === "Charging" ? "\udb80\udc84" : "\udb80\udc79"
-            }
-        }
-    }
+    StatsHold { on: gw.running }
+    Connections { target: Stats; function onStChanged() { if (gw.running) gw.take(Stats.st) } }
 
     readonly property bool water: shape === "water"
     // water: a pentagon that fills up like a glass, the surface a slow wave

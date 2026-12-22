@@ -167,7 +167,6 @@ Item {
                 Opt { text: I18n.t("Go there when a game starts"); on: page.gaming.follow; onToggled: function(v) { page.setG("follow", v) } }
                 Opt { text: I18n.t("Launchers there too"); on: page.gaming.launchers; onToggled: function(v) { page.setG("launchers", v) } }
                 Opt { text: I18n.t("Games open fullscreen"); on: page.gaming.fullscreen; onToggled: function(v) { page.setG("fullscreen", v) } }
-                Opt { visible: !page.niri; text: I18n.t("No gaps there"); on: page.gaming.nogaps; onToggled: function(v) { page.setG("nogaps", v) } }
             }
         }
 
@@ -270,8 +269,6 @@ Item {
                 Flow {
                     width: parent.width; spacing: 8
                     Opt { text: I18n.t("Float"); on: page.draft.float; onToggled: function(v) { page.setD("float", v) } }
-                    Opt { visible: !page.niri; text: I18n.t("Center"); on: page.draft.center; onToggled: function(v) { page.setD("center", v) } }
-                    Opt { visible: !page.niri; text: I18n.t("On every workspace"); on: page.draft.pin; onToggled: function(v) { page.setD("pin", v) } }
                     Opt { text: I18n.t("Fullscreen"); on: page.draft.fullscreen; onToggled: function(v) { page.setD("fullscreen", v); if (v) page.setD("maximize", false) } }
                     Opt { text: I18n.t("Maximized"); on: page.draft.maximize; onToggled: function(v) { page.setD("maximize", v); if (v) page.setD("fullscreen", false) } }
                 }
@@ -317,9 +314,7 @@ Item {
             T {
                 id: hint
                 x: 18; y: 16; width: parent.width - 36; wrapMode: Text.WordWrap; font.pixelSize: 12; color: M3.ink
-                text: page.niri
-                      ? I18n.t("Need more? Your own niri settings go in ~/.config/niri/user.kdl. It is loaded last and updates never touch it.")
-                      : I18n.t("Need more? Your own Hyprland settings go in ~/.config/hypr/user.lua. It is loaded last and updates never touch it. Edits to hyprland.lua are lost on update.")
+                text: I18n.t("Need more? Your own niri settings go in ~/.config/niri/user.kdl. It is loaded last and updates never touch it.")
             }
         }
         Item { width: 1; height: 12 }

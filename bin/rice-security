@@ -12,7 +12,6 @@ command, so you see it and type your password yourself.
   rice-security integrity                  JSON: which shell files changed since the baseline
   rice-security hardening on|off|show      (prints the commands for the terminal) sysctl hardening
   rice-security term CMD...                what the Install / Update buttons run
-  rice-security clear-logs                 remove Hyprland's log files
   rice-security weekly on|off              a quick scan every week (a notification when something is found)
 """
 import hashlib
@@ -55,32 +54,8 @@ def sysctl(key):
         return None
 
 
-def distro():
-    try:
-        t = open("/etc/os-release").read().lower()
-    except Exception:
-        return ""
-    ids = " ".join(re.findall(r'^(?:id|id_like)=(.*)$', t, re.M)).replace('"', "")
-    return ids
-
-
 def install_cmd():
-    d = distro()
-    if "arch" in d:
-        return "sudo pacman -S --needed clamav && sudo freshclam"
-    if "void" in d.split():
-        return "sudo xbps-install -y clamav && sudo freshclam"
-    if "fedora" in d or "rhel" in d:
-        return "sudo dnf install clamav clamav-update && sudo freshclam"
-    if "debian" in d or "ubuntu" in d:
-        return "sudo apt install clamav && sudo freshclam"
-    if "suse" in d:
-        return "sudo zypper install clamav && sudo freshclam"
-    if "gentoo" in d.split() or "funtoo" in d.split():
-        return "sudo emerge --noreplace app-antivirus/clamav && sudo freshclam"
-    if "nixos" in d:
-        return "echo 'NixOS: add  services.clamav.scanner.enable = true;  and  services.clamav.updater.enable = true;  to your configuration.nix, then run: sudo nixos-rebuild switch'"
-    return "echo 'Install the clamav package with your package manager, then run: sudo freshclam'"
+    return "sudo pacman -S --needed clamav && sudo freshclam"
 
 
 def db_age_days():
@@ -197,7 +172,7 @@ def checks():
 def watched():
     out = []
     for root, pat in ((HOME + "/.local/bin", re.compile(r"^(rice-|hypr-set|desktop-set|wifi-menu|bt-menu|reload|wallpaper)")),
-                      (HOME + "/.config/quickshell", None), (HOME + "/.config/hypr", re.compile(r"\.lua$")),
+                      (HOME + "/.config/quickshell", None),
                       (HOME + "/.config/niri", re.compile(r"\.kdl$"))):
         for dp, dn, fn in os.walk(root):
             for f in fn:
@@ -431,12 +406,6 @@ def state():
     ver = run(["clamscan", "--version"]).strip().split("/")[0]
     hard = {k: sysctl(k) for k, _ in HARDEN}
     on = all(hard.get(k) == v for k, v in HARDEN if hard.get(k) is not None)
-    dbg = None
-    try:
-        for ln in open(HOME + "/.config/hypr/rice-settings.lua"):
-            pass
-    except Exception:
-        pass
     return {
         "clam": {"installed": bool(shutil.which("clamscan")), "version": ver, "db_days": db_age_days(), "install": install_cmd(),
                  "update": "sudo freshclam"},
@@ -472,21 +441,6 @@ def cmd_weekly(on):
     print(json.dumps({"weekly": weekly_on()}))
 
 
-def cmd_clear_logs():
-    n = 0
-    for d in (HOME + "/.cache/hyprland", "/tmp/hypr"):
-        if os.path.isdir(d):
-            for dp, dn, fn in os.walk(d):
-                for f in fn:
-                    if f.endswith((".log", ".txt")) or ".log" in f:
-                        try:
-                            os.remove(os.path.join(dp, f))
-                            n += 1
-                        except Exception:
-                            pass
-    print(json.dumps({"removed": n}))
-
-
 def main():
     a = sys.argv[1:]
     if not a:
@@ -519,8 +473,6 @@ def main():
         cmd_term(a[1:])
     elif c == "weekly" and len(a) > 1:
         cmd_weekly(a[1] == "on")
-    elif c == "clear-logs":
-        cmd_clear_logs()
     else:
         print(__doc__)
         sys.exit(2)

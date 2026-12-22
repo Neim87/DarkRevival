@@ -50,7 +50,7 @@ Singleton {
     readonly property var decel: [0.05, 0.7, 0.1, 1, 1, 1]
     readonly property var accel: [0.3, 0, 0.8, 0.15, 1, 1]
     readonly property var emph: [0.2, 0, 0, 1, 1, 1]
-    // the accent color of your theme (Waybar colors), used by the Google style and the visualizer
+    // the accent color of your theme, used by the Google style and the visualizer
     property color accent: "#9ec9bd"
     // V4.92: a new wallpaper's colors flow in over 0.7 s (not on the first read at start)
     property bool accentReady: false

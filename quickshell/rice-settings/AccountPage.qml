@@ -446,7 +446,7 @@ Item {
                             width: parent.width
                             spacing: 6
                             Repeater {
-                                model: ["Quickshell", "Hyprland", "niri", "Kitty", "Fish", "Fastfetch", "Cava", "Matugen", "Yazi", "MangoHud", "GTK / Qt", ".bashrc"]
+                                model: ["Quickshell", "niri", "Kitty", "Fish", "Fastfetch", "Cava", "Matugen", "Yazi", "MangoHud", "GTK / Qt", ".bashrc"]
                                 Rectangle {
                                     required property string modelData
                                     height: 26; width: ct.implicitWidth + 20; radius: M3.sq ? 0 : (13)

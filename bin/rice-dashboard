@@ -2,7 +2,7 @@
 """rice-dashboard: what is left of the dashboard (V3.38: it is gone, the bar's island took its place).
   The open and wallpaper commands go to the island, the control center and the wallpaper picker.
 
-  rice-dashboard config                 settings as JSON (with bar position and theme accent)
+  rice-dashboard config                 settings as JSON (with the theme accent)
   rice-dashboard set KEY VALUE          change a setting
   rice-dashboard tabs a,b,c             tabs and their order (dashboard control tasks wallpaper performance about)
   rice-dashboard open [TAB] [--edit]    open it (toggle when it is already open on that tab); --edit: edit mode
@@ -12,7 +12,6 @@
   rice-dashboard island [today|system|about]  open the island's card (toggle)
   rice-dashboard layout TAB JSON        cards of a tab: [{"id": "cpu", "w": 5, "h": 1}, ...]
   rice-dashboard reset-layout TAB       back to the default cards
-  rice-dashboard blur                   write the blur rule for Hyprland (rice-dashboard.lua)
   rice-dashboard wallpaper              SUPER + W: Wallpaper tab, or the old picker when the dashboard is off
   rice-dashboard stats                  performance numbers, one JSON line every 1.5 s
   rice-dashboard about                  system information as JSON
@@ -39,7 +38,6 @@ BIN = HOME + "/.local/bin"
 THUMBS = HOME + "/.cache/quickshell/thumbs"
 MY_THUMBS = CACHE + "/thumbs"
 WALL_CURRENT = HOME + "/.cache/hyprquickpaper-current"
-WAYBAR = HOME + "/.config/waybar"
 
 TABS = ["dashboard", "control", "tasks", "wallpaper", "performance", "about"]
 OLD_TABS = ["dashboard", "wallpaper", "performance", "about"]   # the tabs before Control and Tasks came
@@ -160,41 +158,8 @@ def sh(cmd, timeout=4):
 
 
 def accent():
-    m = re.search(r"@define-color\s+accent\s+(#[0-9a-fA-F]{6})", read(WAYBAR + "/colors.css"))
+    m = re.search(r"@define-color\s+accent\s+(#[0-9a-fA-F]{6})", read(HOME + "/.config/rice/colors.css"))
     return m.group(1) if m else "#9ec9bd"
-
-
-def bar():
-    """where Waybar is and how tall, so the dashboard opens just under (or over) it"""
-    pos, h = "top", 34
-    try:
-        s = read(WAYBAR + "/config.jsonc")
-        s = re.sub(r"^\s*//.*$", "", s, flags=re.M)
-        c = json.loads(s)
-        pos = c.get("position", "top")
-        h = int(c.get("height", 34) or 34)
-    except Exception:
-        pass
-    pad, extra, auto = 4, 0, False
-    try:
-        u = json.load(open(WAYBAR + "/ui.json"))
-        if u.get("height") is not None:
-            pad = int(u["height"])
-        extra = {"floating": 12, "islands": 8, "island": 12}.get(u.get("style"), 0)
-        auto = u.get("autohide") is True
-    except Exception:
-        pass
-    # its color, so a dashboard that grows out of it can match
-    rgb, alpha = [13, 13, 13], 0.9
-    m = re.search(r"window#waybar\s*\{[^}]*?background:\s*rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)", read(WAYBAR + "/style.css"), re.S)
-    if m:
-        rgb = [int(x) for x in m.groups()]
-    try:
-        alpha = float(json.load(open(WAYBAR + "/ui.json")).get("alpha", 0.9))
-    except Exception:
-        pass
-    return {"position": pos if pos in ("top", "bottom") else "top", "height": h + 2 * pad + extra, "autohide": auto,
-            "rgb": rgb, "alpha": round(alpha, 2)}
 
 
 def ensure_shell():
@@ -203,14 +168,6 @@ def ensure_shell():
                          start_new_session=True)
     except Exception:
         pass
-
-
-def bar_on():
-    """the DarkShadow bar (the island lives in it) is on"""
-    try:
-        return json.load(open(DIR + "/bar.json")).get("enabled", True) is not False
-    except Exception:
-        return True
 
 
 def classic(c=None):
@@ -364,7 +321,7 @@ def disks():
         if len(p) < 3 or not p[0].startswith("/dev/") or p[2] in ("squashfs", "iso9660") or "/loop" in p[0]:
             continue
         dev = os.path.realpath(p[0])
-        if dev in seen or p[1].startswith(("/boot", "/efi", "/nix/store", "/snap")):
+        if dev in seen or p[1].startswith(("/boot", "/efi", "/snap")):
             continue
         try:
             st = os.statvfs(p[1])
@@ -403,20 +360,12 @@ def cpu_times():
     return v[3] + v[4], sum(v)
 
 
-def battery():
-    try:
-        return json.loads(subprocess.run([BIN + "/rice-battery"], capture_output=True, text=True, timeout=5).stdout)
-    except Exception:
-        return {"main": None, "devices": []}
-
-
 def stats():
     name = cpu_name()
     idle0, tot0 = cpu_times()
     rx0, tx0, _ = net_totals()
     t0 = time.time()
     n = 0
-    bat = battery()
     while True:
         time.sleep(1.5)
         idle1, tot1 = cpu_times()
@@ -425,13 +374,11 @@ def stats():
         dt = tot1 - tot0
         usage = round(100 * (1 - (idle1 - idle0) / dt)) if dt > 0 else 0
         el = max(0.1, t1 - t0)
-        if n % 20 == 19:
-            bat = battery()
         out = {
             "cpu": {"name": name, "usage": clamp(usage, 0, 100), "temp": cpu_temp(), "cores": os.cpu_count()},
             "gpu": gpu_info(), "mem": mem(), "disks": disks() if n % 10 == 0 or n < 2 else None,
             "net": {"rx": max(0, (rx1 - rx0) / el), "tx": max(0, (tx1 - tx0) / el), "rx_total": rx1, "tx_total": tx1, "iface": iface},
-            "battery": bat, "uptime": float(read("/proc/uptime", "0").split()[0]),
+            "uptime": float(read("/proc/uptime", "0").split()[0]),
         }
         idle0, tot0, rx0, tx0, t0 = idle1, tot1, rx1, tx1, t1
         n += 1
@@ -456,20 +403,6 @@ def packages(distro_id):
     if shutil.which("pacman"):
         n = sh(["pacman", "-Qq"], 6)
         return "%d (pacman)" % len(n.splitlines()) if n else ""
-    if shutil.which("xbps-query"):
-        n = sh(["xbps-query", "-l"], 6)
-        return "%d (xbps)" % len(n.splitlines()) if n else ""
-    if os.path.isdir("/run/current-system/sw"):
-        n = sh(["nix-store", "-qR", "/run/current-system/sw"], 10)
-        user = sh(["nix-store", "-qR", HOME + "/.nix-profile"], 10) if os.path.exists(HOME + "/.nix-profile") else ""
-        cnt = len(set(n.splitlines()) | set(user.splitlines()))
-        return "%d (nix)" % cnt if cnt else ""
-    if shutil.which("dpkg-query"):
-        n = sh(["dpkg-query", "-f", ".\n", "-W"], 6)
-        return "%d (dpkg)" % len(n.splitlines()) if n else ""
-    if shutil.which("rpm"):
-        n = sh(["rpm", "-qa"], 8)
-        return "%d (rpm)" % len(n.splitlines()) if n else ""
     return ""
 
 
@@ -480,7 +413,7 @@ def about():
     board = " ".join(x for x in (vendor, read(dmi + "board_name")) if x and "To be filled" not in x)
     product = " ".join(x for x in (read(dmi + "sys_vendor"), read(dmi + "product_name")) if x and "To be filled" not in x)
     mons = []
-    wmb = os.path.expanduser("~/.local/bin/rice-wm")       # Hyprland or niri
+    wmb = os.path.expanduser("~/.local/bin/rice-wm")       
     try:
         for m in json.loads(sh([wmb, "monitors"], 4) or "[]"):
             mons.append("%dx%d @ %dHz" % (m.get("pw") or m["width"], m.get("ph") or m["height"], round(m.get("rate", 60))))
@@ -499,7 +432,7 @@ def about():
         "board": board, "product": product, "bios": read(dmi + "bios_version"),
         "cpu": cpu_name(), "cores": os.cpu_count(), "gpu": gpu_name(),
         "memory": m["total"], "kernel": platform.release(), "arch": platform.machine(),
-        "wm": wm or "Hyprland", "shell": shell, "terminal": (read(os.path.expanduser("~/.config/rice/terminal"), "") or "").strip() or os.environ.get("TERMINAL", "kitty"),
+        "wm": wm or "niri", "shell": shell, "terminal": (read(os.path.expanduser("~/.config/rice/terminal"), "") or "").strip() or os.environ.get("TERMINAL", "kitty"),
         "display": ", ".join(mons), "packages": packages(o.get("ID", "")),
         "disk": root, "uptime": up, "rice": read(DIR + "/version", ""),
         "quickshell": sh(["qs", "--version"], 3).split("\n")[0],
@@ -507,13 +440,6 @@ def about():
 
 
 # ---------------- wallpapers ----------------
-def wall_dir():
-    for d in (os.environ.get("WALLPAPER_DIR", ""), HOME + "/Pictures/Wallpapers", HOME + "/Wallpapers", HOME + "/Pictures"):
-        if d and os.path.isdir(d):
-            return d
-    return ""
-
-
 def walls():
     # all your folders (yours, Waypaper's), live wallpapers and the thumbnails: rice-walls
     os.execv(BIN + "/rice-walls", [BIN + "/rice-walls", "list"])
@@ -523,15 +449,8 @@ def main(a):
     cmd = a[1] if len(a) > 1 else ""
     if cmd == "config":
         c = load()
-        c["bar"] = bar()
-        # until you pick your own, the dashboard is as see-through as the bar
-        try:
-            if "opacity" not in json.load(open(CFG)):
-                c["opacity"] = round(clamp(c["bar"]["alpha"], 0.55, 1.0), 2)
-        except Exception:
-            c["opacity"] = round(clamp(c["bar"]["alpha"], 0.55, 1.0), 2)
         c["accent"] = accent()
-        # the classic dashboard only runs when it is chosen (or the bar is Waybar)
+        # the classic dashboard only runs when it is chosen
         if not classic(c):
             c["enabled"] = False
         # rice-effects: no blur and no transparency (Lite or gaming mode); gaming mode also keeps the
@@ -569,8 +488,6 @@ def main(a):
         if k == "blur":
             write_blur(c)
         ensure_shell()
-    elif cmd == "blur":
-        write_blur(load())
     elif cmd == "layout" and len(a) > 3:
         c = load()
         try:

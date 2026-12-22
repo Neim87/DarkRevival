@@ -15,7 +15,7 @@ PanelWindow {
     // V5.03: the notifications in groups (one per app, the app with the newest first); the groups you opened
     property var openGroups: ({})
     readonly property var groups: {
-        if (!nf || !nf.shellMode) return []
+        if (!nf) return []
         const l = nf.list.slice().reverse()
         const by = {}, out = []
         for (const n of l) {
@@ -115,7 +115,7 @@ PanelWindow {
     function sh(c) { Quickshell.execDetached(["bash", "-c", c]) }
     function flip(key) {
         const n = Object.assign({}, sv); n[key] = !sv[key]; sv = n
-        if (key === "dnd" && nf && nf.shellMode) nf.setDnd(n.dnd)
+        if (key === "dnd" && nf) nf.setDnd(n.dnd)
         else bin(["rice-services", "set", key, n[key] ? "on" : "off"])
         again.restart()
     }
@@ -132,7 +132,7 @@ PanelWindow {
     visible: open || (t > 0.01 && !closeT.done)
     // if the closing animation ever stalls (the compositor sent no frames for a moment), it still goes away
     Timer { id: closeT; property bool done: false; interval: 600; running: !open; onRunningChanged: if (running) done = false; onTriggered: done = true }
-    // niri: blur behind it (Hyprland blurs this layer with its own rule)
+    // niri: blur behind it
     NiriBlur { win: cc; items: [panel]; radius: Look.sq ? 0 : (panel.radius); on: cc.et > 0.15; visual: true; tick: cc.et }
     color: "transparent"
     anchors { top: true; left: true; right: true; bottom: true }
@@ -362,7 +362,7 @@ PanelWindow {
                     spacing: 8
                     opacity: cc.stg(4); transform: Translate { y: (1 - cc.stg(4)) * 22 }
                     readonly property real tw: Math.floor((width - 3 * 8) / 4)
-                    Tile { width: parent.tw; icon: "do_not_disturb_on"; glyph: ""; label: Tr.t("Do Not Disturb"); on: cc.nf && cc.nf.shellMode ? cc.nf.dnd : cc.sv.dnd === true; onClicked: cc.flip("dnd") }
+                    Tile { width: parent.tw; icon: "do_not_disturb_on"; glyph: ""; label: Tr.t("Do Not Disturb"); on: cc.nf ? cc.nf.dnd : cc.sv.dnd === true; onClicked: cc.flip("dnd") }
                     Tile { width: parent.tw; icon: "nightlight"; glyph: ""; label: Tr.t("Night light"); on: cc.sv.nightlight === true; onClicked: cc.flip("nightlight") }
                     Tile { width: parent.tw; icon: "coffee"; glyph: ""; label: Tr.t("Keep awake"); on: cc.sv.awake === true; onClicked: cc.flip("awake") }
                     Tile { width: parent.tw; icon: "airplanemode_active"; glyph: ""; label: Tr.t("Airplane"); on: cc.sv.airplane === true; onClicked: cc.flip("airplane") }
@@ -448,10 +448,10 @@ PanelWindow {
                         anchors.verticalCenter: parent.verticalCenter; spacing: 8
                         MIcon { size: 17; name: "notifications"; glyph: ""; color: cc.fg; anchors.verticalCenter: parent.verticalCenter }
                         Text { text: Tr.t("Notifications"); color: cc.fg; font.family: Fonts.main; font.pixelSize: 14; font.weight: Font.DemiBold; anchors.verticalCenter: parent.verticalCenter }
-                        Text { visible: cc.nf && cc.nf.shellMode; text: cc.nf ? cc.nf.count + (cc.nf.count === 1 ? Tr.t(" notification") : Tr.t(" notifications")) : ""; color: cc.dim; font.family: Fonts.main; font.pixelSize: 12; anchors.verticalCenter: parent.verticalCenter }
+                        Text { visible: !!cc.nf; text: cc.nf ? cc.nf.count + (cc.nf.count === 1 ? Tr.t(" notification") : Tr.t(" notifications")) : ""; color: cc.dim; font.family: Fonts.main; font.pixelSize: 12; anchors.verticalCenter: parent.verticalCenter }
                     }
                     Rectangle {
-                        visible: cc.nf && cc.nf.shellMode && cc.nf.count > 0
+                        visible: cc.nf && cc.nf.count > 0
                         anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
                         width: ca.implicitWidth + 26; height: 32; radius: Look.sq ? 0 : (16); color: cam.containsMouse ? cc.cardHi : cc.card
                         Row { id: ca; anchors.centerIn: parent; spacing: 5
@@ -527,29 +527,13 @@ PanelWindow {
                 }
                 // nothing new
                 Column {
-                    visible: cc.nf && cc.nf.shellMode && cc.nf.count === 0
+                    visible: cc.nf && cc.nf.count === 0
                     width: parent.width
                     topPadding: 18; bottomPadding: 18
                     spacing: 8
                     Blob { anchors.horizontalCenter: parent.horizontalCenter; width: 64; height: 64; kind: Look.shape; color: cc.card
                         MIcon { anchors.centerIn: parent; size: 24; name: "notifications_paused"; glyph: ""; color: cc.dim } }
                     Text { anchors.horizontalCenter: parent.horizontalCenter; text: Tr.t("All caught up"); color: cc.dim; font.family: Fonts.main; font.pixelSize: 13 }
-                }
-                // swaync shows them
-                Rectangle {
-                    visible: !(cc.nf && cc.nf.shellMode)
-                    width: parent.width; height: 120; radius: Look.sq ? 0 : (22); color: cc.card
-                    Column {
-                        x: 16; anchors.verticalCenter: parent.verticalCenter; width: parent.width - 32; spacing: 8
-                        Text { width: parent.width; wrapMode: Text.WordWrap; text: Tr.t("swaync shows your notifications now. Let the shell show them here, with its own pop-ups?"); color: cc.dim; font.family: Fonts.main; font.pixelSize: 12 }
-                        Row { spacing: 8
-                            Rectangle { width: u1.implicitWidth + 28; height: 36; radius: Look.sq ? 0 : (18); color: cc.primary
-                                Text { id: u1; anchors.centerIn: parent; text: Tr.t("Use the shell"); color: cc.inkPrimary; font.family: Fonts.main; font.pixelSize: 13; font.weight: Font.Medium }
-                                MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: cc.bin(["rice-cc", "engine", "shell"]) } }
-                            Rectangle { width: u2.implicitWidth + 28; height: 36; radius: Look.sq ? 0 : (18); color: cc.cardHi
-                                Text { id: u2; anchors.centerIn: parent; text: Tr.t("Open swaync"); color: cc.fg; font.family: Fonts.main; font.pixelSize: 13 }
-                                MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: { cc.open = false; cc.sh("swaync-client -t -sw") } } } }
-                    }
                 }
             }
 

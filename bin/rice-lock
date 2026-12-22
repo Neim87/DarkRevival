@@ -6,7 +6,6 @@
   rice-lock preview                             show the lock screen in a window (Esc closes it)
   rice-lock test                                lock for real, but it unlocks itself after 30 seconds (try the keyboard)
   rice-lock greet | notif | notif-count | notif-apps | weather | media     (text for the lock screen)
-  rice-lock fingerprint                         JSON: is there a sensor with a finger enrolled (fprintd)
   rice-lock screen off|on                       (used by hypridle)
 
 V3.45: the lock screen is the shell's own (Quickshell, ~/.config/quickshell/rice-lockscreen), in Material 3.
@@ -30,7 +29,7 @@ FONTS = DIR + "/fonts.json"
 HYPR = HOME + "/.config/hypr"
 LOCK = HYPR + "/hyprlock.conf"
 IDLE = HYPR + "/hypridle.conf"
-WAYBAR_COLORS = HOME + "/.config/waybar/colors.css"
+COLORS = HOME + "/.config/rice/colors.css"
 WALL = HOME + "/.cache/hyprquickpaper-current"
 WEATHER = HOME + "/.cache/rice/weather.txt"
 BIN = HOME + "/.local/bin"
@@ -43,8 +42,6 @@ DEFAULTS = {
     "date": True, "greeting": True, "avatar": True, "input": "pill", "power": True,
     "background": "screenshot", "blur": 3, "dim": 0.5,
     "media": True, "resources": False, "notifications": True, "weather": False,
-    # V5.03: unlock with a finger too (fprintd), next to the password
-    "fingerprint": False,
 }
 INTS = {"lock_after": (0, 120), "screen_off_after": (0, 120), "suspend_after": (0, 240), "blur": (0, 4)}
 FLOATS = {"dim": (0.2, 1.0)}
@@ -120,7 +117,7 @@ def fonts():
 
 def accent():
     try:
-        m = re.search(r"@define-color\s+accent\s+#([0-9a-fA-F]{6})", open(WAYBAR_COLORS).read())
+        m = re.search(r"@define-color\s+accent\s+#([0-9a-fA-F]{6})", open(COLORS).read())
         if m:
             h = m.group(1)
             return tuple(int(h[i:i + 2], 16) for i in (0, 2, 4))
@@ -340,19 +337,9 @@ def greet():
     print("%s, %s" % (g, os.environ.get("USER") or getpass.getuser()))
 
 
-def shell_notify():
-    try:
-        return json.load(open(HOME + "/.config/rice/cc.json")).get("engine") == "shell"
-    except Exception:
-        return False
-
-
 def notif():
     try:
-        if shell_notify():
-            n = int(open(HOME + "/.cache/rice/notif-count").read().strip() or 0)
-        else:
-            n = int(subprocess.run(["swaync-client", "-c", "-sw"], capture_output=True, text=True, timeout=2).stdout.strip() or 0)
+        n = int(open(HOME + "/.cache/rice/notif-count").read().strip() or 0)
     except Exception:
         n = 0
     print("" if n <= 0 else "%s  %d notification%s" % (chr(0xF009A), n, "" if n == 1 else "s"))
@@ -381,18 +368,9 @@ def media():
 
 
 def notif_count():
-    """how many notifications wait (the shell's own, or swaync's)"""
+    """how many notifications wait """
     try:
-        if json.load(open(DIR + "/cc.json")).get("engine") == "shell":
-            print(open(HOME + "/.cache/rice/notif-count").read().strip() or "0")
-            return
-    except Exception:
-        pass
-    if shell_notify():
-        print(0)
-        return
-    try:
-        print(int(subprocess.run(["swaync-client", "-c", "-sw"], capture_output=True, text=True, timeout=2).stdout.strip() or 0))
+        print(open(HOME + "/.cache/rice/notif-count").read().strip() or "0")
     except Exception:
         print(0)
 
@@ -439,36 +417,6 @@ def notif_apps():
             out.append({"app": str(a["app"])[:40], "n": int(a.get("n", 1) or 1),
                         "icon": icon_file(str(a.get("icon") or "")) or icon_file(str(a["app"]).lower())})
     print(json.dumps(out[:6]))
-
-
-PAMDIR = HOME + "/.local/share/rice/pam"
-
-
-def fingerprint():
-    """{"ok": a reader and a finger enrolled, "why": what is missing}. The lock screen's PAM file is written here"""
-    mod = any(os.path.exists(d + "/security/pam_fprintd.so") for d in ("/usr/lib", "/usr/lib64", "/lib/x86_64-linux-gnu", "/usr/lib/x86_64-linux-gnu", "/run/current-system/sw/lib"))
-    why = ""
-    if not shutil.which("fprintd-list") or not mod:
-        why = "Install fprintd (it brings pam_fprintd)"
-    else:
-        try:
-            r = subprocess.run(["fprintd-list", os.environ.get("USER") or os.path.basename(HOME)], capture_output=True, text=True, timeout=5)
-            out = (r.stdout + r.stderr).lower()
-            if "no devices" in out:
-                why = "No fingerprint reader found"
-            elif "no fingers" in out or not re.search(r"#\d+:", out):
-                why = "No finger enrolled yet: run fprintd-enroll in a terminal"
-        except Exception:
-            why = "fprintd did not answer"
-    try:
-        os.makedirs(PAMDIR, exist_ok=True)
-        f = PAMDIR + "/fprint"
-        want = "# DarkShadow's Shell lock screen: a finger only (the password is checked on its own)\nauth required pam_fprintd.so max-tries=1 timeout=30\n"
-        if not os.path.exists(f) or open(f).read() != want:
-            open(f, "w").write(want)
-    except OSError:
-        pass
-    return {"ok": why == "", "why": why, "dir": PAMDIR}
 
 
 # ---------------- the lock screen itself ----------------
@@ -620,17 +568,10 @@ def main(argv):
         out["pam"] = "hyprlock" if os.path.exists("/etc/pam.d/hyprlock") else "login"
         out["shell_ok"] = bool(qs_bin()) and os.path.exists(LOCKQS + "/shell.qml")
         out["has_hyprlock"] = bool(shutil.which("hyprlock"))
-        if out.get("fingerprint"):
-            fp = fingerprint()
-            out["fp_ok"] = fp["ok"]
-            out["fp_dir"] = fp["dir"]
         print(json.dumps(out))
         return
     if cmd in ("now", "preview", "test"):
         lock_now(preview=cmd == "preview", test=cmd == "test")
-        return
-    if cmd == "fingerprint":
-        print(json.dumps(fingerprint()))
         return
     helpers = {"greet": greet, "notif": notif, "notif-count": notif_count, "notif-apps": notif_apps, "weather": weather, "media": media}
     if cmd in helpers:

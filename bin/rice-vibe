@@ -77,13 +77,6 @@ def set_key(k, v):
     save(j)
 
 
-def wm():
-    try:
-        return subprocess.run([HOME + "/.local/bin/rice-wm"], capture_output=True, text=True, timeout=3).stdout.strip()
-    except (OSError, subprocess.SubprocessError):
-        return ""
-
-
 def border(a, b):
     if a == "reset":
         if b == "--if-set" and not os.path.exists(FLAG):

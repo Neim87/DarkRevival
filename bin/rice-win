@@ -16,10 +16,6 @@ import sys
 HOME = os.path.expanduser("~")
 
 
-def niri():
-    return bool(os.environ.get("NIRI_SOCKET"))
-
-
 def sh(cmd, timeout=5):
     try:
         r = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)

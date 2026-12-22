@@ -7,7 +7,7 @@ which is not used any more; apply also takes the old Rofi theme out of rofi's co
                              transparency, opacity, blur, icons, font_size, lines)
   rice-rofi apply            write the blur rules of the launcher, the bar and its menus (rice-rofi.lua)
   rice-rofi reset            back to defaults
-  rice-rofi restore          put the original rofi/Hyprland files back
+  rice-rofi restore          put the original rofi files back
 """
 import fcntl
 import json
@@ -24,9 +24,6 @@ FONTS = DIR + "/fonts.json"
 ROFI = HOME + "/.config/rofi"
 THEME = ROFI + "/shadows.rasi"
 ROFI_CFG = ROFI + "/config.rasi"
-HYPR = HOME + "/.config/hypr"
-LUA = HYPR + "/rice-rofi.lua"
-HLUA = HYPR + "/hyprland.lua"
 MARK = "/* rice-rofi */"
 
 DEFAULTS = {
@@ -117,15 +114,6 @@ def font_family():
     except Exception:
         return "JetBrainsMono Nerd Font"
 
-def flat():
-    """rice-effects: blur and transparency are off right now (Lite, or gaming mode)"""
-    return os.path.exists(os.path.expanduser("~/.cache/rice/flat"))
-
-def backup_once(path, suffix):
-    b = path + suffix
-    if os.path.exists(path) and not os.path.exists(b):
-        shutil.copy2(path, b)
-
 def unwire_rofi():
     """Rofi is not used any more: take our theme out of rofi's config (the lines we turned off come back)"""
     if os.path.exists(ROFI_CFG):
@@ -183,13 +171,12 @@ def setkey(k, v):
     apply(c)
 
 def restore():
-    for path, suf in ((ROFI_CFG, ".bak-rice-rofi"), (HLUA, ".bak-rofi")):
+    for path, suf in ((ROFI_CFG, ".bak-rice-rofi"),):
         if os.path.exists(path + suf):
             shutil.copy2(path + suf, path)
             print("restored", path)
-    for p in (THEME, LUA):
-        if os.path.exists(p):
-            os.remove(p)
+    if os.path.exists(THEME):
+        os.remove(THEME)
     subprocess.run([os.path.expanduser("~/.local/bin/rice-wm"), "reload"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=20)
 
 def main(argv):

@@ -5,7 +5,6 @@ import QtQuick
 Column {
     id: page
     property var ctl
-    property var main: []
     property var custom: []
     spacing: 10
 
@@ -17,7 +16,6 @@ Column {
             onStreamFinished: {
                 try {
                     const j = JSON.parse(text)
-                    page.main = j.main
                     page.custom = j.custom
                 } catch (e) { }
             }
@@ -29,7 +27,7 @@ Column {
     T { text: I18n.t("Custom commands"); font.pixelSize: 15; font.bold: true }
     T {
         width: parent.width
-        text: I18n.t("Programs started when ") + (Quickshell.env("NIRI_SOCKET") ? "niri" : I18n.t("Hyprland")) + I18n.t(" starts. They run at your next login.")
+        text: I18n.t("Programs started when ") + "niri" + I18n.t(" starts. They run at your next login.")
         color: M3.inkDim
         font.pixelSize: 12
         wrapMode: Text.WordWrap
@@ -92,31 +90,4 @@ Column {
         }
     }
 
-    T { text: I18n.t("From hyprland.lua"); font.pixelSize: 15; font.bold: true; topPadding: 12 }
-    T {
-        width: parent.width
-        text: I18n.t("Switch off an entry to comment it out in your config (a backup is kept). Changes apply at the next login.")
-        color: M3.inkDim
-        font.pixelSize: 12
-        wrapMode: Text.WordWrap
-    }
-
-    Repeater {
-        model: page.main
-        delegate: SettingRow {
-            width: page.width
-            cardHeight: 48
-            label: modelData.cmd
-            Tog {
-                anchors.right: parent.right
-                anchors.rightMargin: 16
-                anchors.verticalCenter: parent.verticalCenter
-                checked: modelData.enabled
-                onToggled: function(v) {
-                    page.ctl.hrun(["autostart-toggle", modelData.line], "Autostart updated")
-                    refresh.restart()
-                }
-            }
-        }
-    }
 }

@@ -8,7 +8,6 @@ import QtQuick
 Item {
     id: page
     property var ctl
-    readonly property bool niri: true   // Dark Revival is niri only
     property var sec: ({ clam: {}, last: {}, progress: {}, quarantine: [], checks: [], integrity: {}, hardening: {} })
     property bool experimental: false
 
@@ -250,14 +249,6 @@ Item {
             visible: page.experimental
             width: parent.width
             spacing: 8
-            SettingRow {
-                visible: !page.niri
-                label: I18n.t("Clear Hyprland logs")
-                desc: I18n.t("Removes the log files Hyprland has written (they can hold window titles and paths).")
-                reserved: 130
-                Btn { anchors.right: parent.right; anchors.rightMargin: 12; anchors.verticalCenter: parent.verticalCenter; text: I18n.t("Clear"); variant: "tonal"
-                    onClicked: { page.sh(["clear-logs"]); page.ctl.status = "Hyprland logs removed" } }
-            }
             ToggleRow {
                 label: I18n.t("Harden the system (anti-spy)")
                 desc: I18n.t("Programs can't read each other's memory and kernel details are hidden from them. Asks for your password in a terminal. Debuggers that attach to a running program (gdb -p) then need sudo.")

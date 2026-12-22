@@ -23,7 +23,7 @@ Singleton {
     // the accent of your theme (matugen writes it with every new wallpaper): read again whenever it changes, so
     // Settings takes the new colors while it is open (it kept the old ones, e.g. green on a black wallpaper)
     FileView {
-        path: Quickshell.env("HOME") + "/.config/waybar/colors.css"
+        path: Quickshell.env("HOME") + "/.config/rice/colors.css"
         watchChanges: true
         printErrors: false
         onFileChanged: reload()

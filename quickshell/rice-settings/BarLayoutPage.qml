@@ -12,14 +12,14 @@ Item {
         "launcher": ["\udb80\udc3b", "Launcher"], "workspaces": ["\udb80\uddd8", "Workspaces"], "title": ["\udb81\uddb2", "Window title"],
         "media": ["\udb81\udf5a", "Music"], "tray": ["\udb81\udd70", "Tray"],
         "volume": ["\udb81\udd7e", "Volume"], "network": ["\udb81\udda9", "Wi-Fi"], "bluetooth": ["\udb80\udcaf", "Bluetooth"],
-        "battery": ["\udb80\udc79", "Battery"], "notifications": ["\udb80\udc9a", "Notifications"], "power": ["\udb81\udc25", "Power"],
+        "notifications": ["\udb80\udc9a", "Notifications"], "power": ["\udb81\udc25", "Power"],
         "island": ["\udb80\udd50", "Island (clock)"], "visualizer": ["\udb81\udc7d", "Visualizer"],
         "weather": ["\udb81\udd99", "Weather"], "sysmon": ["\udb80\udd28", "System (CPU, RAM, disk)"], "music": ["\udb81\udf5a", "Music (player card)"], "focus": ["\udb84\udfab", "Focus (work and break timer)"]
     })
     readonly property var subsAll: []
     readonly property var defaults: ({
         left: ["launcher", "workspaces", "title"], center: ["island"],
-        right: ["music", "tray", "volume", "bluetooth", "network", "battery", "notifications", "power"]
+        right: ["music", "tray", "volume", "bluetooth", "network", "notifications", "power"]
     })
 
     // the bar's settings (rice-bar)
@@ -51,15 +51,15 @@ Item {
     // ready-made layouts (the island in the middle is the clock and everything that happens)
     readonly property var presets: [
         { k: "island", n: "Island", d: "Launcher and workspaces, the island, your status",
-          l: { left: ["launcher", "workspaces"], center: ["island"], right: ["tray", "volume", "network", "battery", "notifications", "power"] } },
+          l: { left: ["launcher", "workspaces"], center: ["island"], right: ["tray", "volume", "network", "notifications", "power"] } },
         { k: "focus", n: "Focus", d: "The window you work in, the island, a few icons",
-          l: { left: ["workspaces", "title"], center: ["island"], right: ["volume", "network", "battery", "power"] } },
+          l: { left: ["workspaces", "title"], center: ["island"], right: ["volume", "network", "power"] } },
         { k: "full", n: "Everything", d: "All modules, music on the left",
-          l: { left: ["launcher", "workspaces", "media"], center: ["island"], right: ["tray", "bluetooth", "network", "volume", "battery", "notifications", "power"] } },
+          l: { left: ["launcher", "workspaces", "media"], center: ["island"], right: ["tray", "bluetooth", "network", "volume", "notifications", "power"] } },
         { k: "minimal", n: "Minimal", d: "Workspaces, the island, volume and power",
           l: { left: ["workspaces"], center: ["island"], right: ["volume", "power"] } },
         { k: "center", n: "All in the middle", d: "One group in the middle: great with the Notch style",
-          l: { left: [], center: ["workspaces", "island", "volume", "network", "battery"], right: [] } }
+          l: { left: [], center: ["workspaces", "island", "volume", "network"], right: [] } }
     ]
     function same(a, b) { return JSON.stringify(a || []) === JSON.stringify(b || []) }
     function isPreset(l) { return same(lay.left, l.left) && same(lay.center, l.center) && same(lay.right, l.right) }

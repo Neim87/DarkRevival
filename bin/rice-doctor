@@ -91,9 +91,6 @@ nvidia_fix() {
   echo "options nvidia_drm modeset=1 fbdev=1" | sudo tee /etc/modprobe.d/darkshadow-nvidia.conf >/dev/null || { echo "Could not write it."; exit 1; }
   if ! egl_wl; then
     if command -v pacman >/dev/null; then sudo pacman -S --needed --noconfirm egl-wayland
-    elif command -v dnf >/dev/null; then sudo dnf install -y egl-wayland
-    elif command -v emerge >/dev/null; then sudo emerge --noreplace gui-libs/egl-wayland
-    elif command -v apt-get >/dev/null; then sudo apt-get install -y libnvidia-egl-wayland1
     fi
   fi
   if command -v mkinitcpio >/dev/null; then sudo mkinitcpio -P

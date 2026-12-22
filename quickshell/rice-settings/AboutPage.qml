@@ -64,7 +64,7 @@ Item {
                         T { id: lt; anchors.centerIn: parent; text: I18n.t("MIT license"); font.pixelSize: 12; color: M3.inkPrimaryC } }
                 }
                 T { kind: "reading"; width: parent.width; wrapMode: Text.WordWrap; font.pixelSize: 12; color: M3.inkPrimaryC
-                    text: I18n.t("A Hyprland and niri desktop with its own bar with a dynamic island, launcher, dock, widgets and this Settings app. Made by shadow.") }
+                    text: I18n.t("A niri desktop with its own bar with a dynamic island, launcher, dock, widgets and this Settings app. Made by shadow.") }
                 Row {
                     spacing: 8
                     topPadding: 4
@@ -84,7 +84,7 @@ Item {
             Repeater {
                 model: [
                     { k: "os", n: "System", g: "" }, { k: "kernel", n: "Kernel", g: "" },
-                    { k: "hypr", n: page.info.wm || "Hyprland", g: "" }, { k: "qs", n: "Quickshell", g: "" },
+                    { k: "hypr", n: "niri", g: "" }, { k: "qs", n: "Quickshell", g: "" },
                     { k: "cpu", n: "Processor", g: "" }, { k: "gpu", n: "Graphics", g: "" },
                     { k: "mem", n: "Memory", g: String.fromCodePoint(0xF035B) }, { k: "up", n: "Up for", g: "" }
                 ]
@@ -116,8 +116,8 @@ Item {
             spacing: 8
             Repeater {
                 model: [
-                    { n: "Hyprland", u: "https://hypr.land" }, { n: "niri", u: "https://github.com/niri-wm/niri" }, { n: "Quickshell", u: "https://quickshell.org" },
-                    { n: "Qt", u: "https://www.qt.io" }, { n: "swaync", u: "https://github.com/ErikReider/SwayNotificationCenter" },
+                    { n: "niri", u: "https://github.com/niri-wm/niri" }, { n: "Quickshell", u: "https://quickshell.org" },
+                    { n: "Qt", u: "https://www.qt.io" },
                     { n: "matugen", u: "https://github.com/InioX/matugen" }, { n: "cava", u: "https://github.com/karlstav/cava" },
                     { n: "awww", u: "https://codeberg.org/LGFae/awww" },
                     { n: "Sarods2D: hyprland-infinite-desktop-v2", u: "https://github.com/sarodscommits/hyprland-infinitie-desktop-v2" },

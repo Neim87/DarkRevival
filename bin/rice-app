@@ -86,7 +86,7 @@ hide_old() {
     if [ "$1" = on ]; then
       [ -f "$LA/$d" ] && ! grep -q '^X-DarkShadow-Hidden=true' "$LA/$d" && continue   # your own copy: left alone
       src=""
-      for x in /usr/share/applications /usr/local/share/applications /run/current-system/sw/share/applications /var/lib/flatpak/exports/share/applications; do
+      for x in /usr/share/applications /usr/local/share/applications /var/lib/flatpak/exports/share/applications; do
         [ -f "$x/$d" ] && { src="$x/$d"; break; }
       done
       [ -n "$src" ] || continue

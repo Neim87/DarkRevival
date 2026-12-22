@@ -1,9 +1,9 @@
 [config]
 
-[templates.waybar]
-input_path = '~/.config/matugen/templates/waybar.css'
-output_path = '~/.config/waybar/colors.css'
-post_hook = 'setsid -f $HOME/.local/bin/waybar-reload'
+# the accent color of the shell
+[templates.shell]
+input_path = '~/.config/matugen/templates/colors.css'
+output_path = '~/.config/rice/colors.css'
 
 [templates.kitty]
 input_path = '~/.config/matugen/templates/kitty.conf'

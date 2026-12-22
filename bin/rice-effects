@@ -13,8 +13,8 @@
 
 "Flat" (no blur, no transparency) is on when Lite is on, or when gaming mode is on and
 "Keep blur & transparency" is off. It reaches:
-  Hyprland (blur off, every window opaque), kitty (background_opacity 1), Waybar, the launcher,
-  notifications (swaync), the dashboard, the hot corner, the dock and the desktop widgets.
+  Hyprland (blur off, every window opaque), kitty (background_opacity 1), the bar, the launcher,
+  notifications, the dashboard, the hot corner, the dock and the desktop widgets.
 Gaming mode also turns off animations, shadows and gaps (unless you keep them), can turn on
 Do Not Disturb, and stops the dashboard from opening at the bottom edge.
 Undo: rice-effects lite off; rice-effects gaming off.
@@ -34,9 +34,6 @@ CACHE = HOME + "/.cache/rice"
 FLAT = CACHE + "/flat"                  # exists while blur and transparency are off
 LITE = CACHE + "/lite"                  # exists while Light mode is on (the desktop widgets read it)
 DND_BY_US = CACHE + "/gaming-dnd"
-HYPR = HOME + "/.config/hypr"
-LUA = HYPR + "/rice-gaming.lua"
-HLUA = HYPR + "/hyprland.lua"
 KITTY = HOME + "/.config/kitty"
 KITTY_FLAT = KITTY + "/rice-flat.conf"
 KITTY_LINE = "globinclude rice-flat.conf"
@@ -68,12 +65,7 @@ def save(c):
 
 
 def gaming_on():
-    if os.path.exists(GAMING_ON):
-        return True
-    try:   # gaming mode from an older version (hot corner)
-        return "Gaming mode from the hot corner" in open(LUA).read()
-    except Exception:
-        return False
+    return os.path.exists(GAMING_ON)
 
 
 def flat(c=None):
@@ -188,7 +180,7 @@ def apply(c, reload_hypr=True, quiet=False):
         os.remove(LITE)
     kitty(fl)
     # the parts that draw their own see-through backgrounds
-    for cmd in ([BIN + "/waybar-set", "reapply"], [BIN + "/rice-notify", "apply"], [BIN + "/rice-rofi", "apply"]):
+    for cmd in ([BIN + "/rice-notify", "apply"], [BIN + "/rice-rofi", "apply"]):
         if os.path.exists(cmd[0]):
             q(cmd, timeout=20)
     # the dashboard reads its settings again when this file changes
@@ -201,14 +193,13 @@ def apply(c, reload_hypr=True, quiet=False):
 
 
 def set_dnd(on):
-    # rice-cc knows who shows notifications (the shell or swaync)
     cc = os.path.expanduser("~/.local/bin/rice-cc")
     if on:
-        q([cc, "dnd", "on"] if os.access(cc, os.X_OK) else ["swaync-client", "-dn", "-sw"])
+        q([cc, "dnd", "on"])
         open(DND_BY_US, "w").write("1\n")
     elif os.path.exists(DND_BY_US):
         os.remove(DND_BY_US)
-        q([cc, "dnd", "off"] if os.access(cc, os.X_OK) else ["swaync-client", "-df", "-sw"])
+        q([cc, "dnd", "off"])
 
 
 def main(argv):

@@ -22,7 +22,7 @@ Item {
         if (k === "lang") {
             Prefs.setLang(v || "en")
             // niri's programs read their environment from its config: it is written again to carry the new language
-            if (Quickshell.env("NIRI_SOCKET")) Quickshell.execDetached(["bash", "-c", "\"$HOME/.local/bin/rice-niri\" apply >/dev/null 2>&1"])
+            Quickshell.execDetached(["bash", "-c", "\"$HOME/.local/bin/rice-niri\" apply >/dev/null 2>&1"])
         }
         page.ctl.status = I18n.t("Saved")
     }

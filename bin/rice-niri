@@ -533,16 +533,7 @@ def input_section(s):
     sf = clampf(opt(s, "input.scroll_factor", 1), 0.2, 3, 1)
     if abs(sf - 1) > 0.01:
         mouse.append("scroll-factor %s" % flt(round(sf, 2)))
-    tp = ["accel-speed %s" % flt(round(sens, 3))]
-    if opt(s, "input.touchpad.tap-to-click", True):
-        tp.append("tap")
-    if opt(s, "input.touchpad.natural_scroll", True):
-        tp.append("natural-scroll")
-    tsf = clampf(opt(s, "input.touchpad.scroll_factor", 1), 0.2, 3, 1)
-    if abs(tsf - 1) > 0.01:
-        tp.append("scroll-factor %s" % flt(round(tsf, 2)))
-    tp.append("dwt")
-    L = block("keyboard", kb) + block("mouse", mouse) + block("touchpad", tp)
+    L = block("keyboard", kb) + block("mouse", mouse)
     # like Hyprland's follow_mouse = 1 (off by default in niri: it is easy to lose focus by accident)
     # local edit: no focus-follows-mouse, no warp-mouse-to-focus, as in the user's setup before DarkShadow
     return block("input", L)
@@ -784,15 +775,12 @@ def startup(f, s):
         # the session knows it runs niri (portals, xdg-desktop-autostart)
         "systemctl --user import-environment WAYLAND_DISPLAY XDG_CURRENT_DESKTOP NIRI_SOCKET DISPLAY 2>/dev/null; "
         "dbus-update-activation-environment --systemd WAYLAND_DISPLAY XDG_CURRENT_DESKTOP NIRI_SOCKET DISPLAY 2>/dev/null",
-        # without systemd (Void): PipeWire and the password prompt agent
-        b + "rice-sys session",
         # the wallpaper (not when Settings > Wallpaper says the shell sets none)
         b + "rice-walls awww",
         b + "rice-notifyd",
         # the screen at 80% (a desktop monitor too, over DDC/CI)
         b + "rice-bright login",
         "hypridle",
-        b + "rice-bar start",
         b + "rice-desktop start",
         # clips of the last seconds: the buffer runs when Settings > Recorder > Clips says so
         b + "rice-replay daemon",
@@ -801,10 +789,10 @@ def startup(f, s):
         # moment, the usual agent takes it
         "sleep 10; " + b + "rice-desktop status 2>/dev/null | grep -q running || exec " + b + "rice-polkit-fallback",
     ]
-    # your autostart (Settings > Autostart); Hyprland-only ones are left out
+    # your autostart (Settings > Autostart)
     for c in s.get("autostart") or []:
         c = str(c).strip()
-        if c and "hyprland-session" not in c and not c.startswith("hyprctl"):
+        if c:
             cmds.append(c)
     L = []
     for c in cmds:
@@ -985,14 +973,6 @@ def keep_theirs():
 
 def apply(force=False):
     ensure_user()
-    # a keyboard layout written by hand (an old config.kdl, hyprland.lua) goes into the settings first, so this
-    # config keeps it instead of falling back to US
-    if not (jload(RICE + "/hypr.json", {}).get("kbd") or {}).get("layouts"):
-        try:
-            subprocess.run([os.path.expanduser("~/.local/bin/hypr-set"), "kbd-remember"], timeout=10,
-                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-        except Exception:
-            pass
     ver = version()
     f = F(ver)
     text = build(f)

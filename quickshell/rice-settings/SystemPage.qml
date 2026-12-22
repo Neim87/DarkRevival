@@ -129,7 +129,7 @@ Item {
             Fact { width: os.cw; icon: "person"; glyph: ""; label: I18n.t("User"); value: page.info.user }
             Fact { width: os.cw; icon: "terminal"; glyph: ""; label: I18n.t("Kernel"); value: page.info.kernel }
             Fact { width: os.cw; icon: "code"; glyph: ""; label: I18n.t("Shell"); value: page.info.shell }
-            Fact { width: os.cw; icon: "window"; glyph: ""; label: page.info.wm || "Hyprland"; value: page.info.hypr }
+            Fact { width: os.cw; icon: "window"; glyph: ""; label: I18n.t("Window manager"); value: page.info.wm || "niri" }
             Fact { width: os.cw; icon: "widgets"; glyph: ""; label: I18n.t("Quickshell"); value: page.info.qs }
         }
     }

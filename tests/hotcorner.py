@@ -1,6 +1,5 @@
 #!/usr/bin/env python3
-"""Checks for the rice-hotcorner helpers that need no desktop: a file name taken twice in one second, and the
-Hyprland config swap. Runs anywhere and in CI on every push."""
+"""A check for rice-hotcorner that needs no desktop: a file name taken twice in one second."""
 import importlib.machinery
 import importlib.util
 import os
@@ -23,18 +22,3 @@ assert hc.unique(first) == os.path.join(tmp, "Screenshot-3.png")
 free = os.path.join(tmp, "other.png")
 assert hc.unique(free) == free
 print("ok 1 - a taken name gets -2, a free one is kept")
-
-# the hot corner line goes and the config is swapped in, never cut short
-h = os.path.join(tmp, "hyprland.lua")
-with open(h, "w") as f:
-    f.write('general { }\nrequire("rice-hotcorner")\nbind = "x"\n')
-hc.HLUA = h
-hc.BLUR_LUA = os.path.join(tmp, "rice-hotcorner.lua")
-hc.q = lambda *a: None
-hc.apply_blur()
-with open(h) as f:
-    text = f.read()
-assert 'require("rice-hotcorner")' not in text
-assert "bind = " in text and text.startswith("general")
-assert not os.path.exists(h + ".tmp")
-print("ok 2 - the config keeps the rest and leaves no .tmp")

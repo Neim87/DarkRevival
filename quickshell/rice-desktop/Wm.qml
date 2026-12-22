@@ -145,6 +145,6 @@ Singleton {
             if (now - lastGo < 220) return
             lastGo = now
         }
-        Quickshell.execDetached(["bash", "-c", "\"$HOME/.local/bin/ws-go\" \"$1\"", "_", s])
+        Quickshell.execDetached(["bash", "-c", "\"$HOME/.local/bin/rice-wm\" workspace \"$1\"", "_", s])
     }
 }

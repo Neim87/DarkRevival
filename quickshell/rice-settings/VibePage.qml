@@ -213,9 +213,6 @@ Item {
         SectionTitle { text: I18n.t("The music's colors"); sub: I18n.t("While music plays, the bar, the island, the dock, the control center and the widgets take the colors of its cover. A few seconds after it stops your theme comes back.") }
         ToggleRow { label: I18n.t("Colors from the cover"); desc: I18n.t("Every song brings its own colors; they flow in slowly")
             dflt: true; checked: page.v("cover", true) !== false; onToggled: function(x) { page.setv("cover", x ? "on" : "off") } }
-        ToggleRow { label: I18n.t("Window borders too"); desc: I18n.t("Hyprland. Not when you picked your own border colors")
-            enabled: page.v("cover", true) !== false; opacity: enabled ? 1 : 0.45
-            dflt: true; checked: page.v("borders", true) !== false; onToggled: function(x) { page.setv("borders", x ? "on" : "off") } }
 
         // ---------- the bar ----------
         SectionTitle { text: I18n.t("Visualizer on the bar"); sub: I18n.t("The music on your bar, while it plays.") }

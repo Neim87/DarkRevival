@@ -3,7 +3,6 @@ import Quickshell.Io
 import Quickshell.Wayland
 import Quickshell.Services.Mpris
 import Quickshell.Services.Pipewire
-import Quickshell.Services.UPower
 import Quickshell.Services.SystemTray
 import Quickshell.Widgets
 import QtQuick
@@ -105,7 +104,7 @@ PanelWindow {
     // V3.36: the island is the clock (an old "clock" in the layout is the island now)
     function noClock(l) { return (l || []).map(function(m) { return m === "clock" ? "island" : m }) }
     readonly property var layRaw: bc.layout ? ({ left: noClock(bc.layout.left), center: noClock(bc.layout.center), right: noClock(bc.layout.right) })
-        : ({ left: ["launcher", "workspaces", "title"], center: ["island"], right: ["music", "tray", "volume", "bluetooth", "network", "battery", "notifications", "power"] })
+        : ({ left: ["launcher", "workspaces", "title"], center: ["island"], right: ["music", "tray", "volume", "bluetooth", "network", "notifications", "power"] })
     function laid(l, k) { return (l.left || []).indexOf(k) >= 0 || (l.center || []).indexOf(k) >= 0 || (l.right || []).indexOf(k) >= 0 }
     // the island is a module of the layout ("island", any zone, any style, with modules beside it). Taken out in
     // Bar layout (island_off) the bar has no island, only its cards (clock card, volume, notifications) stay.
@@ -315,7 +314,6 @@ PanelWindow {
     readonly property int focusedId: Wm.focusedId
     function occupied(id) { return Wm.occupied(id) }
     function maxWs() { return Wm.maxWs(bar.nws) }
-    // ws-go: Hyprland (its Lua dispatchers) or niri (focus-workspace)
     function goWs(id) { Wm.goWs(id) }
     function run(cmd) { Quickshell.execDetached(["bash", "-c", cmd]) }
 
@@ -332,11 +330,6 @@ PanelWindow {
     readonly property real vol: Vol.of(sink)
     readonly property bool muted: sink && sink.audio ? sink.audio.muted : false
 
-    readonly property var batt: UPower.displayDevice
-    readonly property bool hasBatt: batt && batt.isPresent && batt.isLaptopBattery
-    readonly property real battPct: batt ? Math.round(batt.percentage * 100) : 0
-    readonly property bool charging: batt && (batt.state === UPowerDeviceState.Charging || batt.state === UPowerDeviceState.FullyCharged)
-    readonly property bool plugged: hasBatt && !UPower.onBattery
 
     readonly property var svc: BarSvc.state
 
@@ -368,7 +361,6 @@ PanelWindow {
         case "volume": return mVolume
         case "network": return mNetwork
         case "bluetooth": return mBluetooth
-        case "battery": return mBattery
         case "notifications": return mNotify
         case "power": return mPower
         case "island": return mIsland
@@ -555,17 +547,6 @@ PanelWindow {
         }
     }
 
-    Component { id: mBattery
-        Item { readonly property bool shown: bar.hasBatt; width: bt.implicitWidth + 4; height: bar.barH
-            Row { id: bt; anchors.centerIn: parent; spacing: 5
-                MIcon { size: 16; anchors.verticalCenter: parent.verticalCenter
-                    color: !bar.charging && bar.battPct <= 15 ? "#ff6b6b" : bar.fg
-                    name: bar.charging ? "battery_charging_full" : "battery_full"
-                    glyph: String.fromCodePoint(bar.charging ? 0xF0084 : 0xF0079) }
-                Text { anchors.verticalCenter: parent.verticalCenter; text: bar.battPct + "%"; color: bar.dim; font.family: Fonts.main; font.pixelSize: 12 }
-            }
-        }
-    }
 
     Component { id: mNotify
         Item { property bool shown: true; width: 22; height: bar.barH

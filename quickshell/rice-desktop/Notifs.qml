@@ -3,12 +3,11 @@ import Quickshell.Io
 import Quickshell.Wayland
 import QtQuick
 
-// Notifications shown by the shell itself (rice-cc engine shell): the server, the pop-ups and the list the
+// Notifications shown by the shell itself : the server, the pop-ups and the list the
 // control center shows. Their look follows Settings > Notifications (~/.config/rice/notify.json): theme,
-// transparency, blur, place, width, how long they stay, corners and text size. With swaync all of this sleeps.
+// transparency, blur, place, width, how long they stay, corners and text size.
 Scope {
     id: nfy
-    property bool shellMode: false
     property bool dnd: false
     readonly property var list: srvLoader.item ? srvLoader.item.trackedNotifications.values : []
     readonly property int count: list.length
@@ -56,7 +55,6 @@ Scope {
         onContent: function(t) {
             let j = {}
             try { j = t.trim() !== "" ? JSON.parse(t) : {} } catch (e) { j = {} }
-            nfy.shellMode = j.engine === "shell"
             nfy.dnd = j.dnd === true
         }
     }
@@ -65,17 +63,15 @@ Scope {
         every: 4000
         onContent: function(t) { try { nfy.ns = t.trim() !== "" ? JSON.parse(t) : {} } catch (e) { } }
     }
-    // the server starts a moment after the switch, so swaync has let go of the notification name
     property bool srvOn: false
-    onShellModeChanged: { if (!shellMode) srvOn = false; else srvT.restart() }
-    Timer { id: srvT; interval: 1500; onTriggered: if (nfy.shellMode && !clearOthers.running) clearOthers.running = true }
-    // Another notification daemon may own the name first: mako, dunst or swaync start by themselves when a program
+    Timer { running: true; interval: 1500; onTriggered: clearOthers.running = true }
+    // Another notification daemon may own the name first: mako or dunst start by themselves when a program
     // sends a notification before the shell is up (D-Bus starts them), most of all on niri. Then notifications came
     // as plain blue boxes. Those are closed before the shell takes the name, and taken back if one shows up later.
     Process {
         id: clearOthers
-        command: ["bash", "-c", "for n in mako .mako-wrapped dunst .dunst-wrapped swaync .swaync-wrapped; do pkill -x \"$n\"; done; sleep 0.3"]
-        onExited: { nfy.srvOn = false; Qt.callLater(function() { nfy.srvOn = nfy.shellMode }) }
+        command: ["bash", "-c", "for n in mako .mako-wrapped dunst .dunst-wrapped swaync; do pkill -x \"$n\"; done; sleep 0.3"]
+        onExited: { nfy.srvOn = false; Qt.callLater(function() { nfy.srvOn = true }) }
     }
     Process {
         id: ownerProc
@@ -84,7 +80,7 @@ Scope {
         stdout: StdioCollector {
             onStreamFinished: {
                 const c = text.trim()
-                if (c !== "" && !/quickshell|^qs$|^\.qs/i.test(c) && nfy.shellMode && !clearOthers.running) clearOthers.running = true
+                if (c !== "" && !/quickshell|^qs$|^\.qs/i.test(c) && !clearOthers.running) clearOthers.running = true
             }
         }
     }
@@ -135,7 +131,7 @@ Scope {
         if (nfy.dnd && !urgent(n)) return
         nfy.showed(n)
         if (islandTakes && !urgent(n)) {
-            Quickshell.execDetached(["bash", "-c", "SWAYNC_APP_NAME=\"$1\" \"$HOME/.local/bin/rice-sound\" notify", "_", n.appName || ""])
+            Quickshell.execDetached(["bash", "-c", "RICE_APP=\"$1\" \"$HOME/.local/bin/rice-sound\" notify", "_", n.appName || ""])
             return
         }
         const e = { key: ++nfy.seq, n: n }
@@ -143,7 +139,7 @@ Scope {
         pops = p
         if (p.length > 4) leave(p[p.length - 1].key)
         try { n.closed.connect(function() { nfy.leave(e.key) }) } catch (x) { }
-        Quickshell.execDetached(["bash", "-c", "SWAYNC_APP_NAME=\"$1\" \"$HOME/.local/bin/rice-sound\" notify", "_", n.appName || ""])
+        Quickshell.execDetached(["bash", "-c", "RICE_APP=\"$1\" \"$HOME/.local/bin/rice-sound\" notify", "_", n.appName || ""])
     }
     function find(key) { for (let i = 0; i < pops.length; i++) if (pops[i].key === key) return pops[i]; return null }
     // a pop-up first plays its way out, then leaves the list (and only then is the notification let go)
@@ -185,7 +181,7 @@ Scope {
     PanelWindow {
         screen: Mon.screen
         id: popWin
-        visible: nfy.shellMode && nfy.pops.length > 0
+        visible: nfy.pops.length > 0
         color: "transparent"
         anchors { top: nfy.posY === "top"; bottom: nfy.posY === "bottom"; right: nfy.posX === "right"; left: nfy.posX === "left" }
         margins { top: 50; bottom: 10; left: 4; right: 4 }
@@ -194,7 +190,7 @@ Scope {
         exclusionMode: ExclusionMode.Ignore
         WlrLayershell.layer: WlrLayer.Overlay
         WlrLayershell.namespace: "rice-notify-popup"
-        // niri: blur behind each pop-up (Hyprland blurs this layer with its own rule)
+        // niri: blur behind each pop-up
         NiriBlur { win: popWin; radius: Look.sq ? 0 : (nfy.radius); on: popWin.visible
             items: Array.prototype.filter.call(popCol.children, function(c) { return c.popup === true && !c.out }) }
         Column {

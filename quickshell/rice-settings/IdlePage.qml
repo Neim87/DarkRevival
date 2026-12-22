@@ -21,13 +21,6 @@ Item {
     }
     readonly property bool classic: v("style", "cards") === "classic"
     readonly property bool glance: v("style", "cards") === "glance"
-    // V5.03: unlock with a finger (rice-lock fingerprint: is there a reader with a finger enrolled)
-    property var fpInfo: ({ ok: false, why: "" })
-    Process {
-        running: true
-        command: ["bash", "-c", "\"$HOME/.local/bin/rice-lock\" fingerprint 2>/dev/null"]
-        stdout: StdioCollector { onStreamFinished: { try { page.fpInfo = JSON.parse(text) } catch (e) { } } }
-    }
     function mins(x) { return x <= 0 ? "Never" : (x + " min") }
     // lock screen clock fonts (rice-fonts downloads them)
     readonly property var clockFonts: [
@@ -216,7 +209,6 @@ Item {
                         spacing: 10 * frame.s
                         Rectangle { width: 420 * frame.s; height: 58 * frame.s; radius: M3.sq ? 0 : (height / 2); color: M3.surfaceC; border.width: 2; border.color: frame.acc
                             Blob { x: 9 * frame.s; anchors.verticalCenter: parent.verticalCenter; width: 40 * frame.s; height: width; kind: Prefs.accentShape; color: frame.acc } }
-                        Rectangle { visible: page.v("fingerprint", false) === true; width: 58 * frame.s; height: width; radius: M3.sq ? 0 : (width / 2); color: M3.surfaceC; border.width: 2; border.color: frame.acc }
                     }
                 }
                 // ---- Classic: one column (the clock in your style, the greeting, the password)
@@ -388,14 +380,6 @@ Item {
             options: [{ label: I18n.t("Pill"), value: "pill" }, { label: I18n.t("Box"), value: "box" }, { label: I18n.t("Line"), value: "line" }]
             dflt: "pill"; current: page.v("input", "pill")
             onChosen: function(x) { page.setv("input", x) }
-        }
-        ToggleRow {
-            label: I18n.t("Fingerprint")
-            desc: page.fpInfo.ok ? I18n.t("Touch the reader to unlock, or type your password: whichever comes first")
-                                 : (page.fpInfo.why ? I18n.t(page.fpInfo.why) : I18n.t("Looking for a fingerprint reader ..."))
-            enabled: page.fpInfo.ok || page.v("fingerprint", false) === true
-            dflt: false; checked: page.v("fingerprint", false) === true
-            onToggled: function(x) { page.setv("fingerprint", x ? "on" : "off") }
         }
         ToggleRow { label: I18n.t("Power buttons"); desc: I18n.t("Sleep, restart and shut down (in red); restart and shut down ask for a second click"); dflt: true; checked: page.v("power", true) === true; onToggled: function(x) { page.setv("power", x ? "on" : "off") } }
 

@@ -10,7 +10,7 @@ case "${img,,}" in
   *.mp4|*.webm|*.mkv|*.mov|*.avi|*.m4v) exec "$HOME/.local/bin/rice-walls" set "$img" ;;
 esac
 
-mkdir -p "$HOME/.cache/rice" "$HOME/.config/waybar"
+mkdir -p "$HOME/.cache/rice" "$HOME/.config/rice"
 log="$HOME/.cache/rice/colors.log"
 : >"$log"
 say() { echo "$(date '+%H:%M:%S') $*" >>"$log"; }
@@ -74,23 +74,19 @@ case "$mode" in
 esac
 
 if [ -n "$scheme" ]; then
-  # named color scheme from Settings > Home > Colors: "<matugen type> <seed> <workspace marker>"
-  read -r stype seed ws <<<"$scheme"
+  # named color scheme from Settings > Home > Colors: "<matugen type> <seed> ..."
+  read -r stype seed _ <<<"$scheme"
   cmd=(matugen color hex "$seed" --type "$stype")
 elif [ -n "$navy" ]; then
-  ws='#8a8a8a'
   cmd=(matugen color hex "#1a2a5e")
 elif awk "BEGIN{exit !($sat < 7)}"; then
   # black, white or grey: everything in grey too (no made-up color), the same for dark and light pictures
-  ws='#8a8a8a'
   cmd=(matugen color hex "#808080" --type scheme-monochrome)
   say "a grey wallpaper (chroma $sat): monochrome colors"
 else
-  ws='@on_accent'
   cmd=(matugen image "$src" --source-color-index 0)
 fi
 
-printf '@define-color ws_active %s;\n' "$ws" > "$HOME/.config/waybar/ws-active.css"
 
 mat="$(command -v matugen 2>/dev/null)"
 [ -z "$mat" ] && [ -x "$HOME/.local/bin/matugen" ] && mat="$HOME/.local/bin/matugen"
@@ -98,7 +94,7 @@ if [ -z "$mat" ]; then
   say "matugen is not installed: the colors cannot follow the wallpaper"
   if [ ! -f "$HOME/.cache/rice/colors-told" ]; then
     notify-send -a Wallpaper "Colors need matugen" \
-      "Install the matugen package (NixOS: pkgs.matugen), then pick the wallpaper again." 2>/dev/null
+      "Install the matugen package, then pick the wallpaper again." 2>/dev/null
     : >"$HOME/.cache/rice/colors-told"
   fi
 else

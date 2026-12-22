@@ -57,9 +57,6 @@ Scope {
         Sfx.play("click")
     }
     function close() { goT.stop(); if (open) { open = false; animTo(0, 170) } else shown = false }
-    // Hyprland: the menu's blur and "no layer animation" rules (desktop-set writes them; once, if they are missing)
-    Component.onCompleted: if (Quickshell.env("HYPRLAND_INSTANCE_SIGNATURE"))
-        Quickshell.execDetached(["bash", "-c", "grep -q rice-deskmenu \"$HOME/.config/hypr/rice-dock.lua\" 2>/dev/null || \"$HOME/.local/bin/desktop-set\" dock-blur"])
     function run(c) { Quickshell.execDetached(["bash", "-c", c]); close() }
     function settings(page) { run("\"$HOME/.local/bin/rice-settings\" " + page) }
 

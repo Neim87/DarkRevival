@@ -1,7 +1,0 @@
-#!/usr/bin/env bash
-# ws-watch: tells Waybar about workspace changes (niri's event stream)
-exec 9>"$XDG_RUNTIME_DIR/ws-watch.lock"
-flock -n 9 || exit 0
-niri msg -j event-stream 2>/dev/null | while read -r line; do
-  case "$line" in *Workspace*) pkill -RTMIN+8 waybar ;; esac
-done

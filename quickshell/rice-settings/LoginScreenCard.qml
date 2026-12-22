@@ -10,7 +10,7 @@ Column {
     width: parent ? parent.width : 400
     spacing: 10
 
-    property var st: ({ sddm: false, installed: false, in_use: false, theme: "", dm: "", writable: false, nixos: false, repo: true, pkg: "" })
+    property var st: ({ sddm: false, installed: false, in_use: false, theme: "", dm: "", writable: false, repo: true, pkg: "" })
     property bool working: false
     Process {
         id: stProc
@@ -68,16 +68,14 @@ Column {
             spacing: 6
             T {
                 kind: "title"; font.pixelSize: 18; font.weight: Font.Medium; width: parent.width; wrapMode: Text.WordWrap
-                text: card.st.nixos && !card.st.installed ? I18n.t("NixOS: add it in configuration.nix")
-                    : card.st.in_use ? (card.usingSddm ? I18n.t("In use") : I18n.t("Ready: SDDM is not the one that starts"))
+                text: card.st.in_use ? (card.usingSddm ? I18n.t("In use") : I18n.t("Ready: SDDM is not the one that starts"))
                     : card.st.installed && card.st.outdated ? I18n.t("A newer login screen came with the update")
                     : card.st.installed ? I18n.t("Installed, but SDDM uses another theme")
                     : I18n.t("Not installed")
             }
             T {
                 kind: "reading"; font.pixelSize: 12; color: M3.inkDim; width: parent.width; wrapMode: Text.WordWrap
-                text: card.st.nixos && !card.st.installed ? I18n.t("Add programs.shadows-shell.sddm = true; to configuration.nix and rebuild. It follows your wallpaper after that.")
-                    : !card.st.sddm ? I18n.t("SDDM is not installed. Install it first: ") + card.st.pkg
+                text: !card.st.sddm ? I18n.t("SDDM is not installed. Install it first: ") + card.st.pkg
                     : card.st.in_use && !card.usingSddm ? I18n.t("Your computer starts ") + (card.st.dm || I18n.t("another login screen")) + I18n.t(". Make SDDM the one that starts to see it.")
                     : card.st.in_use ? I18n.t("It follows your wallpaper and colors by itself. Press a key on it to sign in.")
                     : (card.st.theme ? I18n.t("SDDM now uses: ") + card.st.theme + ". " : "") + I18n.t("Asks for your password once (the theme goes into /usr/share/sddm/themes).")
@@ -86,12 +84,12 @@ Column {
                 width: parent.width
                 spacing: 8
                 Btn {
-                    visible: !card.st.nixos && card.st.sddm && (!card.st.in_use || card.st.outdated)
+                    visible: card.st.sddm && (!card.st.in_use || card.st.outdated)
                     text: card.working ? I18n.t("Working...") : (card.st.outdated && card.st.in_use ? I18n.t("Update it") : I18n.t("Use it")); sym: "login"; icon: ""; primary: true
                     onClicked: card.run("install")
                 }
                 Btn {
-                    visible: !card.st.nixos && card.st.sddm && !card.usingSddm
+                    visible: card.st.sddm && !card.usingSddm
                     property bool armed: false
                     text: armed ? I18n.t("Click again: SDDM from the next boot") : I18n.t("Make SDDM start at boot"); sym: "power_settings_new"; icon: "\uf011"
                     variant: armed ? "danger" : "outlined"

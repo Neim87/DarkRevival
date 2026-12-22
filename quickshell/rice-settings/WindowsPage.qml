@@ -84,7 +84,7 @@ Item {
         }
 
         // ---------- borders and corners ----------
-        Head { icon: "rounded_corner"; glyph: ""; title: I18n.t("Borders and corners"); sub: I18n.t("Applied live to ") + (Quickshell.env("NIRI_SOCKET") ? "niri" : I18n.t("Hyprland")) + I18n.t(" windows") }
+        Head { icon: "rounded_corner"; glyph: ""; title: I18n.t("Borders and corners"); sub: I18n.t("Applied live to ") + "niri" + I18n.t(" windows") }
         SliderRow {
             label: I18n.t("Border thickness"); desc: I18n.t("0 hides the border")
             from: 0; to: 8; step: 1; unit: " px"
@@ -99,7 +99,7 @@ Item {
         }
 
         // ---------- window shadows ----------
-        Head { icon: "shadow"; glyph: ""; title: I18n.t("Shadows"); sub: I18n.t("Drawn by ") + (Quickshell.env("NIRI_SOCKET") ? "niri" : I18n.t("Hyprland")) + I18n.t(" behind each window") }
+        Head { icon: "shadow"; glyph: ""; title: I18n.t("Shadows"); sub: I18n.t("Drawn by ") + "niri" + I18n.t(" behind each window") }
         ToggleRow {
             label: I18n.t("Shadows"); desc: I18n.t("A soft shadow behind windows")
             checked: page.hv("decoration.shadow.enabled", true) === true

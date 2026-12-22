@@ -3,7 +3,7 @@ import Quickshell.Io
 import QtQuick
 
 // The "Cards" lock screen: tall cards in the middle (the month, the time, the music) tinted with your theme, and a
-// slim bar at the bottom with the battery, the keyboard layout, the password and the power buttons.
+// slim bar at the bottom with the keyboard layout, the password and the power buttons.
 // Locking (SUPER + L): the cards rise one after another with a slight turn while the wallpaper blurs in.
 // The password: every key drops in a shape with a ring around it; a wrong one shakes and the shapes fall away;
 // the right one turns the lock open and everything lifts off.
@@ -174,18 +174,13 @@ Item {
         opacity: lc.stg(4) * (1 - lc.gone)
         transform: Translate { y: (1 - lc.stg(4)) * 60 + lc.gone * 30 }
 
-        // battery and the layout
+        // the layout
         Rectangle {
             height: 52; radius: LockCtx.sq ? 0 : (26); width: left.implicitWidth + 16
             color: lc.pal ? lc.pal.surface : "#222"
             Row {
                 id: left
                 anchors.centerIn: parent; spacing: 6
-                Rectangle { visible: lv && lv.hasBatt; height: 38; radius: LockCtx.sq ? 0 : (19); width: bt.implicitWidth + 24; color: Qt.rgba(1, 1, 1, 0.06)
-                    Row { id: bt; anchors.centerIn: parent; spacing: 6
-                        Item { width: 22; height: 22; anchors.verticalCenter: parent.verticalCenter
-                            WavyArc { anchors.fill: parent; value: lv ? Math.max(0.02, lv.battPct) : 0; thick: 3; wavy: false; color: lv && lv.battPct <= 0.15 ? "#ff8a80" : lc.acc; track: Qt.rgba(1, 1, 1, 0.1) } }
-                        Text { anchors.verticalCenter: parent.verticalCenter; text: lv ? Math.round(lv.battPct * 100) + "%" : ""; color: lc.fg; font.family: Fonts.main; font.pixelSize: 13; font.weight: Font.Medium } } }
                 Rectangle { visible: lc.layout !== ""; height: 38; radius: LockCtx.sq ? 0 : (19); width: lay.implicitWidth + 24; color: lm.containsMouse ? Qt.rgba(1, 1, 1, 0.12) : Qt.rgba(1, 1, 1, 0.06)
                     Row { id: lay; anchors.centerIn: parent; spacing: 6
                         MIcon { anchors.verticalCenter: parent.verticalCenter; size: 17; name: "keyboard"; glyph: ""; color: lc.acc }

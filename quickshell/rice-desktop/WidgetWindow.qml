@@ -121,7 +121,7 @@ PanelWindow {
     // only the widget itself takes clicks; the visualizer (passive) and widgets in the editor take none,
     // so whatever is under them (other widgets, the desktop) stays clickable
     mask: Region { item: (w.passive || w.editing || w.hidden) ? nothing : holder }
-    // niri: the blurred wallpaper behind the card (Settings > Widgets > Blur; Hyprland blurs this layer with a rule)
+    // niri: the blurred wallpaper behind the card (Settings > Widgets > Blur)
     // only behind the widget's cards (Card.qml): widgets drawn as a shape (the clock, the gauges ...) get no square
     // of blur around them, and a widget made of a few cards gets it behind each card
     readonly property var blurCards: holder.cards.filter(c => c && c.visible && c.color.a > 0.02)

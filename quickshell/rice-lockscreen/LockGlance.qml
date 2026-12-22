@@ -5,7 +5,7 @@ import QtQuick
 // The "Glance" lock screen (V5.03), in the Material 3 Expressive look: a very large clock on the left (the hours in
 // your accent over the minutes, each digit rolls up when it changes) with your shape turning slowly behind it, the
 // day and the weather above it and the apps that left notifications under it (their icons, never what they say).
-// On the right the music on a wide card and the week. Your picture, the password (and the finger) at the bottom.
+// On the right the music on a wide card and the week. Your picture, the password at the bottom.
 // Locking: the clock slides in from the left and the cards from the right; the right password sends them apart.
 Item {
     id: gl
@@ -127,7 +127,7 @@ Item {
                         }
                     }
                 }
-                // how many (with swaync, which has no list of apps, only this)
+                // how many
                 Rectangle {
                     anchors.verticalCenter: parent.verticalCenter
                     height: 46; radius: 23 * gl.r
@@ -241,14 +241,12 @@ Item {
             }
         }
 
-        // the battery and the numbers (Resources)
+        // the numbers (Resources)
         Row {
             spacing: 10
-            visible: bt.visible || cpu.visible || ram.visible
+            visible: cpu.visible || ram.visible
             opacity: gl.stg(4)
             transform: Translate { y: (1 - gl.stg(4)) * 24 }
-            Tile { id: bt; visible: !!gl.lv && gl.lv.hasBatt; ring: gl.lv ? gl.lv.battPct : 0; label: gl.lv ? Math.round(gl.lv.battPct * 100) + "%" : ""
-                sub: Tr.t("Battery"); ringColor: gl.lv && gl.lv.battPct <= 0.15 ? "#ff8a80" : gl.acc }
             Tile { id: cpu; visible: !!gl.lv && gl.lv.v("resources", false) === true && !!gl.lv.st.cpu
                 ring: gl.lv && gl.lv.st.cpu ? gl.lv.st.cpu.usage / 100 : 0; label: gl.lv && gl.lv.st.cpu ? gl.lv.st.cpu.usage + "%" : ""; sub: "CPU" }
             Tile { id: ram; visible: !!gl.lv && gl.lv.v("resources", false) === true && !!gl.lv.st.mem
@@ -256,7 +254,7 @@ Item {
         }
     }
 
-    // ---------- at the bottom: you, the password (and the finger) ----------
+    // ---------- at the bottom: you, the password ----------
     Column {
         id: bottom
         anchors.horizontalCenter: parent.horizontalCenter
@@ -348,7 +346,7 @@ Item {
                     width: pass.width - 120; elide: Text.ElideRight
                     visible: !!gl.root && gl.root.pass === ""
                     text: pass.wrong && gl.root && gl.root.msg !== "" ? gl.root.msg : (gl.lv ? gl.lv.hint() : "")
-                    color: pass.wrong || (gl.lv && gl.lv.fpState === "wrong") ? "#ffb4ab" : gl.dim
+                    color: pass.wrong ? "#ffb4ab" : gl.dim
                     font.family: Fonts.main; font.pixelSize: 15
                 }
                 Item {
@@ -359,22 +357,6 @@ Item {
                     MIcon { anchors.centerIn: parent; size: 20; name: "arrow_forward"; glyph: ""; color: gl.ink }
                     MouseArea { id: gm; anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: if (gl.root) gl.root.submit() }
                 }
-            }
-            // the finger: a ring that breathes while it waits for a touch, red for a moment when it is not yours
-            Item {
-                id: fpb
-                visible: !!gl.lv && gl.lv.fpShown
-                width: 58; height: 58
-                readonly property bool bad: !!gl.lv && gl.lv.fpState === "wrong"
-                property real br: 0
-                SequentialAnimation on br { running: fpb.visible && gl.lv && gl.lv.fpState === "waiting"; loops: Animation.Infinite
-                    NumberAnimation { from: 0; to: 1; duration: 1300; easing.type: Easing.InOutSine }
-                    NumberAnimation { from: 1; to: 0; duration: 1300; easing.type: Easing.InOutSine } }
-                Rectangle { anchors.centerIn: parent; width: parent.width + 10 * fpb.br; height: width; radius: width / 2 * gl.r
-                    color: "transparent"; border.width: 2; border.color: fpb.bad ? "#ff8a80" : gl.acc; opacity: 0.25 + 0.35 * (1 - fpb.br) }
-                Rectangle { anchors.fill: parent; radius: 29 * gl.r; color: fpb.bad ? Qt.rgba(1, 0.42, 0.42, 0.25) : gl.surf
-                    Behavior on color { ColorAnimation { duration: 200 } } }
-                MIcon { anchors.centerIn: parent; size: 26; name: "fingerprint"; glyph: String.fromCodePoint(0xF0237); color: fpb.bad ? "#ffb4ab" : gl.acc }
             }
         }
     }

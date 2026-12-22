@@ -3,14 +3,10 @@
 Everything is in **Settings** (`SUPER+U`). The same actions exist as commands:
 
 ```bash
-waybar-set style flat|floating|islands|island
-waybar-set group none|pills|segmented
-waybar-set opacity 0.9
-waybar-set island-width 1000      # width of "One island"
-waybar-set power-nudge 14         # gap left of the power button
-waybar-set power-size 18          # power button icon size
-waybar-set distro-icon on|off     # logo that matches your distro
-waybar-set autohide on|off
+rice-bar set style dynamic|flat|islands|island|pills|notch
+rice-bar set position top|bottom|left|right
+rice-bar set opacity 0.6
+rice-bar set autohide on|off
 ```
 
 ## Rofi
@@ -23,7 +19,7 @@ rice-rofi set position top|center|bottom
 rice-rofi set transparency on|off
 rice-rofi set blur on|off
 rice-rofi reset          # defaults
-rice-rofi restore        # give back your original rofi and Hyprland files
+rice-rofi restore        # give back your original rofi files
 ```
 The theme is written to `~/.config/rofi/shadows.rasi` and loaded from `~/.config/rofi/config.rasi`. Your previous `@theme` lines are commented out (backup: `config.rasi.bak-rice-rofi`).
 
@@ -33,13 +29,12 @@ rice-colors list             # all schemes
 rice-colors mode ocean       # auto, grey, navy, mono, slate, stone, steel, ash, ink, ocean, sky, ...
 ```
 
-## Notifications (swaync)
+## Notifications
 ```bash
 rice-notify set pos_x left|center|right
-rice-notify set layout controls-top|controls-bottom|minimal
 rice-notify set style glass|solid|outline
 rice-notify test             # send a test notification
-rice-notify restore          # give back your original swaync files
+rice-cc dnd on|off           # Do Not Disturb
 ```
 
 ## Idle & Lockscreen (hypridle + hyprlock)

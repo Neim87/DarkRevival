@@ -3,7 +3,6 @@ import fcntl
 import json
 import os
 import re
-import shutil
 import subprocess
 import sys
 import time
@@ -23,8 +22,8 @@ NIRI_DEFAULTS = {
     "decoration.active_opacity": 1.0, "decoration.inactive_opacity": 1.0, "decoration.shadow.enabled": False,
     "decoration.shadow.range": 12, "decoration.blur.enabled": True, "decoration.blur.size": 8,
     "decoration.blur.passes": 3, "decoration.blur.noise": 0.0, "decoration.blur.vibrancy": 0.17,
-    "input.sensitivity": 0.0, "input.natural_scroll": False, "input.touchpad.natural_scroll": True,
-    "input.touchpad.tap-to-click": True, "input.scroll_factor": 1.0, "input.touchpad.scroll_factor": 1.0,
+    "input.sensitivity": 0.0, "input.natural_scroll": False,
+    "input.scroll_factor": 1.0,
 }
 
 
@@ -70,12 +69,9 @@ SPEC = {
     "decoration.blur.ignore_opacity": ("bool",),
     "decoration.blur.new_optimizations": ("bool",),
     "decoration.blur.popups": ("bool",),
-    # Settings > Home > Settings: mouse and touchpad
+    # Settings > Home > Settings: mouse
     "input.scroll_factor": ("float", 0.2, 3.0),
-    "input.touchpad.scroll_factor": ("float", 0.2, 3.0),
     "input.natural_scroll": ("bool",),
-    "input.touchpad.natural_scroll": ("bool",),
-    "input.touchpad.tap-to-click": ("bool",),
     "input.sensitivity": ("float", -1.0, 1.0),
 }
 
@@ -113,20 +109,6 @@ def sh(cmd):
 
 def clamp(v, lo, hi):
     return max(lo, min(hi, v))
-
-
-def lua(v):
-    if isinstance(v, bool):
-        return "true" if v else "false"
-    if isinstance(v, int):
-        return str(v)
-    if isinstance(v, float):
-        return ("%.3f" % v).rstrip("0").rstrip(".") or "0"
-    return json.dumps(v, ensure_ascii=False)
-
-
-def rgba(h):
-    return "rgba(%sff)" % (h or "#ffffff").lstrip("#").lower()
 
 
 def mon_rate(x):
@@ -741,8 +723,7 @@ def cmd_shadow_intensity(pct):
 
 
 # ---------- keyboard layouts (Settings > System > Keyboard) ----------
-XKB_LISTS = ["/usr/share/X11/xkb/rules/evdev.lst", "/run/current-system/sw/share/X11/xkb/rules/evdev.lst",
-             "/etc/static/X11/xkb/rules/evdev.lst"]
+XKB_LISTS = ["/usr/share/X11/xkb/rules/evdev.lst"]
 COMMON = [("us", "English (US)"), ("gb", "English (UK)"), ("pl", "Polish"), ("de", "German"), ("fr", "French"),
           ("es", "Spanish"), ("it", "Italian"), ("pt", "Portuguese"), ("br", "Portuguese (Brazil)"), ("ru", "Russian"),
           ("ua", "Ukrainian"), ("cz", "Czech"), ("sk", "Slovak"), ("hu", "Hungarian"), ("ro", "Romanian"),
@@ -752,14 +733,7 @@ COMMON = [("us", "English (US)"), ("gb", "English (UK)"), ("pl", "Polish"), ("de
 
 
 def xkb_layouts():
-    paths = list(XKB_LISTS)
-    try:
-        for d in os.listdir("/nix/store"):
-            if d.endswith("-xkeyboard-config") or "-xkeyboard-config-" in d:
-                paths.append("/nix/store/%s/share/X11/xkb/rules/evdev.lst" % d)
-    except Exception:
-        pass
-    for p in paths:
+    for p in XKB_LISTS:
         try:
             txt = open(p).read()
         except Exception:
@@ -787,27 +761,9 @@ def kbd_current():
     return lay or "us", k.get("active", "")
 
 
-def xkb_paths():
-    paths = list(XKB_LISTS)
-    try:
-        for d in os.listdir("/nix/store"):
-            if d.endswith("-xkeyboard-config") or "-xkeyboard-config-" in d:
-                paths.append("/nix/store/%s/share/X11/xkb/rules/evdev.lst" % d)
-    except Exception:
-        pass
-    return paths
-
-
 def xkb_variants(layout):
     """[(variant, description)] for one layout, from the variant list of xkeyboard-config"""
-    paths = list(XKB_LISTS)
-    try:
-        for d in os.listdir("/nix/store"):
-            if d.endswith("-xkeyboard-config") or "-xkeyboard-config-" in d:
-                paths.append("/nix/store/%s/share/X11/xkb/rules/evdev.lst" % d)
-    except Exception:
-        pass
-    for p in paths:
+    for p in XKB_LISTS:
         try:
             txt = open(p).read()
         except Exception:
@@ -833,7 +789,7 @@ def xkb_variant_counts():
 
 def xkb_variants_all():
     """the layout of every variant line (for counting)"""
-    for p in xkb_paths():
+    for p in XKB_LISTS:
         try:
             txt = open(p).read()
         except Exception:
@@ -888,64 +844,6 @@ def cmd_kbd_set(layouts):
     print("Keyboard: " + ", ".join(lays))
 
 
-def kbd_from_files():
-    """the layout written in your Hyprland config files (hyprland.lua and the files next to it, before the update
-    replaces them), and in niri's config: kb_layout = "pl" / layout "pl" """
-    found = {}
-    hd = HOME + "/.config/hypr"
-    files = [hd + "/hyprland.lua"]
-    try:
-        files += sorted(hd + "/" + f for f in os.listdir(hd) if f.endswith((".lua", ".conf")) and f != "hyprland.lua")
-    except OSError:
-        pass
-    files.append(HOME + "/.config/niri/config.kdl")
-    pats = {"layouts": (r'kb_layout\s*=\s*"([^"]*)"', r'^\s*kb_layout\s*=\s*([^\s#]+)', r'^\s*layout\s+"([^"]*)"'),
-            "variants": (r'kb_variant\s*=\s*"([^"]*)"', r'^\s*kb_variant\s*=\s*([^\s#]+)', r'^\s*variant\s+"([^"]*)"'),
-            "options": (r'kb_options\s*=\s*"([^"]*)"', r'^\s*kb_options\s*=\s*([^\s#]+)', r'^\s*options\s+"([^"]*)"')}
-    for f in files:
-        try:
-            txt = "\n".join(ln for ln in open(f, errors="replace").read().splitlines() if not ln.lstrip().startswith(("--", "#", "//")))
-        except OSError:
-            continue
-        lay = ""
-        for pat in pats["layouts"]:
-            m = re.search(pat, txt, re.M)
-            v = kbd_clean(m.group(1)) if m else ""
-            if v and v != "us":
-                lay = v
-                break
-        if lay:
-            found["layouts"] = lay
-            for k in ("variants", "options"):
-                for pat in pats[k]:
-                    m = re.search(pat, txt, re.M)
-                    if m:
-                        found[k] = kbd_clean(m.group(1))
-                        break
-            return found
-    return found
-
-
-def cmd_kbd_remember():
-    """Before an update: the keyboard layout in use now (set by hand in hyprland.lua or niri's config, or by another
-    tool) is kept in hypr.json when the Settings app has none, so the update does not put the keyboard back to US.
-    Hyprland is asked first; when it cannot answer (niri, a terminal without Hyprland, a getoption that answers in
-    another shape), the config files are read."""
-    s = load()
-    if s["kbd"].get("layouts"):
-        return
-    k = {}
-    if not k:
-        k = kbd_from_files()
-    if not k.get("layouts"):
-        return
-    s["kbd"]["layouts"] = k["layouts"]
-    s["kbd"]["variants"] = k.get("variants", "")
-    s["kbd"]["options"] = k.get("options", "")
-    save(s)
-    print("Keyboard layout kept: " + k["layouts"])
-
-
 def cmd_kbd_options(opts):
     if opts and not re.fullmatch(r"[a-z0-9_:,]+", opts):
         die("bad options")
@@ -977,7 +875,7 @@ def main(a):
         "state": (0, cmd_state), "set": (2, cmd_set), "border-mode": (1, cmd_border_mode),
         "border-color": (2, cmd_border_color), "anim-enabled": (1, cmd_anim_enabled),
         "anim-speed": (1, cmd_anim_speed), "monitor-save-all": (0, cmd_monitor_save_all), "anim-style": (1, cmd_anim_style), "binds": (0, cmd_binds), "bind-add": (2, cmd_bind_add), "bind-off": (1, cmd_bind_off), "bind-on": (1, cmd_bind_on),
-        "kbd-remember": (0, cmd_kbd_remember),
+
         "bind-del": (1, cmd_bind_del), "keycheck": (0, cmd_keycheck), "keycheck-fix": (0, lambda: cmd_keycheck("fix")), "autostart": (0, cmd_autostart), "autostart-add": (1, cmd_autostart_add),
         "autostart-del": (1, cmd_autostart_del),
         "monitors": (0, cmd_monitors), "monitor-apply": (4, cmd_monitor_apply),

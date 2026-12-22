@@ -34,7 +34,7 @@ PanelWindow {
     Timer { id: settle; interval: 600; onTriggered: osd.ready = true }
 
     visible: shown || t > 0.01
-    // niri: blur behind it (Hyprland blurs this layer with its own rule)
+    // niri: blur behind it
     NiriBlur { win: osd; items: [osdBg]; radius: Look.sq ? 0 : (osdBg.radius); on: osd.t > 0.4; visual: true; tick: osd.t }
     color: "transparent"
     anchors { bottom: true }

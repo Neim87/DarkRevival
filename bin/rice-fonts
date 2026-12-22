@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Installs the fonts DarkShadow's Shell uses (Google Sans Flex and Google Sans Code, Inter, Rubik, Material Symbols
 # Rounded and the six lock screen clock fonts) for the current user.
-# Works on any distro (NixOS too): files go to ~/.local/share/fonts, no root needed.
+# Files go to ~/.local/share/fonts, no root needed.
 #   rice-fonts           install what is missing
 #   rice-fonts status    show what is installed
 set -euo pipefail
@@ -58,28 +58,6 @@ CLOCK_FONTS=(
   "Big Shoulders Display|$GF/bigshouldersdisplay/BigShouldersDisplay%5Bwght%5D.ttf|BigShouldersDisplay-Variable.ttf"
 )
 
-# Japanese, Korean and Chinese text (Settings > System > Languages): Noto Sans CJK for that language, three weights
-# (about 13 MB). rice-fonts cjk ja|ko|zh-CN  (exit 0: there now, 2: it was there already, 1: could not download)
-CJK_URL="https://raw.githubusercontent.com/notofonts/noto-cjk/f8d157532fbfaeda587e826d4cd5b21a49186f7c/Sans/SubsetOTF"
-if [ "${1:-}" = "cjk" ]; then
-  case "${2:-}" in
-    ja*) sub=JP; lc=ja ;; ko*) sub=KR; lc=ko ;; zh-TW|zh-HK) sub=TC; lc=zh-tw ;; zh*) sub=SC; lc=zh-cn ;;
-    *) echo "rice-fonts cjk ja|ko|zh-CN" >&2; exit 1 ;;
-  esac
-  if fc-list ":lang=$lc" family 2>/dev/null | grep -q .; then echo "Fonts for $lc: already installed"; exit 2; fi
-  command -v curl >/dev/null || { echo "rice-fonts: curl is needed" >&2; exit 1; }
-  mkdir -p "$dir/cjk"
-  ok=0
-  for w in Regular Medium Bold; do
-    f="NotoSans$sub-$w.otf"
-    if fetch "$CJK_URL/$sub/$f" "$f" "$dir/cjk/$f"; then ok=1; fi
-  done
-  [ "$ok" = 1 ] || { echo "Fonts for $lc: could not download"; exit 1; }
-  fc-cache -f "$dir" >/dev/null 2>&1 || true
-  echo "Fonts for $lc: installed (Noto Sans $sub)"
-  exit 0
-fi
-
 if [ "${1:-}" = "status" ]; then
   for f in "Google Sans Flex" "Google Sans Code" Inter Rubik "Material Symbols Rounded" "Bebas Neue" Orbitron Outfit "Space Grotesk" Unbounded "Big Shoulders Display"; do if has "$f"; then echo "$f: installed"; else echo "$f: missing"; fi; done
   exit 0
@@ -88,7 +66,7 @@ fi
 command -v curl >/dev/null || { echo "rice-fonts: curl is needed" >&2; exit 1; }
 # fontconfig does the installing (fc-cache) and the checking (fc-list): without it, nothing here can say "installed"
 if ! command -v fc-list >/dev/null; then
-  echo "rice-fonts: fontconfig is missing (it installs and lists fonts): install it (Arch: fontconfig, Debian: fontconfig, Fedora: fontconfig)" >&2
+  echo "rice-fonts: fontconfig is missing (it installs and lists fonts): sudo pacman -S fontconfig" >&2
   exit 1
 fi
 mkdir -p "$dir"
@@ -150,7 +128,7 @@ else
   fi
 fi
 
-# icons: JetBrains Mono Nerd Font and Symbols Nerd Font (packaged on Arch and NixOS, not on Fedora)
+# icons: JetBrains Mono Nerd Font and Symbols Nerd Font
 NF="https://github.com/ryanoasis/nerd-fonts/releases/download/$NERD_TAG"
 for e in "JetBrainsMono Nerd Font|JetBrainsMono|JetBrainsMonoNerdFont-*.ttf" "Symbols Nerd Font|NerdFontsSymbolsOnly|SymbolsNerdFont-*.ttf"; do
   IFS='|' read -r fam pkg pat <<<"$e"

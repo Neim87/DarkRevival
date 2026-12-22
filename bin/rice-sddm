@@ -22,12 +22,8 @@ OLDCONF="$CONFD/10-darkshadow-shell.conf"   # where V4.37 put it
 MAIN=/etc/sddm.conf
 PREV="$CONFD/.darkshadow-shell-previous"     # the line of sddm.conf it switched off
 U="$THEME/user"
-# NixOS (programs.shadows-shell.sddm = true): the theme is in the Nix store, your part in /var/lib
-NIXU=/var/lib/darkshadow-shell-sddm
-[ -d "$NIXU" ] && U="$NIXU"
 
 repo() { local r; r="$(cat "$HOME/.config/rice/repo" 2>/dev/null)"; [ -d "$r/sddm/$NAME" ] && echo "$r" && return; [ -d "$HOME/shadows-shell/sddm/$NAME" ] && echo "$HOME/shadows-shell"; }
-is_nixos() { [ -e /etc/NIXOS ] || grep -qi '^ID=nixos' /etc/os-release 2>/dev/null; }
 have_sddm() { command -v sddm >/dev/null 2>&1 || [ -x /usr/bin/sddm ]; }
 dm_now() { [ -L /etc/systemd/system/display-manager.service ] || return 0; local l; l="$(readlink -f /etc/systemd/system/display-manager.service 2>/dev/null)"; l="${l##*/}"; echo "${l%.service}"; }
 theme_now() {
@@ -46,38 +42,25 @@ sudo_run() {
   elif command -v pkexec >/dev/null 2>&1; then pkexec "$@"
   else sudo "$@"; fi
 }
-pkg_cmd() {
-  . /etc/os-release 2>/dev/null
-  case " ${ID:-} ${ID_LIKE:-} " in
-    *" artix "*) echo "sudo pacman -S --needed sddm sddm-\$(rice-sys init) qt6-svg qt6-declarative" ;;
-    *" arch "*|*" cachyos "*|*" endeavouros "*|*" manjaro "*) echo "sudo pacman -S --needed sddm qt6-svg qt6-declarative" ;;
-    *" fedora "*) echo "sudo dnf install sddm" ;;
-    *" gentoo "*|*" funtoo "*) echo "sudo emerge --noreplace x11-misc/sddm dev-qt/qtsvg dev-qt/qtdeclarative" ;;
-    *" debian "*|*" ubuntu "*) echo "sudo apt install sddm" ;;
-    *" opensuse"*|*" suse "*) echo "sudo zypper install sddm" ;;
-    *" nixos "*) echo "services.displayManager.sddm.enable = true;  (in configuration.nix)" ;;
-    *) echo "install the sddm package of your distro" ;;
-  esac
-}
+pkg_cmd() { echo "sudo pacman -S --needed sddm qt6-svg qt6-declarative"; }
 
 state() {
   local inst=false cur in_use=false w=false
   [ -f "$THEME/Main.qml" ] && inst=true
-  [ "$U" = "$NIXU" ] && inst=true
   cur="$(theme_now)"; [ "$cur" = "$NAME" ] && in_use=true
   [ -w "$U" ] && w=true
   # the update brought a newer theme than the one in /usr/share (putting it in again needs the password)
   local r out=false f; r="$(repo)"
-  if [ "$inst" = true ] && [ -n "$r" ] && [ "$U" != "$NIXU" ]; then
+  if [ "$inst" = true ] && [ -n "$r" ]; then
     # every file root-install puts in, not only the .qml ones: a new clock in theme.conf is a new theme too
     for f in "$r/sddm/$NAME"/*.qml "$r/sddm/$NAME"/*.desktop "$r/sddm/$NAME"/theme.conf "$r/sddm/$NAME"/*.png; do
       [ -f "$f" ] || continue
       cmp -s "$f" "$THEME/${f##*/}" || out=true
     done
   fi
-  printf '{"sddm": %s, "installed": %s, "outdated": '"$out"', "in_use": %s, "theme": "%s", "dm": "%s", "writable": %s, "nixos": %s, "repo": %s, "pkg": "%s"}\n' \
+  printf '{"sddm": %s, "installed": %s, "outdated": '"$out"', "in_use": %s, "theme": "%s", "dm": "%s", "writable": %s, "repo": %s, "pkg": "%s"}\n' \
     "$(have_sddm && echo true || echo false)" "$inst" "$in_use" "$cur" "$(dm_now)" "$w" \
-    "$(is_nixos && echo true || echo false)" "$([ -n "$(repo)" ] && echo true || echo false)" "$(pkg_cmd | sed 's/"/\\"/g')"
+    "$([ -n "$(repo)" ] && echo true || echo false)" "$(pkg_cmd | sed 's/"/\\"/g')"
 }
 
 # ---------------- as root (through sudo / pkexec) ----------------
@@ -110,22 +93,6 @@ root_install() {   # root-install SRC USER [use-sddm]
   if [ "${3:-}" = use-sddm ]; then
     if [ -d /run/systemd/system ] && command -v systemctl >/dev/null 2>&1; then
       systemctl enable --force sddm.service && echo "SDDM starts at the next boot"
-    elif [ -x /etc/init.d/display-manager ] && [ ! -x /etc/init.d/sddm ]; then
-      # Gentoo (OpenRC): one display-manager service, and the program it starts is set in its conf.d file
-      # (xdm when nothing was chosen). V6.84: before, the service was turned on and started with xdm, so no SDDM
-      # came at boot, and starting it right away took the screen from the running session
-      local dmf=/etc/conf.d/display-manager
-      [ -f "$dmf" ] && [ ! -f "$dmf.bak-darkshadow" ] && cp -f "$dmf" "$dmf.bak-darkshadow"
-      if grep -qE '^[[:space:]]*DISPLAYMANAGER=' "$dmf" 2>/dev/null; then
-        sed -i -E 's/^[[:space:]]*DISPLAYMANAGER=.*/DISPLAYMANAGER="sddm"/' "$dmf"
-      else
-        printf 'DISPLAYMANAGER="sddm"\n' >>"$dmf"
-      fi
-      rc-update add display-manager default >/dev/null 2>&1 || rc-update show default 2>/dev/null | grep -qw display-manager
-      echo "SDDM starts at the next boot"
-    elif [ -x "$(dirname "$0")/rice-sys" ]; then
-      # no systemd (Artix: OpenRC, runit, s6, dinit): needs Artix's sddm-<init> package, the installer puts it in
-      "$(dirname "$0")/rice-sys" service-enable "sddm|display-manager|xdm" && echo "SDDM starts at the next boot"
     fi
   fi
   echo "installed"
@@ -144,7 +111,6 @@ root_remove() {
 # ---------------- as you ----------------
 install() {
   local r; r="$(repo)"
-  is_nixos && { echo "NixOS: set programs.shadows-shell.sddm = true; in configuration.nix and rebuild; nothing was changed"; exit 3; }
   [ -n "$r" ] || { echo "the shell's folder was not found (~/.config/rice/repo)"; exit 1; }
   have_sddm || echo "SDDM is not installed yet: $(pkg_cmd)"
   sudo_run "$(readlink -f "$0")" root-install "$r/sddm/$NAME" "$(id -un)" ${1:-} || exit 1

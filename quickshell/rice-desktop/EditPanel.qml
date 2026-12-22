@@ -156,11 +156,11 @@ Item {
         { k: "title", n: "Window", i: "title", g: "" }, { k: "media", n: "Music", i: "music_note", g: "" },
         { k: "tray", n: "Tray", i: "more_horiz", g: "" },
         { k: "volume", n: "Volume", i: "volume_up", g: "" }, { k: "network", n: "Wi-Fi", i: "wifi", g: "" },
-        { k: "bluetooth", n: "Bluetooth", i: "bluetooth", g: "" }, { k: "battery", n: "Battery", i: "battery_full", g: "" },
+        { k: "bluetooth", n: "Bluetooth", i: "bluetooth", g: "" },
         { k: "notifications", n: "Notifications", i: "notifications", g: "" }, { k: "power", n: "Power", i: "power_settings_new", g: "" },
         { k: "island", n: "Island (clock)", i: "schedule", g: "" }
     ]
-    function lay() { return bc.layout ? bc.layout : { left: ["launcher", "workspaces", "title"], center: ["island"], right: ["music", "tray", "volume", "bluetooth", "network", "battery", "notifications", "power"] } }
+    function lay() { return bc.layout ? bc.layout : { left: ["launcher", "workspaces", "title"], center: ["island"], right: ["music", "tray", "volume", "bluetooth", "network", "notifications", "power"] } }
     function hasMod(k) { const l = lay(); return (l.left || []).indexOf(k) >= 0 || (l.center || []).indexOf(k) >= 0 || (l.right || []).indexOf(k) >= 0 }
     function toggleMod(k) {
         const l = JSON.parse(JSON.stringify(lay()))
@@ -672,7 +672,7 @@ Item {
                     columns: 3
                     spacing: 6
                     Repeater {
-                        model: [["pin", "Pin", "keep", 0xF0403], ["launcher", "All apps", "apps", 0xF003B], ["music", "Music", "music_note", 0xF075A], ["clock", "Clock", "schedule", 0xF0954], ["battery", "Battery", "battery_full", 0xF0079],
+                        model: [["pin", "Pin", "keep", 0xF0403], ["launcher", "All apps", "apps", 0xF003B], ["music", "Music", "music_note", 0xF075A], ["clock", "Clock", "schedule", 0xF0954],
                                 ["volume", "Volume", "volume_up", 0xF057E], ["network", "Wi-Fi", "wifi", 0xF05A9], ["bluetooth", "Bluetooth", "bluetooth", 0xF00AF],
                                 ["weather", "Weather", "partly_cloudy_day", 0xF0595], ["sysmon", "CPU & RAM", "memory", 0xF035B], ["search", "App search", "search", 0xF0349],
                                 ["notifications", "Notifications", "notifications", 0xF009A], ["control", "Control center", "tune", 0xF062E], ["power", "Session", "power_settings_new", 0xF0425]]
@@ -726,7 +726,7 @@ Item {
                             required property int index
                             readonly property bool appsPart: modelData === "apps"
                             readonly property var info: ({ apps: ["Apps", 0xF003B, "apps"], pin: ["Pin", 0xF0403, "keep"], launcher: ["All apps", 0xF003B, "apps"], music: ["Music", 0xF075A, "music_note"],
-                                clock: ["Clock", 0xF0954, "schedule"], battery: ["Battery", 0xF0079, "battery_full"], volume: ["Volume", 0xF057E, "volume_up"], network: ["Wi-Fi", 0xF05A9, "wifi"],
+                                clock: ["Clock", 0xF0954, "schedule"], volume: ["Volume", 0xF057E, "volume_up"], network: ["Wi-Fi", 0xF05A9, "wifi"],
                                 bluetooth: ["Bluetooth", 0xF00AF, "bluetooth"], weather: ["Weather", 0xF0595, "partly_cloudy_day"], sysmon: ["CPU & RAM", 0xF035B, "memory"], search: ["App search", 0xF0349, "search"],
                                 notifications: ["Notifications", 0xF009A, "notifications"], control: ["Control center", 0xF062E, "tune"], power: ["Session", 0xF0425, "power_settings_new"] })[modelData] || [modelData, 0x3F, "help"]
                             height: 34

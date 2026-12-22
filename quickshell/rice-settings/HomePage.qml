@@ -359,15 +359,6 @@ Item {
             }
 
             ToggleRow {
-                label: I18n.t("Bar transparency")
-                desc: I18n.t("Translucent bar with blur; off makes it solid")
-                checked: page.ctl.st.transparent === true
-                onToggled: function(v) {
-                    page.ctl.setSt("transparent", v)
-                    page.ctl.run(["transparency", v ? "on" : "off"])
-                }
-            }
-            ToggleRow {
                 label: I18n.t("Window blur")
                 desc: I18n.t("Blur behind the bar, notifications and see-through windows")
                 checked: page.ctl.hv["decoration.blur.enabled"] !== false
@@ -392,7 +383,7 @@ Item {
 
             SliderRow {
                 label: I18n.t("Settings scroll speed")
-                desc: I18n.t("Wheel and touchpad scrolling in this window")
+                desc: I18n.t("Wheel scrolling in this window")
                 from: 0.3; to: 3; step: 0.05; decimals: 2; unit: "x"
                 value: Prefs.scroll
                 onCommitted: function(v) { Prefs.setScroll(v) }
@@ -454,7 +445,7 @@ Item {
                 }
             }
 
-            SectionTitle { text: I18n.t("Mouse & touchpad"); sub: I18n.t("System-wide, for every app.") }
+            SectionTitle { text: I18n.t("Mouse"); sub: I18n.t("System-wide, for every app.") }
 
             SliderRow {
                 label: I18n.t("Mouse wheel speed")
@@ -462,25 +453,6 @@ Item {
                 from: 0.2; to: 3; step: 0.1; decimals: 1; unit: "x"
                 value: page.ctl.hv["input.scroll_factor"] !== undefined ? page.ctl.hv["input.scroll_factor"] : 1
                 onCommitted: function(v) { page.ctl.hset("input.scroll_factor", Math.round(v * 10) / 10) }
-            }
-            SliderRow {
-                label: I18n.t("Touchpad scroll speed")
-                desc: I18n.t("Two-finger scrolling, everywhere")
-                from: 0.2; to: 3; step: 0.1; decimals: 1; unit: "x"
-                value: page.ctl.hv["input.touchpad.scroll_factor"] !== undefined ? page.ctl.hv["input.touchpad.scroll_factor"] : 1
-                onCommitted: function(v) { page.ctl.hset("input.touchpad.scroll_factor", Math.round(v * 10) / 10) }
-            }
-            ToggleRow {
-                label: I18n.t("Natural scrolling")
-                desc: I18n.t("Touchpad: content follows your fingers, like a phone")
-                checked: page.ctl.hv["input.touchpad.natural_scroll"] === true
-                onToggled: function(v) { page.ctl.hset("input.touchpad.natural_scroll", v) }
-            }
-            ToggleRow {
-                label: I18n.t("Tap to click")
-                desc: I18n.t("Touchpad: a light tap is a click")
-                checked: page.ctl.hv["input.touchpad.tap-to-click"] !== false
-                onToggled: function(v) { page.ctl.hset("input.touchpad.tap-to-click", v) }
             }
             SliderRow {
                 label: I18n.t("Pointer speed")

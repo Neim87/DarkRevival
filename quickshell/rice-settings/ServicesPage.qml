@@ -26,9 +26,9 @@ Item {
         { k: "mic", n: "Microphone", g: "\uf130", need: "wpctl", offText: "Muted" },
         { k: "network", n: "Networking", g: "\uf0e8", need: "nmcli" },
         { k: "airplane", n: "Airplane mode", g: "\uf072", need: "nmcli" },
-        { k: "dnd", n: "Do Not Disturb", g: "\uf1f6", need: "swaync-client" },
+        { k: "dnd", n: "Do Not Disturb", g: "\uf1f6", need: "" },
         { k: "awake", n: "Keep awake", g: "\uf0f4", need: "" },
-        { k: "nightlight", n: "Night light", g: "\uf186", need: "hyprsunset" }
+        { k: "nightlight", n: "Night light", g: "\uf186", need: "gammastep" }
     ]
     function svSet(k, on) {
         const n = Object.assign({}, sv); n[k] = on
@@ -146,7 +146,7 @@ Item {
             width: flick.width
             spacing: 10
 
-            SectionTitle { topPadding: 0; text: I18n.t("Switches"); sub: I18n.t("Turn things on and off for this computer. Night light needs ") + (Quickshell.env("NIRI_SOCKET") ? "gammastep" : "hyprsunset") + "." }
+            SectionTitle { topPadding: 0; text: I18n.t("Switches"); sub: I18n.t("Turn things on and off for this computer. Night light needs ") + "gammastep" + "." }
             Grid {
                 id: swGrid
                 width: parent.width
@@ -203,7 +203,7 @@ Item {
                 }
             }
             SliderRow {
-                visible: page.sv.have && page.sv.have.hyprsunset === true
+                visible: page.sv.have && page.sv.have.gammastep === true
                 label: I18n.t("Night light warmth")
                 desc: I18n.t("Lower is warmer (more orange)")
                 from: 2500; to: 6500; step: 100; unit: " K"

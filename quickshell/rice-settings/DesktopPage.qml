@@ -13,7 +13,6 @@ Item {
         { key: "usercard", label: I18n.t("User card"), icon: "", desc: I18n.t("Greeting and date") },
         { key: "calendar", label: I18n.t("Calendar"), icon: "", desc: I18n.t("Month view") },
         { key: "visualizer", label: I18n.t("Visualizer"), icon: "\uf001", desc: I18n.t("See-through, at the bottom") },
-        { key: "battery", label: I18n.t("Battery"), icon: "\uf240", desc: I18n.t("Charge and time left") },
         { key: "todo", label: I18n.t("To-do"), icon: "\uf14a", desc: I18n.t("Tasks to tick off") },
         { key: "focus", label: I18n.t("Focus timer"), icon: "\uf017", desc: I18n.t("Work and break timer") },
         { key: "notes", label: I18n.t("Note"), icon: "\uf249", desc: I18n.t("A note on the desktop") },
@@ -42,7 +41,7 @@ Item {
     function wv(id, key, d) { const w = page.ctl.dst.widgets; return w && w[id] && w[id][key] !== undefined ? w[id][key] : d }
     property color accent: "#9ec9bd"
     Process {
-        command: ["bash", "-c", "sed -n 's/^@define-color accent *\\(#[0-9a-fA-F]\\{6\\}\\).*/\\1/p' \"$HOME/.config/waybar/colors.css\" 2>/dev/null | head -1"]
+        command: ["bash", "-c", "sed -n 's/^@define-color accent *\\(#[0-9a-fA-F]\\{6\\}\\).*/\\1/p' \"$HOME/.config/rice/colors.css\" 2>/dev/null | head -1"]
         running: true
         stdout: StdioCollector { onStreamFinished: { const t = text.trim(); if (/^#[0-9a-fA-F]{6}$/.test(t)) page.accent = t } }
     }
@@ -234,7 +233,7 @@ Item {
             }
             SliderRow {
                 label: I18n.t("See-through terminal")
-                desc: I18n.t("How much of what is behind the terminal (kitty) shows through. Blur behind it: Settings > Hyprland > Blur. Off in Light mode and in gaming mode without blur")
+                desc: I18n.t("How much of what is behind the terminal (kitty) shows through. Blur behind it: Settings > niri > Blur. Off in Light mode and in gaming mode without blur")
                 from: 0; to: 70; step: 5; decimals: 0; unit: "%"
                 value: Math.round((1 - (page.ctl.dst.terminalOpacity !== undefined ? Number(page.ctl.dst.terminalOpacity) : 0.6)) * 100)
                 onCommitted: function(x) {
@@ -245,7 +244,7 @@ Item {
             }
             SliderRow {
                 label: I18n.t("Transparency of the widgets")
-                desc: I18n.t("How much of the wallpaper shows through the cards (with blur: frosted glass), on Hyprland and niri")
+                desc: I18n.t("How much of the wallpaper shows through the cards (with blur: frosted glass)")
                 from: 0; to: 80; step: 5; decimals: 0; unit: "%"
                 value: Math.round((1 - (page.ctl.dst.widgetOpacity !== undefined ? Number(page.ctl.dst.widgetOpacity) : 1)) * 100)
                 onCommitted: function(x) {
@@ -288,8 +287,6 @@ Item {
                 Column {
                     id: tvCol
                     width: parent.width; spacing: 8
-                    ToggleRow { visible: !page.ctl.niri; label: I18n.t("Super alone opens it"); desc: I18n.t("Press Super and let go (Super + a key still does what it did)")
-                        checked: tvs.c.super === true; onToggled: function(v) { tvs.setv("super", v ? "on" : "off") } }
                     ToggleRow { label: I18n.t("Live pictures of the windows"); desc: I18n.t("Off: their icons (lighter)")
                         checked: tvs.c.live !== false; onToggled: function(v) { tvs.setv("live", v ? "on" : "off") } }
                     ToggleRow { label: I18n.t("Empty workspaces too"); desc: I18n.t("Off: only the workspaces with windows")

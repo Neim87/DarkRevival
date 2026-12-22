@@ -4,8 +4,8 @@
   rice-services state                     JSON for the settings app
   rice-services set KEY on|off            wifi bluetooth sound mic airplane network dnd awake nightlight
   rice-services unit NAME start|stop|restart
-  rice-services is KEY                    "true" / "false", for the notification center
-  rice-services toggle KEY                flip a switch (the notification center buttons use this)
+  rice-services is KEY                    "true" / "false"
+  rice-services toggle KEY                flip a switch
   rice-services bar                       {network, wifi, bluetooth, dnd}: the little the bar shows, cheap (V4.96)
   rice-services session lock|suspend|logout|reboot|poweroff   (the last three ask first)
 """
@@ -65,21 +65,11 @@ def muted(target):
     return "MUTED" in out(["wpctl", "get-volume", target])
 
 
-def shell_notify():
-    """the shell shows notifications itself (rice-cc engine shell): Do Not Disturb lives in cc.json"""
+def dnd_on():
     try:
-        return json.load(open(os.path.expanduser("~/.config/rice/cc.json"))).get("engine") == "shell"
+        return json.load(open(os.path.expanduser("~/.config/rice/cc.json"))).get("dnd") is True
     except Exception:
         return False
-
-
-def dnd_on():
-    if shell_notify():
-        try:
-            return json.load(open(os.path.expanduser("~/.config/rice/cc.json"))).get("dnd") is True
-        except Exception:
-            return False
-    return out(["swaync-client", "-D", "-sw"], 2) == "true"
 
 
 def awake_on():
@@ -90,16 +80,9 @@ def awake_on():
         return False
 
 
-NIRI = bool(os.environ.get("NIRI_SOCKET"))
-
-
 def night_on():
-    # Hyprland: hyprsunset; niri: gammastep (niri has the gamma protocol it uses, not Hyprland's)
-    for n in ("hyprsunset", "gammastep"):
-        r = run(["pgrep", "-x", n])
-        if r and r.returncode == 0:
-            return True
-    return False
+    r = run(["pgrep", "-x", "gammastep"])
+    return bool(r and r.returncode == 0)
 
 
 def unit_state(name, scope):
@@ -113,8 +96,7 @@ def unit_state(name, scope):
 
 
 def state():
-    have = {t: shutil.which(t) is not None for t in ("nmcli", "bluetoothctl", "wpctl", "swaync-client", "hyprsunset", "systemctl")}
-    have["hyprsunset"] = shutil.which("gammastep") is not None     # the night light (Settings shows it by this name)
+    have = {t: shutil.which(t) is not None for t in ("nmcli", "bluetoothctl", "wpctl", "gammastep", "systemctl")}
     s = {
         "have": have,
         "wifi": wifi_on() if have["nmcli"] else False,
@@ -122,7 +104,7 @@ def state():
         "bluetooth": bt_on() if have["bluetoothctl"] else False,
         "sound": (not muted("@DEFAULT_AUDIO_SINK@")) if have["wpctl"] else False,
         "mic": (not muted("@DEFAULT_AUDIO_SOURCE@")) if have["wpctl"] else False,
-        "dnd": dnd_on() if (have["swaync-client"] or shell_notify()) else False,
+        "dnd": dnd_on(),
         "awake": awake_on(),
         "nightlight": night_on(),
     }
@@ -160,10 +142,7 @@ def bar_state():
             s["bluetooth"] = bt.strip() == "b true"
     elif shutil.which("bluetoothctl"):
         s["bluetooth"] = bt_on()
-    if shell_notify():
-        s["dnd"] = dnd_on()
-    elif shutil.which("swaync-client"):
-        s["dnd"] = dnd_on()
+    s["dnd"] = dnd_on()
     print(json.dumps(s))
 
 
@@ -190,24 +169,18 @@ def setv(key, on):
                 run(["rfkill", "unblock", "bluetooth"])
             run(["bluetoothctl", "power", "on"], 8)
     elif key == "dnd":
-        if shell_notify():
-            run([BIN + "/rice-cc", "dnd", "on" if on else "off"])
-        else:
-            run(["swaync-client", "-dn" if on else "-df", "-sw"])
+        run([BIN + "/rice-cc", "dnd", "on" if on else "off"])
     elif key == "awake":
         if awake_on() != on:
             run([BIN + "/rice-hotcorner", "awake"], 6)
     elif key == "nightlight":
-        run(["pkill", "-x", "hyprsunset"])
         run(["pkill", "-x", "gammastep"])
         try:
             t = int(open(NIGHT).read().strip() or 4500)
         except Exception:
             t = 4500
-        if on and NIRI and shutil.which("gammastep"):
+        if on and shutil.which("gammastep"):
             bg(["gammastep", "-m", "wayland", "-O", str(t)])
-        elif on and shutil.which("hyprsunset"):
-            bg(["hyprsunset", "-t", str(t)])
     else:
         sys.exit("unknown switch: " + key)
 
@@ -234,8 +207,6 @@ def confirm(question):
 
 
 def session(what):
-    if not shell_notify():
-        run(["swaync-client", "-cp", "-sw"])     # close the notification center first
     if what == "lock":
         rp = os.path.expanduser("~/.local/bin/rice-power")
         if os.path.exists(rp):
@@ -269,8 +240,7 @@ def main(a):
     elif cmd == "is" and len(a) > 2:
         print("true" if is_on(a[2]) else "false")
     elif cmd == "toggle" and len(a) > 2:
-        st = os.environ.get("SWAYNC_TOGGLE_STATE", "")
-        setv(a[2], (st == "true") if st in ("true", "false") else not is_on(a[2]))
+        setv(a[2], not is_on(a[2]))
     elif cmd == "bar":
         bar_state()
     elif cmd == "session" and len(a) > 2:

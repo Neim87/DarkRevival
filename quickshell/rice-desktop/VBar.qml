@@ -3,7 +3,6 @@ import Quickshell.Io
 import Quickshell.Wayland
 import Quickshell.Services.Mpris
 import Quickshell.Services.Pipewire
-import Quickshell.Services.UPower
 import Quickshell.Services.SystemTray
 import Quickshell.Widgets
 import QtQuick
@@ -58,7 +57,7 @@ PanelWindow {
     readonly property int nws: bc.workspaces ? bc.workspaces : 5
     function noClock(l) { return (l || []).map(function(m) { return m === "clock" ? "island" : m }) }
     readonly property var lay: bc.layout ? ({ top: noClock(bc.layout.left), mid: noClock(bc.layout.center), bottom: noClock(bc.layout.right) })
-        : ({ top: ["launcher", "workspaces"], mid: ["island"], bottom: ["music", "tray", "volume", "bluetooth", "network", "battery", "notifications", "power"] })
+        : ({ top: ["launcher", "workspaces"], mid: ["island"], bottom: ["music", "tray", "volume", "bluetooth", "network", "notifications", "power"] })
     function run(cmd) { Quickshell.execDetached(["bash", "-c", cmd]) }
     // the pop-up menus open beside the bar, level with the icon that opened them: "X Y" for rice-wifi and the others
     function menuX() { return atRight ? (vb.screen ? vb.screen.width - 260 : 1660) : 260 }
@@ -155,11 +154,6 @@ PanelWindow {
     PwObjectTracker { objects: [vb.sink] }
     readonly property real vol: Vol.of(sink)
     readonly property bool muted: sink && sink.audio ? sink.audio.muted : false
-    readonly property var batt: UPower.displayDevice
-    readonly property bool hasBatt: batt && batt.isPresent && batt.isLaptopBattery
-    readonly property real battPct: batt ? Math.round(batt.percentage * 100) : 0
-    readonly property bool charging: batt && (batt.state === UPowerDeviceState.Charging || batt.state === UPowerDeviceState.FullyCharged)
-    readonly property bool plugged: hasBatt && !UPower.onBattery
     readonly property var svc: BarSvc.state
     Binding { target: BarSvc; property: "sideShown"; value: vb.on }
     property var now: new Date()
@@ -242,8 +236,8 @@ PanelWindow {
         Zone { id: zBot; mods: vb.lay.bottom || []; y: parent.height - height - (vb.zoned || vb.pills ? 0 : 10) }
     }
 
-    // a module with nothing to show right now takes no room (music without a player, a battery on a desktop)
-    function modShows(n) { return n === "media" ? player !== null : (n === "battery" ? hasBatt : true) }
+    // a module with nothing to show right now takes no room (music without a player)
+    function modShows(n) { return n === "media" ? player !== null : true }
     function compFor(n) {
         switch (n) {
         case "launcher": return cLauncher
@@ -254,7 +248,6 @@ PanelWindow {
         case "volume": return cVolume
         case "network": return cNet
         case "bluetooth": return cBt
-        case "battery": return cBatt
         case "notifications": return cNotif
         case "power": return cPower
         case "visualizer": return cViz
@@ -399,13 +392,6 @@ PanelWindow {
     Component { id: cBt
         Btn { id: bbtn; icon: vb.svc.bluetooth ? "bluetooth" : "bluetooth_disabled"; glyph: String.fromCodePoint(vb.svc.bluetooth ? 0xF00AF : 0xF00B2); tint: vb.svc.bluetooth ? vb.fg : vb.dim
             onHit: function(m) { vb.run("\"$HOME/.local/bin/rice-bluetooth\" " + vb.menuAt(bbtn)) } }
-    }
-    Component { id: cBatt
-        Column { visible: vb.hasBatt; spacing: 1
-            MIcon { anchors.horizontalCenter: parent.horizontalCenter; size: 17; color: !vb.charging && vb.battPct <= 15 ? "#ff6b6b" : vb.fg
-                name: vb.charging ? "battery_charging_full" : "battery_full"; glyph: String.fromCodePoint(vb.charging ? 0xF0084 : 0xF0079) }
-            Text { anchors.horizontalCenter: parent.horizontalCenter; text: vb.battPct; color: vb.dim; font.family: Fonts.main; font.pixelSize: 10 }
-        }
     }
     Component { id: cNotif
         Btn { icon: vb.svc.dnd ? "notifications_off" : "notifications"; glyph: String.fromCodePoint(vb.svc.dnd ? 0xF009B : 0xF009A); tint: vb.svc.dnd ? vb.dim : vb.fg

@@ -32,13 +32,8 @@ case "$1" in
         esac
       done <<<"$rice_lang_env"
       unset rice_lang_env
-      # the programs systemd starts (d-Bus, swaync) read the same at their next start
+      # the programs systemd starts (D-Bus) read the same at their next start
       "$HOME/.local/bin/rice-region" write-env 2>/dev/null || true
-    fi
-    # Japanese, Korean or Chinese chosen in Settings > Languages: their font, if it is not there yet (rice-fonts cjk)
-    if [ "$1" = start ]; then
-      l="$(grep -o '"lang": *"[^"]*"' "$HOME/.config/rice/settings-app.json" 2>/dev/null | sed 's/.*"\([^"]*\)"$/\1/')"
-      case "$l" in ja*|ko*|zh*) [ -x "$HOME/.local/bin/rice-fonts" ] && "$HOME/.local/bin/rice-fonts" cjk "$l" >/dev/null 2>&1 & ;; esac
     fi
     # a Flatpak app installed or taken away: the shell reads its apps when it starts, so it starts again (Settings
     # too: its lists are the same, closed while it is only waiting and on its next open). One restart per install

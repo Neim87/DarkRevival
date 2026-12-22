@@ -40,12 +40,12 @@ def T(colors, corners, shape, wavy, motion, bounce, bar, bar_op, widgets, notify
 
 
 FULL = {"left": ["launcher", "workspaces", "title"], "center": ["island"],
-        "right": ["music", "tray", "volume", "bluetooth", "network", "battery", "notifications", "power"]}
-CLEAN = {"left": ["workspaces", "title"], "center": ["island"], "right": ["tray", "volume", "network", "battery", "power"]}
-MAC = {"left": ["launcher", "title"], "center": ["island"], "right": ["tray", "volume", "network", "battery", "notifications"]}
+        "right": ["music", "tray", "volume", "bluetooth", "network", "notifications", "power"]}
+CLEAN = {"left": ["workspaces", "title"], "center": ["island"], "right": ["tray", "volume", "network", "power"]}
+MAC = {"left": ["launcher", "title"], "center": ["island"], "right": ["tray", "volume", "network", "notifications"]}
 GAMER = {"left": ["launcher", "workspaces", "sysmon"], "center": ["island"],
-         "right": ["visualizer", "tray", "volume", "network", "battery", "notifications", "power"]}
-ZEN = {"left": ["workspaces"], "center": ["island"], "right": ["volume", "battery", "power"]}
+         "right": ["visualizer", "tray", "volume", "network", "notifications", "power"]}
+ZEN = {"left": ["workspaces"], "center": ["island"], "right": ["volume", "power"]}
 
 PRESETS = {
     "shadow": P("DarkShadow", "The shell as it comes: the black hole, gold light from your wallpaper, the living island",

@@ -114,7 +114,7 @@ PanelWindow {
             "echo \"fx $(\"$HOME/.local/bin/rice-effects\" state 2>/dev/null | tr -d '\\n')\"",
             "echo \"mic $(wpctl get-volume @DEFAULT_AUDIO_SOURCE@ 2>/dev/null)\"",
             "echo \"dnd $(\"$HOME/.local/bin/rice-cc\" dnd state 2>/dev/null)\"",
-            "grep -q '\"engine\": *\"shell\"' \"$HOME/.config/rice/cc.json\" 2>/dev/null || { command -v swaync-client >/dev/null && echo \"nc $(timeout 2 swaync-client -c -sw 2>/dev/null)\"; }",
+            "echo \"nc $(cat \"$HOME/.cache/rice/notif-count\" 2>/dev/null)\"",
             "echo \"fpson $(\"$HOME/.local/bin/rice-fps\" state 2>/dev/null)\"",
             "echo \"br $(\"$HOME/.local/bin/rice-bright\" get 2>/dev/null)\"",
             "echo \"rp $(\"$HOME/.local/bin/rice-replay\" state 2>/dev/null)\""
@@ -170,7 +170,7 @@ PanelWindow {
     visible: open || (t > 0.01 && !closeT.done)
     // if the closing animation ever stalls (the compositor sent no frames for a moment), it still goes away
     Timer { id: closeT; property bool done: false; interval: 600; running: !open; onRunningChanged: if (running) done = false; onTriggered: done = true }
-    // niri: blur behind it (Hyprland blurs this layer with its own rule)
+    // niri: blur behind it
     NiriBlur { win: gp; items: [panel]; radius: Look.sq ? 0 : (panel.radius); on: gp.et > 0.15 && gp.blurOn; visual: true; tick: gp.et }
     color: "transparent"
     anchors { top: true; left: true; right: true; bottom: true }

@@ -387,7 +387,7 @@ PanelWindow {
     visible: open || (m3.p > 0.005 && !closeT.done)
     // if the closing animation ever stalls (the compositor sent no frames for a moment), it still goes away
     Timer { id: closeT; property bool done: false; interval: 600; running: !open; onRunningChanged: if (running) done = false; onTriggered: done = true }
-    // niri: blur behind the card (Hyprland blurs this layer with its own rule)
+    // niri: blur behind the card
     NiriBlur { win: ln; items: [ln.box]; radius: Look.sq ? 0 : (m3.card.radius); on: m3.p > 0.15; visual: true; tick: m3.p }
     readonly property Item box: m3.card
     color: "transparent"

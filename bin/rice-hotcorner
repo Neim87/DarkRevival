@@ -48,12 +48,7 @@ OPEN_CMD = CACHE + "/hotcorner-open"
 AWAKE_PID = CACHE + "/awake.pid"
 REC_PID = CACHE + "/record.pid"
 REC_INFO = CACHE + "/record.json"
-HYPR = HOME + "/.config/hypr"
-GAMING = HYPR + "/rice-gaming.lua"
-BLUR_LUA = HYPR + "/rice-hotcorner.lua"
-KEYS_LUA = HYPR + "/rice-keys.lua"
-HLUA = HYPR + "/hyprland.lua"
-WAYBAR_COLORS = HOME + "/.config/waybar/colors.css"
+COLORS = HOME + "/.config/rice/colors.css"
 
 
 def xdg_dir(name, fallback):
@@ -219,7 +214,7 @@ def alive(pidfile, want=""):
 
 def accent():
     try:
-        m = re.search(r"@define-color\s+accent\s+(#[0-9a-fA-F]{6})", open(WAYBAR_COLORS).read())
+        m = re.search(r"@define-color\s+accent\s+(#[0-9a-fA-F]{6})", open(COLORS).read())
         if m:
             return m.group(1)
     except Exception:
@@ -237,32 +232,17 @@ def bt_on():
     return code == 0 and re.search(r"Powered:\s*yes", out) is not None
 
 
-def shell_notify():
-    """the shell shows notifications itself (rice-cc engine shell): Do Not Disturb lives in cc.json, swaync is
-    not asked at all (swaync-client without -sw waits for swaync forever when it is not running)"""
+def dnd_on():
     try:
-        return json.load(open(os.path.expanduser("~/.config/rice/cc.json"))).get("engine") == "shell"
+        return json.load(open(os.path.expanduser("~/.config/rice/cc.json"))).get("dnd") is True
     except Exception:
         return False
-
-
-def dnd_on():
-    if shell_notify():
-        try:
-            return json.load(open(os.path.expanduser("~/.config/rice/cc.json"))).get("dnd") is True
-        except Exception:
-            return False
-    code, out = q(["swaync-client", "-D", "-sw"], timeout=2)
-    return code == 0 and out.strip() == "true"
 
 
 def gaming_on():
     if os.path.exists(DIR + "/gaming-on"):
         return True
-    try:
-        return "Gaming mode from the hot corner" in open(GAMING).read()
-    except Exception:
-        return False
+    return False
 
 
 def mic_muted():
@@ -291,7 +271,7 @@ def state():
         except Exception:
             rec = {"start": time.time()}
     tools = {t: shutil.which(t) is not None for t in
-             ("wf-recorder", "gpu-screen-recorder", "grim", "slurp", "wl-copy", "nmcli", "bluetoothctl", "wpctl", "swaync-client")}
+             ("wf-recorder", "gpu-screen-recorder", "grim", "slurp", "wl-copy", "nmcli", "bluetoothctl", "wpctl")}
     wl = walls()
     schemes, scheme = [], ""
     if "colors" in load().get("sections", []):
@@ -303,7 +283,7 @@ def state():
             pass
     out = {
         "schemes": schemes, "scheme": scheme,
-        "awake": bool(alive(AWAKE_PID, "rice-sys")), "recording": bool(rec), "rec_start": rec.get("start", 0),
+        "awake": bool(alive(AWAKE_PID, "systemd-inhibit")), "recording": bool(rec), "rec_start": rec.get("start", 0),
         "wifi": wifi_on(), "bluetooth": bt_on(), "dnd": dnd_on(), "gaming": gaming_on(), "mic_muted": mic_muted(),
         "recordings": recordings(), "rec_dir": REC_DIR, "walls": wl[0], "wall": wl[1], "shot_dir": SHOT_DIR, "accent": accent(), "tools": tools,
         "now": time.time(),
@@ -322,36 +302,15 @@ def unique(path):
     return path
 
 
-def apply_blur(c=None):
-    """The hot corner panel is gone (V4.52). Take its blur rule out of the Hyprland config, so no file is missing."""
-    changed = False
-    try:
-        h = open(HLUA).read()
-        n = re.sub(r'\n?[ \t]*require\("rice-hotcorner"\)[ \t]*', "", h)
-        if n != h:
-            # a truncate-then-write killed halfway leaves an empty main config: write next to it, then swap
-            with open(HLUA + ".tmp", "w") as fh:
-                fh.write(n)
-            os.replace(HLUA + ".tmp", HLUA)
-            changed = True
-    except FileNotFoundError:
-        pass
-    if os.path.exists(BLUR_LUA):
-        os.remove(BLUR_LUA)
-        changed = True
-    if changed:
-        q([os.path.expanduser("~/.local/bin/rice-wm"), "reload"])
-
-
 def toggle_awake():
-    pid = alive(AWAKE_PID, "rice-sys")
+    pid = alive(AWAKE_PID, "systemd-inhibit")
     if pid:
         os.kill(pid, signal.SIGTERM)
         os.remove(AWAKE_PID)
         notify("Keep Awake off", "Normal power management")
         return
     os.makedirs(CACHE, exist_ok=True)
-    # systemd-inhibit, or elogind-inhibit without systemd (rice-sys picks)
+    # systemd-inhibit (rice-sys)
     p = subprocess.Popen([os.path.expanduser("~/.local/bin/rice-sys"), "inhibit", "sleep", "infinity"],
                          stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
     open(AWAKE_PID, "w").write(str(p.pid))
@@ -1056,15 +1015,11 @@ def main(argv):
             else:
                 c[arg] = round(clamp(float(v), *FLOATS[arg]), 2)
         save(c)
-        if cmd == "reset" or arg in ("blur",):
-            apply_blur(c)
-    elif cmd == "apply":
-        apply_blur()
     elif cmd == "awake":
         toggle_awake()
     elif cmd == "dnd":
         cc = os.path.expanduser("~/.local/bin/rice-cc")
-        q([cc, "dnd", "toggle"] if os.access(cc, os.X_OK) else ["swaync-client", "-d", "-sw"])
+        q([cc, "dnd", "toggle"])
     elif cmd == "wifi":
         q(["nmcli", "radio", "wifi", "off" if wifi_on() else "on"], timeout=8)
     elif cmd == "bluetooth":

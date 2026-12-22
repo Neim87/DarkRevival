@@ -33,7 +33,7 @@ Singleton {
     // without palette.json (matugen never ran): the accent of the bar's colors, like Settings
     property string seed: "#a8c7fa"
     FileView {
-        path: t.home + "/.config/waybar/colors.css"
+        path: t.home + "/.config/rice/colors.css"
         watchChanges: true
         printErrors: false
         onFileChanged: reload()

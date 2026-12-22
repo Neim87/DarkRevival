@@ -86,10 +86,6 @@ Item {
     onVolChanged: if (ready && !ghost && on("island_volume")) show("volume", 1600)
     onMutedChanged: if (ready && !ghost && on("island_volume")) show("volume", 1600)
     onMicMutedChanged: if (ready && !ghost && on("island_volume")) show("mic", 1600)
-    // the charger: plugged in or out (UPower's "on battery", which also works when a laptop holds its battery
-    // below full and so never says "charging")
-    readonly property bool plugged: bar ? bar.plugged : false
-    onPluggedChanged: if (ready && !ghost && bar && bar.hasBatt && on("island_charge")) show("charge", 3200)
     readonly property int wsId: bar ? bar.focusedId : 1
     onWsIdChanged: if (ready && !ghost && on("island_ws") && flash !== "volume") show("ws", 1100)
     Connections {
@@ -181,7 +177,6 @@ Item {
         case "volume": case "mic": return 300
         case "ws": return Math.max(190, wsRow.implicitWidth + 40)
         case "rec": return recRow.implicitWidth + 30
-        case "charge": return 340
         }
         return idleRow.implicitWidth + 30
     }
@@ -365,126 +360,6 @@ Item {
                     text: isl.micMuted ? Tr.t("Microphone off") : Tr.t("Microphone on"); color: isl.pal ? isl.pal.fg : "white"; font.family: Fonts.main; font.pixelSize: 13; font.weight: Font.Medium }
                 Text { width: 30; anchors.verticalCenter: parent.verticalCenter; horizontalAlignment: Text.AlignRight; visible: isl.mode !== "mic"
                     text: isl.muted ? "0" : Math.round(isl.vol * 100); color: isl.pal ? isl.pal.fg : "white"; font.family: Fonts.numbers; font.pixelSize: 13; font.weight: Font.Medium }
-            }
-        }
-
-        // ---------- the charger: plugged in or out ----------
-        // plugged in: the bolt pops in with two green rings spreading from it, a glow sweeps through the island,
-        // the bar fills up to the battery level and the number counts up. Unplugged: the bolt drops out, the
-        // battery icon falls in with a small bounce, the bar shows what is left.
-        Face {
-            id: chgFace
-            name: "charge"; width: 340; height: isl.bh
-            readonly property bool on: isl.plugged
-            readonly property color green: "#9be08f"
-            readonly property color tone: on ? green : (isl.bar && isl.bar.battPct <= 15 ? "#ff8a80" : (isl.pal ? isl.pal.primary : "white"))
-            property real fillV: 0          // the bar, 0..1
-            property real shown: 0          // the number
-            property real pop: 1            // the icon's size
-            property real ring: 1           // 0..1: the rings spreading
-            property real sweep: 1          // 0..1: the glow going through
-            onActChanged: if (act) { chgAnim.stop(); chgAnim.start() }
-            readonly property real pct: isl.bar ? isl.bar.battPct : 0
-            onPctChanged: if (!chgAnim.running) { fillV = pct / 100; shown = pct }
-            ParallelAnimation {
-                id: chgAnim
-                SequentialAnimation {
-                    PropertyAction { target: chgFace; property: "pop"; value: 0.2 }
-                    PauseAnimation { duration: 120 }
-                    NumberAnimation { target: chgFace; property: "pop"; to: 1; duration: 520; easing.type: Easing.OutBack; easing.overshoot: 3 }
-                }
-                SequentialAnimation {
-                    PropertyAction { target: chgFace; property: "ring"; value: 0 }
-                    PauseAnimation { duration: 160 }
-                    NumberAnimation { target: chgFace; property: "ring"; to: 1; duration: 1100; easing.type: Easing.OutCubic }
-                }
-                SequentialAnimation {
-                    PropertyAction { target: chgFace; property: "sweep"; value: 0 }
-                    PauseAnimation { duration: 220 }
-                    NumberAnimation { target: chgFace; property: "sweep"; to: 1; duration: 1300; easing.type: Easing.InOutQuad }
-                }
-                SequentialAnimation {
-                    PropertyAction { target: chgFace; property: "fillV"; value: chgFace.on ? 0 : chgFace.pct / 100 }
-                    PropertyAction { target: chgFace; property: "shown"; value: chgFace.on ? 0 : chgFace.pct }
-                    PauseAnimation { duration: 200 }
-                    ParallelAnimation {
-                        NumberAnimation { target: chgFace; property: "fillV"; to: chgFace.pct / 100; duration: 1200; easing.type: Easing.OutCubic }
-                        NumberAnimation { target: chgFace; property: "shown"; to: chgFace.pct; duration: 1200; easing.type: Easing.OutCubic }
-                    }
-                }
-            }
-            // the glow that goes through once: drawn as a round, soft-ended pill (a Rectangle with a gradient
-            // ignores its radius and showed square ends), then only moved
-            Canvas {
-                id: glow
-                visible: chgFace.on && chgFace.sweep > 0 && chgFace.sweep < 1
-                width: 110; height: parent.height - 12; y: 6
-                x: 8 + (parent.width - 16 - width) * chgFace.sweep
-                opacity: Math.sin(Math.PI * chgFace.sweep) * 0.8
-                onPaint: {
-                    const c = getContext("2d"); c.reset()
-                    const w = width, h = height, r = h / 2
-                    c.beginPath(); c.moveTo(r, 0); c.lineTo(w - r, 0); c.arc(w - r, r, r, -Math.PI / 2, Math.PI / 2)
-                    c.lineTo(r, h); c.arc(r, r, r, Math.PI / 2, Math.PI * 1.5); c.closePath(); c.clip()
-                    const g = c.createLinearGradient(0, 0, w, 0)
-                    g.addColorStop(0, "rgba(155,224,143,0)"); g.addColorStop(0.5, "rgba(155,224,143,0.85)"); g.addColorStop(1, "rgba(155,224,143,0)")
-                    c.fillStyle = g; c.fillRect(0, 0, w, h)
-                }
-                Component.onCompleted: requestPaint()
-            }
-            Row {
-                anchors.fill: parent; anchors.leftMargin: 8; anchors.rightMargin: 16
-                spacing: 10
-                Item { width: isl.bh - 10; height: width; anchors.verticalCenter: parent.verticalCenter
-                    // two rings spreading out of the icon
-                    Repeater {
-                        model: 2
-                        delegate: Rectangle {
-                            required property int index
-                            readonly property real r: Math.max(0, Math.min(1, chgFace.ring * 1.25 - index * 0.25))
-                            visible: chgFace.on && r > 0 && r < 1
-                            anchors.centerIn: parent
-                            width: parent.width * (1 + 0.32 * r); height: width; radius: Look.sq ? 0 : (width / 2)
-                            color: "transparent"; border.width: 2; border.color: chgFace.green
-                            opacity: (1 - r) * 0.9
-                        }
-                    }
-                    Blob { anchors.fill: parent; kind: Look.shape; scale: 0.85 + 0.15 * chgFace.pop
-                        color: chgFace.on ? chgFace.green : (isl.pal ? isl.pal.container : "#333")
-                        Behavior on color { ColorAnimation { duration: 300 } } }
-                    MIcon { anchors.centerIn: parent; size: 16; filled: true; glyph: ""
-                        name: chgFace.on ? "bolt" : (chgFace.pct <= 15 ? "battery_alert" : "battery_full")
-                        scale: chgFace.pop; rotation: (1 - chgFace.pop) * (chgFace.on ? -40 : 25)
-                        color: chgFace.on ? "#0f2a0c" : (isl.pal ? isl.pal.inkContainer : "white") }
-                }
-                Column {
-                    width: parent.width - isl.bh - 66; anchors.verticalCenter: parent.verticalCenter
-                    spacing: 4
-                    Text { text: chgFace.on ? (chgFace.pct >= 99 ? Tr.t("Fully charged") : Tr.t("Charging")) : Tr.t("On battery")
-                        color: isl.pal ? isl.pal.fg : "white"; font.family: Fonts.main; font.pixelSize: 12; font.weight: Font.Medium }
-                    Rectangle {
-                        width: parent.width; height: 5; radius: Look.sq ? 0 : (2.5)
-                        color: isl.pal ? isl.pal.track : "#444"
-                        Rectangle {
-                            width: Math.max(height, parent.width * chgFace.fillV); height: parent.height; radius: Look.sq ? 0 : (2.5); clip: true
-                            color: chgFace.tone
-                            Behavior on color { ColorAnimation { duration: 300 } }
-                            // a light that runs along the bar while it charges
-                            Rectangle {
-                                visible: chgFace.on && chgFace.act
-                                width: 16; height: parent.height; radius: Look.sq ? 0 : (height / 2)
-                                property real k: 0
-                                x: (parent.width - width) * k
-                                color: "white"
-                                opacity: Math.sin(Math.PI * k) * 0.55
-                                NumberAnimation on k { from: 0; to: 1; duration: 1100; loops: Animation.Infinite; running: chgFace.on && chgFace.act }
-                            }
-                        }
-                    }
-                }
-                Text { width: 40; anchors.verticalCenter: parent.verticalCenter; horizontalAlignment: Text.AlignRight
-                    text: Math.round(chgFace.shown) + "%"; color: chgFace.on ? chgFace.green : (isl.pal ? isl.pal.fg : "white")
-                    font.family: Fonts.numbers; font.pixelSize: 14; font.weight: Font.DemiBold }
             }
         }
 

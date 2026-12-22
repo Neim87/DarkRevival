@@ -1,12 +1,11 @@
 import Quickshell
 import Quickshell.Io
-import Quickshell.Services.UPower
 import QtQuick
 import QtQuick.Effects
 
 // What one screen of the lock screen shows, in the Material 3 look of the shell: your wallpaper (or what was on
 // the screen) blurred and dimmed, the clock in one of four styles (one inside your shape), the day, a greeting
-// with your picture in your shape, chips (weather, battery, notifications, CPU and RAM in wavy rings), the music
+// with your picture in your shape, chips (weather, notifications, CPU and RAM in wavy rings), the music
 // with a wavy line, the password as shapes that pop in, and power buttons (Shut down in red).
 FocusScope {
     id: lv
@@ -24,14 +23,9 @@ FocusScope {
     readonly property bool cards: v("style", "cards") === "cards"
     readonly property bool glance: v("style", "cards") === "glance"
     readonly property bool classic: !cards && !glance
-    // the finger (shell.qml checks it): shown in the preview too when it is on
-    readonly property bool fpShown: !!root && (root.fpOn === true || (isPreview && v("fingerprint", false) === true))
-    readonly property string fpState: !root ? "off" : (isPreview && fpShown ? "waiting" : (root.fp || "off"))
     function hint() {
         if (root && root.phase === "checking") return Tr.t("Checking ...")
         if (isPreview) return Tr.t("Password (preview, Esc closes)")
-        if (fpShown && fpState === "wrong") return Tr.t("Not recognized, try again")
-        if (fpShown && fpState === "waiting") return Tr.t("Password or fingerprint")
         return Tr.t("Enter your password")
     }
     NPal { id: pal; theme: "shell"; alpha: 0.62 }
@@ -82,9 +76,6 @@ FocusScope {
         stdout: StdioCollector { onStreamFinished: { try { lv.napps = JSON.parse(text) } catch (e) { lv.napps = [] } } } }
     Process { running: lv.v("greeting", true) !== false; command: ["bash", "-c", "\"$HOME/.local/bin/rice-lock\" greet"]
         stdout: StdioCollector { onStreamFinished: lv.greet = text.trim() } }
-    readonly property var batt: UPower.displayDevice
-    readonly property bool hasBatt: batt && batt.isPresent && batt.isLaptopBattery
-    readonly property real battPct: batt ? batt.percentage : 0
     property var st: ({})
     Process {
         running: lv.v("resources", false) === true && lv.first
@@ -203,7 +194,6 @@ FocusScope {
                         + ", read-only " + keys.readOnly + ", typed so far " + keys.text.length)
         }
         if (!r) { e.accepted = true; return }
-        if (r.fpAgain) r.fpAgain()
         if (k === Qt.Key_Escape) { if (lv.isPreview) Qt.quit(); else keys.text = "" }
         else if (k === Qt.Key_Return || k === Qt.Key_Enter) r.submit()
         else if (k === Qt.Key_Backspace) { if (!keys.readOnly) keys.text = (e.modifiers & Qt.ControlModifier) ? "" : keys.text.slice(0, -1) }
@@ -221,7 +211,7 @@ FocusScope {
         anchors.fill: parent
         onPressed: function(m) {
             if (!lv.clicked) { lv.clicked = true; console.log("[lock] mouse click; screen active:", lv.winActive, "field focused:", keys.activeFocus) }
-            lv.activate(); if (lv.root && lv.root.fpAgain) lv.root.fpAgain(); m.accepted = false
+            lv.activate(); m.accepted = false
         }
     }
     // after a while without a single key: offer hyprlock (the session stays locked while it takes over)
@@ -337,14 +327,14 @@ FocusScope {
                     color: pal.fg; font.family: Fonts.main; font.pixelSize: 19; font.weight: Font.Medium }
             }
 
-            // chips: weather, battery, notifications, CPU and RAM (they wrap onto two lines on narrow screens)
+            // chips: weather, notifications, CPU and RAM (they wrap onto two lines on narrow screens)
             Flow {
                 id: chips
-                visible: wchip.visible || bchip.visible || nchip.visible || cchip.visible || rchip.visible
+                visible: wchip.visible || nchip.visible || cchip.visible || rchip.visible
                 width: Math.min(lv.width - 64, implicitW)
                 readonly property real implicitW: {
                     let w = 0, n = 0
-                    for (const c of [wchip, bchip, nchip, cchip, rchip]) if (c.visible) { w += c.width; n++ }
+                    for (const c of [wchip, nchip, cchip, rchip]) if (c.visible) { w += c.width; n++ }
                     return Math.ceil(w + Math.max(0, n - 1) * spacing) + 2
                 }
                 anchors.horizontalCenter: lv.atLeft ? undefined : parent.horizontalCenter
@@ -353,8 +343,6 @@ FocusScope {
                 transform: Translate { y: (1 - lv.stg(3)) * 24 }
                 Chip { id: wchip; visible: lv.v("weather", false) === true && lv.weather !== ""; glyph: true
                     icon: lv.wGlyph(lv.weather); text: lv.weather }
-                Chip { id: bchip; visible: lv.hasBatt; ring: lv.battPct; text: Math.round(lv.battPct * 100) + "%"
-                    ringColor: lv.battPct <= 0.15 ? "#ff8a80" : pal.primary }
                 Chip { id: nchip; visible: lv.v("notifications", true) !== false && lv.notifs !== "" && lv.notifs !== "0"; icon: "notifications"
                     text: lv.notifs + (lv.notifs === "1" ? " notification" : " notifications") }
                 Chip { id: cchip; visible: lv.v("resources", false) === true && !!lv.st.cpu; ring: lv.st.cpu ? lv.st.cpu.usage / 100 : 0

@@ -12,7 +12,7 @@ import os
 import sys
 import time
 
-MINE = ("quickshell", "qs", "rice-", "hypr-set", "border-sync", "ws-watch", "rice-notifyd", "mpvpaper", "awww",
+MINE = ("quickshell", "qs", "rice-", "hypr-set", "border-sync", "rice-notifyd", "mpvpaper", "awww",
         "swww", "hypridle", "hyprlock", "cliphist", "wl-paste")
 
 

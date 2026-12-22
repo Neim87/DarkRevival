@@ -6,9 +6,8 @@
   rice-backup restore FILE    put that setup back (your setup right now is saved first, as "before-restore"),
                               then the shell, the bar and the wallpaper start again with it
 
-In it: ~/.config/rice (every setting, your themes and presets), the Hyprland files Settings writes
-(~/.config/hypr/rice-*.lua and rice-*.conf), your avatar, and the wallpaper you use (the picture itself, so it
-still works on a new computer). Not in it: your files, passwords, Wi-Fi networks, or the shell itself.
+In it: ~/.config/rice (every setting, your themes and presets), your avatar, and the wallpaper you use (the
+picture itself, so it still works on a new computer). Not in it: your files, passwords, Wi-Fi networks, or the shell itself.
 """
 import io
 import json
@@ -40,11 +39,6 @@ def what():
             if os.path.islink(p) or f.endswith((".tmp", ".lock")):
                 continue
             out.append(("home/" + os.path.relpath(p, HOME), p))
-    hypr = HOME + "/.config/hypr"
-    if os.path.isdir(hypr):
-        for f in sorted(os.listdir(hypr)):
-            if f.startswith("rice-") and f.endswith((".lua", ".conf")) and os.path.isfile(os.path.join(hypr, f)):
-                out.append(("home/.config/hypr/" + f, os.path.join(hypr, f)))
     for f in (".face", ".face.icon"):
         if os.path.isfile(HOME + "/" + f) and not os.path.islink(HOME + "/" + f):
             out.append(("home/" + f, HOME + "/" + f))
@@ -172,7 +166,8 @@ def restore(path, before=True, out=True, only=None):
                     continue                  # it is still where it was
                 # V6.55: the shell's own record of which version is installed (and where its repo is) stays as it is
                 # here: an older backup or profile made the updater think an old version was back
-                if m.name in ("home/.config/rice/version", "home/.config/rice/repo"):
+                # an older backup also has Hyprland files: not used any more
+                if m.name in ("home/.config/rice/version", "home/.config/rice/repo") or m.name.startswith("home/.config/hypr/"):
                     continue
                 if m.name.startswith("wallpaper/"):
                     os.makedirs(walls, exist_ok=True)
@@ -204,7 +199,7 @@ def restore(path, before=True, out=True, only=None):
         cmds.append(["rice-walls", "set", wall])
     cmds.append(["rice-theme", "sync"])
     if only is None:
-        cmds += [["rice-bar", "start"], ["rice-desktop", "restart"]]
+        cmds.append(["rice-desktop", "restart"])
     for c in cmds:
         try:
             r = subprocess.run([BIN + c[0]] + c[1:], stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True, timeout=120)

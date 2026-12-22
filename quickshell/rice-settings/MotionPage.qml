@@ -94,7 +94,7 @@ Item {
         }
 
         // ---------- windows ----------
-        SectionTitle { text: I18n.t("Windows"); sub: (Quickshell.env("NIRI_SOCKET") ? "niri" : I18n.t("Hyprland")) + I18n.t(": opening and closing windows, switching workspaces, pop-ups.") }
+        SectionTitle { text: I18n.t("Windows"); sub: "niri" + I18n.t(": opening and closing windows, switching workspaces, pop-ups.") }
         ToggleRow {
             label: I18n.t("Animations")
             desc: I18n.t("Off: everything appears at once")

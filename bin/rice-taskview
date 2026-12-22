@@ -23,24 +23,12 @@ CONF = HOME + "/.config/rice/taskview.json"
 DEF = {"live": True, "count": 10, "super": False, "empty": True}
 
 
-def niri():
-    return bool(os.environ.get("NIRI_SOCKET"))
-
-
 def run(cmd, timeout=4):
     try:
         r = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
         return r.stdout if r.returncode == 0 else ""
     except Exception:
         return ""
-
-
-def addr(a):
-    """a window address as Hyprland prints it (0x...): checked, because it goes into a Lua expression"""
-    a = str(a)
-    if not a.startswith("0x"):
-        a = "0x" + a
-    return a if all(c in "0123456789abcdefx" for c in a.lower()) and len(a) < 24 else ""
 
 
 def js(cmd):

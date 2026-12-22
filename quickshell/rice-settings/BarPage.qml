@@ -30,7 +30,7 @@ Item {
     readonly property var glyph: ({
         "launcher": "󰀻", "workspaces": "󰇘", "title": "󰖲", "media": "󰝚",
         "clock": "12:34", "tray": "󰕰", "volume": "󰕾", "network": "󰖩",
-        "bluetooth": "󰂯", "battery": "󰁹 82%", "notifications": "󰂚", "power": "󰐥", "island": "12:34 \u25ac",
+        "bluetooth": "󰂯", "notifications": "󰂚", "power": "󰐥", "island": "12:34 \u25ac",
         "weather": "󰖙 7°", "sysmon": "󰄨 󰍛 󰋊", "music": "󰝚 ▂▅▃", "focus": "󱎫 24:13"
     })
     readonly property string wsText: page.v("ws_style", "dots") === "pacman" ? "\u25d6 \u2022 \u2022 \u2022" : (page.v("ws_style", "dots") === "letters" ? "A  B  C  D" : page.v("ws_style", "dots") === "numbers" ? "1  2  3  4" : "\u25cf  \u2022  \u2022  \u2022")
@@ -116,7 +116,7 @@ Item {
                                 height: prev.h; width: pg.implicitWidth + (pl ? 18 : 0); radius: M3.sq ? 0 : (height / 2)
                                 color: pl ? prev.pill : "transparent"
                                 border.width: pl ? 1 : 0; border.color: Qt.rgba(1, 1, 1, 0.1)
-                                T { id: pg; anchors.centerIn: parent; kind: modelData === "clock" || modelData === "battery" || modelData === "workspaces" ? "" : "icon"
+                                T { id: pg; anchors.centerIn: parent; kind: modelData === "clock" || modelData === "workspaces" ? "" : "icon"
                                     text: modelData === "workspaces" ? page.wsText : modelData === "launcher" ? page.logoGlyph : (page.glyph[modelData] !== undefined ? page.glyph[modelData] : "•")
                                     font.pixelSize: 12; color: "#e8e8ec" }
                             }
@@ -330,13 +330,6 @@ Item {
                 }
             }
 
-            SectionTitle { text: I18n.t("Old bar") }
-            ToggleRow {
-                label: I18n.t("Use Waybar instead")
-                desc: I18n.t("Go back to the old Waybar if the DarkShadow bar gives you trouble. Waybar needs to be installed")
-                checked: page.v("enabled", true) !== true
-                onToggled: function(x) { Quickshell.execDetached(["bash", "-c", "\"$HOME/.local/bin/rice-bar\" " + (x ? "off" : "on")]); page.ctl.status = x ? I18n.t("Waybar") : I18n.t("DarkShadow bar"); refresh.restart() }
-            }
         }
     }
 }

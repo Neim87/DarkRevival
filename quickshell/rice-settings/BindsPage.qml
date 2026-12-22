@@ -7,8 +7,6 @@ Column {
     property var ctl
     property var custom: []
     property var active: []
-    property var off: []
-    readonly property bool niri: true   // Dark Revival is niri only
     property bool showActive: true
     spacing: 10
 
@@ -22,7 +20,6 @@ Column {
                     const j = JSON.parse(text)
                     page.custom = j.custom
                     page.active = j.active
-                    page.off = j.off || []
                 } catch (e) { }
             }
         }
@@ -33,7 +30,7 @@ Column {
     T { text: I18n.t("Your own keybinds"); font.pixelSize: 15; font.bold: true }
     T {
         width: parent.width
-        text: Quickshell.env("NIRI_SOCKET") ? I18n.t("Run any command with a key combination. niri takes changes at once.") : I18n.t("Run any command with a key combination. Removing one takes effect after Reload Hyprland.")
+        text: I18n.t("Run any command with a key combination. niri takes changes at once.")
         color: M3.inkDim
         font.pixelSize: 12
         wrapMode: Text.WordWrap
@@ -108,40 +105,6 @@ Column {
         }
     }
 
-
-    // ---------- keys you turned off ----------
-    T { visible: !page.niri; text: I18n.t("Turn a key off"); font.pixelSize: 15; font.bold: true; topPadding: 12 }
-    T {
-        visible: !page.niri
-        width: parent.width; wrapMode: Text.WordWrap; color: M3.inkDim; font.pixelSize: 12
-        text: I18n.t("Any key of the window manager (Super + J, Super + P, a workspace key ...) does nothing after this; then you can give it something of your own above. For the shell's own keys use the pencil in the list.")
-    }
-    Repeater {
-        model: page.niri ? [] : page.off
-        delegate: Rectangle {
-            required property string modelData
-            required property int index
-            width: page.width; height: 40; radius: M3.sq ? 0 : (10); color: M3.surfaceC
-            T { x: 16; anchors.verticalCenter: parent.verticalCenter; text: modelData + "   ·   " + I18n.t("off"); font.pixelSize: 13; font.bold: true }
-            Pill { anchors.right: parent.right; anchors.rightMargin: 8; anchors.verticalCenter: parent.verticalCenter; label: I18n.t("Turn back on")
-                onClicked: { page.ctl.hrun(["bind-on", String(index)], I18n.t("On again")); refresh.restart() } }
-        }
-    }
-    Row {
-        visible: !page.niri
-        spacing: 8
-        Field { id: offField; width: 200; placeholder: I18n.t("SUPER + J"); onAccepted: offPill.clicked() }
-        Pill {
-            id: offPill
-            label: I18n.t("Turn off")
-            onClicked: {
-                const k = offField.text.trim()
-                if (k === "") { page.ctl.status = I18n.t("Type the keys first"); return }
-                page.ctl.hrun(["bind-off", k], I18n.t("Turned off: ") + k)
-                offField.text = ""; refresh.restart()
-            }
-        }
-    }
 
     T { visible: page.showActive; text: I18n.t("Active keybinds"); font.pixelSize: 15; font.bold: true; topPadding: 12 }
     Column {

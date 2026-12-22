@@ -93,15 +93,6 @@ def fan():
     return best
 
 
-def battery():
-    """(percent, charging) of the first battery, or (-1, False)"""
-    for d in sorted(glob.glob("/sys/class/power_supply/BAT*")):
-        v = read(d + "/capacity")
-        if v.isdigit():
-            return int(v), read(d + "/status") in ("Charging", "Full")
-    return -1, False
-
-
 def net_bytes():
     rx = tx = 0
     try:
@@ -187,10 +178,9 @@ while True:
     span = max(0.2, t1 - t0)
     rx, tx = max(0, int((rx1 - rx0) / span)), max(0, int((tx1 - tx0) / span))
     rx0, tx0, t0 = rx1, tx1, t1
-    bat, chg = battery()
     sys.stdout.write(json.dumps({"cpu": max(0, min(100, c)), "ram": r, "gpu": max(0, min(100, g)),
                                  "temp": cpu_temp(), "gtemp": gt, "ramu": ru, "ramt": rt,
                                  "swap": s, "swapu": su, "swapt": stt, "disk": dk, "disku": du, "diskt": dt2,
                                  "up": uptime(), "load": load1(), "rx": rx, "tx": tx, "freq": freq(), "fan": fan(),
-                                 "bat": bat, "charging": chg, "cores": CORES}) + "\n")
+                                 "cores": CORES}) + "\n")
     sys.stdout.flush()

@@ -1,14 +1,12 @@
 #!/usr/bin/env bash
-# Screen brightness for laptops (backlight, brightnessctl) and for desktop monitors (DDC/CI, ddcutil).
+# Monitor brightness (DDC/CI, ddcutil).
 #   rice-bright get            the brightness in percent (nothing when there is no way to set it)
 #   rice-bright set N|+N|-N    set it (a slider sends many: only the last one is sent to the monitor)
 #   rice-bright login          at login: 80% (RICE_BRIGHT_LOGIN to change it, "off" to leave it)
-# brightnessctl alone picked the first device it found, on a desktop a keyboard LED, so the slider did nothing.
 set -u
 run="${XDG_RUNTIME_DIR:-$HOME/.cache}"
 want="$run/rice-bright.want"; lock="$run/rice-bright.lock"; busf="$run/rice-bright.bus"
 
-backlight() { command -v brightnessctl >/dev/null 2>&1 && brightnessctl -l -c backlight 2>/dev/null | grep -q "class 'backlight'"; }
 ddc() { command -v ddcutil >/dev/null 2>&1; }
 # the monitor's i2c bus, found once per session (ddcutil looks for it for ~0.4 s otherwise)
 bus() {
@@ -20,13 +18,11 @@ bus() {
   echo "$b"
 }
 get() {
-  if backlight; then brightnessctl -c backlight -m 2>/dev/null | cut -d, -f4 | tr -d %
-  elif ddc; then local b; b=$(bus); [ -n "$b" ] && ddcutil --bus "$b" getvcp 10 --brief 2>/dev/null | awk '{print $4}'
+  if ddc; then local b; b=$(bus); [ -n "$b" ] && ddcutil --bus "$b" getvcp 10 --brief 2>/dev/null | awk '{print $4}'
   fi
 }
 apply() {
-  if backlight; then brightnessctl -q -c backlight set "$1%"
-  elif ddc; then local b; b=$(bus); [ -n "$b" ] && ddcutil --bus "$b" --noverify setvcp 10 "$1" >/dev/null 2>&1
+  if ddc; then local b; b=$(bus); [ -n "$b" ] && ddcutil --bus "$b" --noverify setvcp 10 "$1" >/dev/null 2>&1
   fi
 }
 set_to() {
@@ -47,5 +43,5 @@ case "${1:-}" in
   get) get ;;
   set) [ -n "${2:-}" ] || { echo "usage: rice-bright set N|+N|-N" >&2; exit 1; }; set_to "$2" ;;
   login) l="${RICE_BRIGHT_LOGIN:-80}"; [ "$l" = off ] || set_to "$l" ;;
-  *) sed -n '2,6p' "$0" >&2; exit 1 ;;
+  *) sed -n '2,5p' "$0" >&2; exit 1 ;;
 esac

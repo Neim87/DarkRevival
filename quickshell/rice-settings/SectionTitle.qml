@@ -22,7 +22,7 @@ Item {
         [/secur|scan|virus|harden/, "shield"], [/privacy|hidden|hide/, "visibility_off"], [/record|capture/, "videocam"],
         [/launcher|search|rofi/, "search"], [/island/, "pill"], [/widget/, "widgets"], [/cursor|pointer|mouse/, "mouse"],
         [/file|folder/, "folder"], [/wi-?fi|network|internet/, "wifi"], [/bluetooth/, "bluetooth"],
-        [/battery|power|energy/, "battery_full"], [/start|autostart|login/, "rocket_launch"], [/hyprland|niri|compositor/, "tune"],
+        [/power|energy/, "battery_full"], [/start|autostart|login/, "rocket_launch"], [/hyprland|niri|compositor/, "tune"],
         [/about|credit|thank/, "info"], [/reset|danger|remove/, "restart_alt"], [/layout|position|place/, "dashboard"],
         [/icon|app/, "apps"], [/blur|transparen|see-through|opacity/, "blur_on"], [/gap|border/, "border_style"],
         [/tool/, "build"], [/bar\b|panel/, "toolbar"], [/style|look|appearance/, "brush"],

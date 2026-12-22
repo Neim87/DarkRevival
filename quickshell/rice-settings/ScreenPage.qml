@@ -43,7 +43,7 @@ Item {
         return mons.length ? mons[0] : null
     }
     readonly property string curRes: m ? m.width + "x" + m.height : ""
-    readonly property string wm: Quickshell.env("NIRI_SOCKET") ? "niri" : "Hyprland"
+    readonly property string wm: "niri"
 
     function ratesFor(res) {
         if (!m) return []

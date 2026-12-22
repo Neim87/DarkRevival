@@ -288,7 +288,7 @@ Scope {
         exclusiveZone: dock.reserve ? dock.thick + (dock.style === "full" ? 0 : 10) : 0
         WlrLayershell.layer: WlrLayer.Top
         WlrLayershell.namespace: "rice-dock"
-        // niri: blur behind the dock while it is out (Hyprland blurs this layer with its own rule)
+        // niri: blur behind the dock while it is out
         NiriBlur { win: dockWin; items: [panel]; radius: Look.sq ? 0 : (panel.radius); on: dock.t > 0.15 && dock.dc.background !== false; visual: true; tick: dock.t }
 
         MouseArea {

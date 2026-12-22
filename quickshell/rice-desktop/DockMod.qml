@@ -1,11 +1,10 @@
 import Quickshell
 import Quickshell.Io
 import Quickshell.Services.Pipewire
-import Quickshell.Services.UPower
 import QtQuick
 
 // One module of the dock (V4.92; Edit mode > Dock > Modules), like the icons on a phone's status bar:
-//   clock, battery, volume, network, bluetooth, weather, sysmon (CPU and memory), search (opens the launcher),
+//   clock, volume, network, bluetooth, weather, sysmon (CPU and memory), search (opens the launcher),
 //   notifications (the control center; right click: do not disturb), power (the session menu), control (the control
 //   center). The song that plays ("music") is the dock's own media pill (Dock.qml).
 // Each sits on a small tonal pill as tall as the dock's apps; on a dock at the side it stands upright and narrow.
@@ -16,11 +15,8 @@ Item {
     property var np: null                // NPal
     readonly property bool vert: host ? host.vert : false
     readonly property real tile: host ? host.tile : 40
-    // a module with nothing to show (no battery) takes no room
-    readonly property bool shown: kind !== "battery" || hasBatt
-    visible: shown
-    width: !shown ? 0 : (vert ? tile : Math.max(tile, body.implicitWidth + 24))
-    height: !shown ? 0 : (vert ? Math.max(tile, body.implicitHeight + 18) : tile)
+    width: vert ? tile : Math.max(tile, body.implicitWidth + 24)
+    height: vert ? Math.max(tile, body.implicitHeight + 18) : tile
 
     function run(c) { Quickshell.execDetached(["bash", "-c", c]) }
     // where the module is on the screen (the Wi-Fi, Bluetooth and session menus open there)
@@ -29,10 +25,6 @@ Item {
     function at() { return host && host.edge === "bottom" ? " dock:" + Math.round(host.thick + 22) : "" }
 
     // ---------- what the modules show ----------
-    readonly property var batt: UPower.displayDevice
-    readonly property bool hasBatt: !!batt && batt.isPresent && batt.isLaptopBattery
-    readonly property int battPct: batt ? Math.round(batt.percentage * 100) : 0
-    readonly property bool charging: !!batt && (batt.state === UPowerDeviceState.Charging || batt.state === UPowerDeviceState.FullyCharged)
     readonly property var sink: kind === "volume" ? Pipewire.defaultAudioSink : null
     PwObjectTracker { objects: dm.kind === "volume" ? [dm.sink] : [] }
     readonly property real vol: Vol.of(sink)
@@ -78,7 +70,7 @@ Item {
     Loader {
         id: body
         anchors.centerIn: parent
-        sourceComponent: ({ clock: cClock, battery: cBatt, volume: cVol, network: cIcon, bluetooth: cIcon, weather: cWx,
+        sourceComponent: ({ clock: cClock, volume: cVol, network: cIcon, bluetooth: cIcon, weather: cWx,
                             sysmon: cSys, search: cSearch, notifications: cIcon, power: cIcon, control: cIcon })[dm.kind] || null
     }
 
@@ -119,15 +111,6 @@ Item {
                 color: dm.np.fg; font.family: Fonts.main; font.pixelSize: dm.vert ? 15 : Math.round(dm.tile * 0.4); font.weight: Font.DemiBold }
             Text { visible: !dm.vert && dm.tile >= 34; anchors.horizontalCenter: parent.horizontalCenter
                 text: Qt.formatDate(dm.now, "ddd d MMM"); color: dm.np.dim; font.family: Fonts.main; font.pixelSize: 10 }
-        }
-    }
-    Component { id: cBatt
-        Grid {
-            columns: dm.vert ? 1 : 2; spacing: 4
-            horizontalItemAlignment: Grid.AlignHCenter; verticalItemAlignment: Grid.AlignVCenter
-            MIcon { size: 18; name: dm.charging ? "battery_charging_full" : "battery_full"; glyph: String.fromCodePoint(dm.charging ? 0xF0084 : 0xF0079)
-                color: !dm.charging && dm.battPct <= 15 ? "#ff8a80" : dm.np.primary }
-            Text { text: dm.battPct + (dm.vert ? "" : "%"); color: dm.np.fg; font.family: Fonts.main; font.pixelSize: 12; font.weight: Font.Medium }
         }
     }
     Component { id: cVol

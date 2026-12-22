@@ -31,7 +31,6 @@ USER = os.environ.get("USER", "")
 CFG = HOME + "/.config/rice/cursor.json"
 CACHE = HOME + "/.cache/rice/cursors"
 DIRS = [HOME + "/.local/share/icons", HOME + "/.icons", "/usr/share/icons", "/usr/local/share/icons",
-        "/run/current-system/sw/share/icons", HOME + "/.nix-profile/share/icons",
         "/etc/profiles/per-user/%s/share/icons" % USER]
 ROLES = {
     "default": ["left_ptr", "default", "arrow"],

@@ -13,7 +13,7 @@ LOCKCONF = HOME + "/.config/hypr/rice-lock.conf"
 HYPRLOCK = HOME + "/.config/hypr/hyprlock.conf"
 SOURCE_LINE = "source = ~/.config/hypr/rice-lock.conf"
 
-WIDGETS = ["weather", "media", "resources", "usercard", "calendar", "visualizer", "battery", "todo", "focus", "notes",
+WIDGETS = ["weather", "media", "resources", "usercard", "calendar", "visualizer", "todo", "focus", "notes",
            "gauge", "date", "sky", "nowring", "player", "playpill", "lyrics", "storage", "trio",
            "forecast", "music", "datepill", "wpills", "progress"]
 # what the widget editor stores per widget (Settings > Desktop > Edit widgets, or SUPER+ALT+W)
@@ -24,7 +24,7 @@ VIZ = {"bars": ["16", "32", "48", "64"], "shape": ["square", "rounded", "pill"],
 STYLES = {"visualizer": ["bars", "mirror", "wave", "dots", "liquid", "orb"], "clock": ["expressive", "stacked", "shape", "analog", "digital", "line", "cookie", "pixel"],
           "gauge": ["water", "pentagon", "cookie", "flower", "clover", "hexagon", "sun", "circle"],
           "date": ["flower", "cookie", "clover", "sun", "square", "circle"]}
-METRICS = ["cpu", "ram", "gpu", "temp", "battery"]
+METRICS = ["cpu", "ram", "gpu", "temp"]
 # visualizer colors; clock fonts (the same ones as the lock screen clock, rice-fonts downloads them)
 COLORS = {"visualizer": ["accent", "gradient", "rainbow", "mono"]}
 FONTS = {"default": "", "bebas": "Bebas Neue", "orbitron": "Orbitron", "outfit": "Outfit",
@@ -34,7 +34,7 @@ DOCK_STYLES = ["floating", "pills", "full"]
 # the shapes an app can sit on in the dock ("" = none: the icon alone)
 # V4.92: the modules of the dock (Edit mode > Dock > Modules), like the icons of a phone's status bar
 # V4.94: "apps" is where your apps are in that row, "pin" the keep-it-out pin, "launcher" the all-apps button
-DOCK_MODS = ["apps", "pin", "launcher", "music", "clock", "battery", "volume", "network", "bluetooth", "weather", "sysmon", "search", "notifications", "power", "control"]
+DOCK_MODS = ["apps", "pin", "launcher", "music", "clock", "volume", "network", "bluetooth", "weather", "sysmon", "search", "notifications", "power", "control"]
 DOCK_SHAPES = ["", "squircle", "circle", "cookie", "cookie4", "flower", "clover", "sun", "softburst", "puffy"]
 # V4.89: how app icons look (Edit mode > Icons): auto = what Settings > Dock says (its Tint and wallpaper switches, its shape)
 ICON_LOOKS = ["auto", "original", "tinted", "grey", "themed", "filled", "mono"]
@@ -321,7 +321,7 @@ def main(a):
             except ValueError:
                 die("dock %s: a number %d-%d" % (a[2], lo, hi))
         elif cmd == "dock" and a[2] == "mods":
-            # dock mods music,clock,battery,... (in this order; "none" for no modules)
+            # dock mods music,clock,volume,... (in this order; "none" for no modules)
             l = [] if a[3] in ("none", "") else [x.strip() for x in a[3].split(",") if x.strip()]
             bad = [x for x in l if x not in DOCK_MODS]
             if bad:
