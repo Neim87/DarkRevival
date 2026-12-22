@@ -70,7 +70,7 @@ PanelWindow {
     property real t: 0
     readonly property real et: 1 - Math.pow(1 - t, 3)
     property bool ready: false
-    Behavior on t { enabled: vb.ready && !moveAnim.running; NumberAnimation { duration: vb.on ? 460 : 220; easing.type: Easing.Linear } }
+    Behavior on t { id: tB; enabled: vb.ready && !moveAnim.running; NumberAnimation { duration: tB.targetValue > 0.5 ? 460 : 220; easing.type: Easing.Linear } }
     onOnChanged: t = on ? 1 : 0
     Timer { running: true; interval: 1200; onTriggered: { vb.atRight = vb.wantRight; vb.sty = vb.want; vb.ready = true; vb.t = vb.on ? 1 : 0 } }
     onWantRightChanged: if (ready && wantRight !== atRight) moveAnim.restart()

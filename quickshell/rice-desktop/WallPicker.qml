@@ -20,7 +20,7 @@ PanelWindow {
     id: wp
     property bool open: false
     property real t: 0
-    Behavior on t { NumberAnimation { duration: wp.open ? (Look.lite ? 320 : 620) : 220; easing.type: Easing.Linear } }
+    Behavior on t { id: tB; NumberAnimation { duration: tB.targetValue > 0.5 ? (Look.lite ? 320 : 620) : 220; easing.type: Easing.Linear } }
     function ease(p) { return 1 - Math.pow(1 - Math.max(0, Math.min(1, p)), 4) }
     function clamp01(p) { return Math.max(0, Math.min(1, p)) }
     readonly property real et: ease(t)

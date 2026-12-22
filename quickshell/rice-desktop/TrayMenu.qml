@@ -25,7 +25,7 @@ Item {
     readonly property var entries: op.children ? op.children.values : []
 
     property real t: open ? 1 : 0
-    Behavior on t { NumberAnimation { duration: tmu.open ? 420 : 180; easing.type: Easing.BezierSpline; easing.bezierCurve: tmu.open ? Look.decel : Look.accel } }
+    Behavior on t { id: tB; NumberAnimation { duration: tB.targetValue > 0.5 ? 420 : 180; easing.type: Easing.BezierSpline; easing.bezierCurve: tB.targetValue > 0.5 ? Look.decel : Look.accel } }
     visible: t > 0.01
     width: 264
     height: Math.min(col.implicitHeight + 16, maxH)

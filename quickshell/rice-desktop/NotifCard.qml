@@ -40,7 +40,7 @@ Item {
     readonly property real et: ease(t)
     Component.onCompleted: { t = 1; if (waits) lifeAnim.restart() }
     onOutChanged: if (out) t = 0
-    Behavior on t { NumberAnimation { duration: nc.out ? 240 : 640; easing.type: Easing.Linear } }
+    Behavior on t { id: tB; NumberAnimation { duration: tB.targetValue < 0.5 ? 240 : 640; easing.type: Easing.Linear } }
     opacity: nc.popup ? Math.min(1, et * 1.4) : 1
     scale: nc.popup ? 0.92 + 0.08 * et : 1
     transformOrigin: fromRight ? Item.Right : Item.Left

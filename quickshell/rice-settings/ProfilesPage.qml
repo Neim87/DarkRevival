@@ -3,21 +3,25 @@ import Quickshell.Io
 import QtQuick
 
 // Settings > System > Profiles (V6.55): your whole setup under a name, and one click to switch (rice-profile).
-// Gaming, Work, Study ...: every setting, the theme, the bar, the widgets and the wallpaper. Switching keeps the
-// profile you leave with its changes, then the desktop starts again in the other one.
+// Every setting, the theme, the bar, the widgets and the wallpaper. Change anything after a save and you are on
+// "Custom"; a profile itself only changes when you save it (Update).
 Item {
     id: page
     property var ctl
-    property var pd: ({ profiles: [], active: "" })
+    property var pd: ({ profiles: [], active: "", from: "" })
+    readonly property bool custom: pd.active === "" && pd.profiles.length > 0
+    property string last: ""
     property string busy: ""
     property string askDel: ""
     Process {
         id: listP
         command: ["bash", "-c", "\"$HOME/.local/bin/rice-profile\" list 2>/dev/null"]
         running: true
-        stdout: StdioCollector { onStreamFinished: { try { page.pd = JSON.parse(text) } catch (e) { } } }
+        stdout: StdioCollector { onStreamFinished: { if (text === page.last) return; page.last = text; try { page.pd = JSON.parse(text) } catch (e) { } } }
     }
     onVisibleChanged: if (visible && !listP.running) listP.running = true
+    // a change made while this page is open (the wallpaper picker, the bar) shows up here too
+    Timer { interval: 3000; repeat: true; running: page.visible && page.busy === ""; onTriggered: if (!listP.running) listP.running = true }
     Process {
         id: run
         property string done: ""
@@ -73,20 +77,22 @@ Item {
                 Item { width: 84; height: 84; anchors.verticalCenter: parent.verticalCenter
                     Blob { anchors.fill: parent; kind: Prefs.accentShape; color: M3.primaryContainer
                         RotationAnimator on rotation { from: 0; to: 360; duration: 40000; loops: Animation.Infinite; running: page.visible } }
-                    Icon { anchors.centerIn: parent; name: page.pd.active !== "" ? page.iconOf(page.pd.active) : "switch_account"; size: 36; filled: true; color: M3.inkPrimaryC } }
+                    Icon { anchors.centerIn: parent; name: page.pd.active !== "" ? page.iconOf(page.pd.active) : (page.custom ? "tune" : "switch_account"); size: 36; filled: true; color: M3.inkPrimaryC } }
                 Column {
                     anchors.verticalCenter: parent.verticalCenter
                     spacing: 4
-                    T { text: page.pd.active !== "" ? page.pd.active : I18n.t("No profile yet"); font.pixelSize: 26; font.weight: Font.Bold }
+                    T { text: page.pd.active !== "" ? page.pd.active : (page.custom ? I18n.t("Custom") : I18n.t("No profile yet")); font.pixelSize: 26; font.weight: Font.Bold }
                     T { width: 520; wrapMode: Text.WordWrap; color: M3.inkDim; font.pixelSize: 13
-                        text: page.pd.active !== "" ? I18n.t("The profile in use. Changes you make go with it when you switch.")
+                        text: page.pd.active !== "" ? I18n.t("The profile in use: everything is as you saved it.")
+                            : page.custom ? (page.pd.from ? I18n.t("Changed since %1. Save it below under a name, or press Update on a profile.", page.pd.from)
+                                                          : I18n.t("Not saved yet. Save it below under a name, or press Update on a profile."))
                                                     : I18n.t("Save how your desktop looks now under a name, make it look different, save that too, and switch with one click.") }
                 }
             }
         }
 
         // ---------- your profiles ----------
-        SectionTitle { text: I18n.t("Your profiles"); sub: I18n.t("Every setting, the theme, the bar, the widgets and the wallpaper. Switching keeps the one you leave, with its changes.") }
+        SectionTitle { text: I18n.t("Your profiles"); sub: I18n.t("Every setting, the theme, the bar, the widgets and the wallpaper. Use brings all of it back as you saved it.") }
         T { visible: page.pd.profiles.length === 0; width: parent.width; wrapMode: Text.WordWrap; font.pixelSize: 13; color: M3.inkDim
             text: I18n.t("None yet: give the look you have now a name below.") }
         Grid {
@@ -114,7 +120,7 @@ Item {
                     Image {
                         x: 0; y: 0; width: parent.width; height: 96
                         fillMode: Image.PreserveAspectCrop; asynchronous: true; sourceSize.width: 600
-                        source: pc.modelData.wallpaper ? "file://" + Quickshell.env("HOME") + "/Pictures/Wallpapers/" + pc.modelData.wallpaper : ""
+                        source: pc.modelData.wallpaper ? "file://" + pc.modelData.wallpaper : ""
                         opacity: status === Image.Ready ? 0.85 : 0
                         Rectangle { anchors.fill: parent; gradient: Gradient {
                             GradientStop { position: 0.4; color: "transparent" }
@@ -138,11 +144,11 @@ Item {
                             onClicked: page.act(["use", pc.modelData.name], I18n.t("Now using %1", pc.modelData.name), "use:" + pc.modelData.name) }
                         Btn { sym: "save"; icon: ""; text: I18n.t("Update")
                             onClicked: page.act(["save", pc.modelData.name], I18n.t("%1 now looks like your desktop", pc.modelData.name), "save:" + pc.modelData.name) }
-                        Btn { sym: page.askDel === pc.modelData.name ? "delete_forever" : "delete"; icon: ""
+                    }
+                    Btn { anchors.right: parent.right; anchors.top: parent.top; anchors.margins: 10; sym: page.askDel === pc.modelData.name ? "delete_forever" : "delete"; icon: ""
                             text: page.askDel === pc.modelData.name ? I18n.t("Sure?") : ""
                             onClicked: { if (page.askDel === pc.modelData.name) { page.askDel = ""; page.act(["delete", pc.modelData.name], I18n.t("Deleted"), "del:" + pc.modelData.name) }
                                          else { page.askDel = pc.modelData.name; delT.restart() } } }
-                    }
                 }
             }
         }

@@ -13,7 +13,7 @@ PanelWindow {
     property string file: ""
     property bool askDel: false
     property real t: 0
-    Behavior on t { NumberAnimation { duration: sc.open ? 420 : 200; easing.type: sc.open ? Easing.OutBack : Easing.InCubic; easing.overshoot: 1.2 } }
+    Behavior on t { id: tB; NumberAnimation { duration: tB.targetValue > 0.5 ? 420 : 200; easing.type: tB.targetValue > 0.5 ? Easing.OutBack : Easing.InCubic; easing.overshoot: 1.2 } }
     onOpenChanged: t = open ? 1 : 0
     NPal { id: pal; theme: "shell"; alpha: 0.95 }
 

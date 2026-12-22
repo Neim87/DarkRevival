@@ -18,7 +18,7 @@ PanelWindow {
     property real a: 0                  // the part kept, in seconds
     property real b: 0
     property real t: 0
-    Behavior on t { NumberAnimation { duration: rc.open ? 440 : 200; easing.type: rc.open ? Easing.OutBack : Easing.InCubic; easing.overshoot: 1.2 } }
+    Behavior on t { id: tB; NumberAnimation { duration: tB.targetValue > 0.5 ? 440 : 200; easing.type: tB.targetValue > 0.5 ? Easing.OutBack : Easing.InCubic; easing.overshoot: 1.2 } }
     onOpenChanged: { t = open ? 1 : 0; if (!open) trim = false }
     NPal { id: pal; theme: "shell"; alpha: 0.95 }
 

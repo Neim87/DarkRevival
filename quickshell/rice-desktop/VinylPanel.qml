@@ -53,8 +53,8 @@ PanelWindow {
     // 0 hidden .. 1 out: the parts come in one after another (st), and leave together, faster
     property real intro: open ? 1 : 0
     // the island card's own pace (DynIsland.qml): slow and soft on the way in, quicker on the way out
-    Behavior on intro { NumberAnimation { duration: vp.open ? (Look.lite ? 340 : 620) : 280
-        easing.type: vp.open ? Easing.OutBack : Easing.InOutCubic; easing.overshoot: Look.lite ? 0 : 0.9 } }
+    Behavior on intro { id: tB; NumberAnimation { duration: tB.targetValue > 0.5 ? (Look.lite ? 340 : 620) : 280
+        easing.type: tB.targetValue > 0.5 ? Easing.OutBack : Easing.InOutCubic; easing.overshoot: Look.lite ? 0 : 0.9 } }
     function st(a, span) { return Math.max(0, Math.min(1, (intro - a) / span)) }
 
     visible: open || intro > 0.01

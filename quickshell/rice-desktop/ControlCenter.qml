@@ -31,7 +31,7 @@ PanelWindow {
     // t runs evenly in time; every part eases on its own (quick start, long soft landing, like Material 3's
     // emphasized-decelerate), so the panel opens in one smooth wave and closes with a quick, accelerating fade
     // Light mode (slower computers): a quicker opening (fewer frames to draw)
-    Behavior on t { NumberAnimation { duration: cc.open ? (Look.lite ? 280 : 720) : (Look.lite ? 160 : 260); easing.type: Easing.Linear } }
+    Behavior on t { id: tB; NumberAnimation { duration: tB.targetValue > 0.5 ? (Look.lite ? 280 : 720) : (Look.lite ? 160 : 260); easing.type: Easing.Linear } }
     function ease(p) { return 1 - Math.pow(1 - p, 4) }
     readonly property real et: ease(t)
     // each part of the panel comes in a little after the one above it (i = its place, from the top)
@@ -357,12 +357,11 @@ PanelWindow {
                         label: cc.btDev !== "" ? cc.btDev : Tr.t("Bluetooth"); sub: cc.sv.bluetooth === true ? (cc.btDev !== "" ? Tr.t("Connected") : Tr.t("On")) : Tr.t("Off")
                         onClicked: cc.flip("bluetooth"); onMore: { cc.open = false; cc.bin(["rice-bluetooth", String(Math.round(cc.width - 300))]) } }
                 }
-                Grid {
+                Flow {
                     width: parent.width
-                    columns: 4
                     spacing: 8
                     opacity: cc.stg(4); transform: Translate { y: (1 - cc.stg(4)) * 22 }
-                    readonly property real tw: (width - 3 * 8) / 4
+                    readonly property real tw: Math.floor((width - 3 * 8) / 4)
                     Tile { width: parent.tw; icon: "do_not_disturb_on"; glyph: ""; label: Tr.t("Do Not Disturb"); on: cc.nf && cc.nf.shellMode ? cc.nf.dnd : cc.sv.dnd === true; onClicked: cc.flip("dnd") }
                     Tile { width: parent.tw; icon: "nightlight"; glyph: ""; label: Tr.t("Night light"); on: cc.sv.nightlight === true; onClicked: cc.flip("nightlight") }
                     Tile { width: parent.tw; icon: "coffee"; glyph: ""; label: Tr.t("Keep awake"); on: cc.sv.awake === true; onClicked: cc.flip("awake") }
@@ -370,17 +369,7 @@ PanelWindow {
                     Tile { width: parent.tw; icon: "screenshot_region"; glyph: ""; label: Tr.t("Screenshot"); onClicked: { cc.open = false; shotT.restart() } }
                     Tile { width: parent.tw; icon: cc.recording ? "stop_circle" : "radio_button_checked"; glyph: ""; label: cc.recording ? cc.recTime : Tr.t("Record"); on: cc.recording
                         onClicked: { cc.bin(["rice-hotcorner", "record", cc.recording ? "stop" : "full"]); if (cc.recording) cc.recording = false; else cc.open = false } }
-                    Tile { width: parent.tw
-                        readonly property string p: cc.sv.profile || ""
-                        visible: !!(cc.sv.have && cc.sv.have.powerprofilesctl === true)
-                        icon: p === "performance" ? "bolt" : (p === "power-saver" ? "eco" : "balance"); glyph: ""
-                        label: p === "performance" ? Tr.t("High") : (p === "power-saver" ? Tr.t("Low") : Tr.t("Medium")); on: p === "performance"
-                        onClicked: {
-                            const next = p === "power-saver" ? "balanced" : (p === "balanced" ? "performance" : "power-saver")
-                            const n = Object.assign({}, cc.sv); n.profile = next; cc.sv = n
-                            cc.bin(["rice-services", "profile", next]); again.restart()
-                        } }
-                    Tile { width: parent.tw; icon: "terminal"; glyph: ""; label: Tr.t("Terminal"); onClicked: { cc.open = false; cc.sh("kitty >/dev/null 2>&1 &") } }
+                    Tile { width: parent.tw * 2 + 8; icon: "terminal"; glyph: ""; label: Tr.t("Terminal"); onClicked: { cc.open = false; cc.sh("kitty >/dev/null 2>&1 &") } }
                 }
                 Timer { id: shotT; interval: 450; onTriggered: cc.bin(["rice-hotcorner", "shot", "region"]) }
 

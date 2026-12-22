@@ -70,7 +70,7 @@ DEFAULTS = {
     # the icon pack: a folder name in the icon folders ("" = the system's icon theme)
     "icons": {"look": "auto", "shape": "auto", "theme": ""},
     # the game bar (SUPER + G, Settings > Gaming): how see-through it is and the blur behind it
-    "gamebar": {"opacity": 0.9, "blur": True},
+    "gamebar": {"blur": True},
     "widgetBlur": True,
     "terminalOpacity": 0.6,  # see-through terminal (kitty): rice-effects writes it to kitty's config
     "widgetTheme": "google",  # how the widget cards look: Google (Material You); the other styles are gone
@@ -251,7 +251,7 @@ def ensure_shell():
 def main(a):
     if len(a) < 2:
         die("usage: desktop-set state|widget ID on|off|pos ID X Y|geom ID X Y [SCALE] [W H]|wset ID KEY VAL|"
-            "reset-widget ID|edit on|off|toggle|clock KEY VAL|dock KEY VAL|icons look|shape|theme VAL|lock KEY VAL|dock-blur|widgets-blur on|off|gamebar opacity N|blur on|off|widgets-theme shadow|google|outline|widgets-adapt auto|dark|light|xmas on|off|auto-hide on|off|reset-pos")
+            "reset-widget ID|edit on|off|toggle|clock KEY VAL|dock KEY VAL|icons look|shape|theme VAL|lock KEY VAL|dock-blur|widgets-blur on|off|gamebar blur on|off|widgets-theme shadow|google|outline|widgets-adapt auto|dark|light|xmas on|off|auto-hide on|off|reset-pos")
     cmd = a[1]
     os.makedirs(DIR, exist_ok=True)
     lk = open(LOCK, "w")
@@ -354,14 +354,9 @@ def main(a):
                 die("icons theme: the name of a folder in ~/.local/share/icons or /usr/share/icons")
         c["icons"][a[2]] = v
     elif cmd == "gamebar":
-        # gamebar opacity 0.2-1 | gamebar blur on|off
-        if len(a) < 4 or a[2] not in ("opacity", "blur"):
-            die("gamebar opacity 0.2-1|blur on|off")
-        g = c.setdefault("gamebar", {"opacity": 0.9, "blur": True})
-        if a[2] == "opacity":
-            g["opacity"] = round(max(0.2, min(1.0, float(a[3]))), 2)
-        else:
-            g["blur"] = tobool(a[3])
+        if len(a) < 4 or a[2] != "blur":
+            die("gamebar blur on|off")
+        c["gamebar"] = {"blur": tobool(a[3])}
     elif cmd == "terminal-opacity":
         # terminal-opacity 0.3-1: how see-through the terminal is (rice-effects writes it to kitty, loaded last)
         c["terminalOpacity"] = round(max(0.3, min(1.0, float(a[2] if len(a) > 2 else 0.6))), 2)

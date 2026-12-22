@@ -63,7 +63,7 @@ Item {
         opacity: open ? 1 : 0
         scale: open ? 1 : 0.9
         transformOrigin: up ? (toLeft ? Item.BottomRight : Item.BottomLeft) : (toLeft ? Item.TopRight : Item.TopLeft)
-        Behavior on opacity { NumberAnimation { duration: Theme.d(menu.open ? 180 : 120) } }
+        Behavior on opacity { id: tB; NumberAnimation { duration: Theme.d(tB.targetValue > 0.5 ? 180 : 120) } }
         Behavior on scale { NumberAnimation { duration: Theme.d(260); easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.emph } }
         Rectangle { anchors.fill: parent; anchors.margins: -1; anchors.topMargin: 4; anchors.bottomMargin: -6; radius: Theme.sq ? 0 : (parent.radius + 2); color: Qt.rgba(0, 0, 0, 0.28); z: -1 }
         Keys.onEscapePressed: ov.closeMenu()

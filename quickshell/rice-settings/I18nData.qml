@@ -182,7 +182,7 @@ Singleton {
         "In %1 now: %2": "%1 teraz: %2",
         "Try for a minute:": "Wypróbuj przez minutę:",
         "Vibe": "Vibe",
-        "Presets, Explore, Vibe, themes, colors, fonts, shapes, components, cursors and the dock": "Presety, Odkrywaj, Vibe, motywy, kolory, czcionki, kształty, komponenty, kursory i dock",
+        "Presets, Vibe, themes, colors, fonts, shapes, components, cursors and the dock": "Presety, Vibe, motywy, kolory, czcionki, kształty, komponenty, kursory i dock",
         "A liquid ring around the cover on the lock screen (a line over it in the Cards style)": "Płynny pierścień wokół okładki na ekranie blokady (w stylu Karty: linia na okładce)",
         "A soft light along the bottom of the screen that moves with the music": "Miękkie światło wzdłuż dołu ekranu, które porusza się z muzyką",
         "A song plays on the stage above, so you can see what each switch does. On your desktop it all rests while nothing plays, under windows and in Light mode.": "Na scenie powyżej gra piosenka, więc widzisz, co robi każdy przełącznik. Na pulpicie wszystko odpoczywa, gdy nic nie gra, pod oknami i w trybie lekkim.",

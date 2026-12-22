@@ -31,7 +31,7 @@ PanelWindow {
     property bool shown: false
     property real t: 0
     // in with a small overshoot (it pops up), out quickly
-    Behavior on t { NumberAnimation { duration: osd.shown ? 340 : 200; easing.type: osd.shown ? Easing.OutBack : Easing.OutCubic; easing.overshoot: 1.5 } }
+    Behavior on t { id: tB; NumberAnimation { duration: tB.targetValue > 0.5 ? 340 : 200; easing.type: tB.targetValue > 0.5 ? Easing.OutBack : Easing.OutCubic; easing.overshoot: 1.5 } }
     onShownChanged: t = shown ? 1 : 0
     readonly property real et: Math.max(0, Math.min(1, t))
 

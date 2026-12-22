@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# rice-gamebar [toggle|open|close]   the game bar (SUPER + G): CPU / GPU, RAM, ping, capture, power mode,
+# rice-gamebar [toggle|open|close]   the game bar (SUPER + G): CPU / GPU, RAM, ping, capture,
 # gaming mode, volume and brightness on one panel over your game.
 mkdir -p "$HOME/.cache/rice"
 if ! "$HOME/.local/bin/rice-running" rice-desktop; then

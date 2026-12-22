@@ -6,7 +6,7 @@ import Quickshell.Widgets
 import QtQuick
 
 // The game bar (SUPER + G): slides in from the left over whatever you play. CPU and GPU in soft shapes with a
-// wavy ring, RAM, ping and heat, screenshot / record / microphone, power mode, gaming mode, Do Not Disturb,
+// wavy ring, RAM, ping and heat, screenshot / record / microphone, gaming mode, Do Not Disturb,
 // volume and brightness. It reads anything only while it is open.
 PanelWindow {
     screen: Mon.screen
@@ -15,30 +15,61 @@ PanelWindow {
     property real t: 0
     // t runs evenly in time; the panel and each part ease on their own (quick start, long soft landing, like
     // Material 3's emphasized-decelerate), one after another from the top. Closing is a short accelerating fade.
-    Behavior on t { NumberAnimation { duration: gp.open ? 760 : 260; easing.type: Easing.Linear } }
+    // started by hand: a Behavior whose duration follows `open` still had the old one here, so it opened in the short
+    // time and closed in the long one
+    // Opening waits until frames reach the screen evenly. A window that was hidden needs about 300 ms for that (a few
+    // quick frames, then two late ones), and in the middle of the animation it showed as an empty box, then a jump.
+    // Until then everything is drawn at an opacity that cannot be seen (at 0 it would not be drawn at all); it changes
+    // a little each time, so there is a next frame.
+    property real unseen: 0.004
+    property bool waiting: false
+    property int swaps: 0
+    property int even: 0               // frames in a row that came in time
+    property real lastSwap: 0
+    onWaitingChanged: { swaps = 0; even = 0 }
+    function begin() { if (waiting) { waiting = false; tAnim.start() } }
+    Connections {
+        target: body.Window.window
+        enabled: gp.waiting
+        function onFrameSwapped() {
+            const n = Date.now()
+            gp.even = n - gp.lastSwap < 30 ? gp.even + 1 : 0
+            gp.lastSwap = n
+            if (++gp.swaps >= 10 && gp.even >= 3) gp.begin()
+            else gp.unseen = gp.swaps % 2 ? 0.0045 : 0.004
+        }
+    }
+    Timer { interval: 700; running: gp.waiting; onTriggered: gp.begin() }      // never even (a heavy game): open anyway
+    NumberAnimation { id: tAnim; target: gp; property: "t"; easing.type: Easing.Linear }
     function ease(p) { return 1 - Math.pow(1 - p, 4) }
     readonly property real et: ease(t)
-    function stg(i) { return ease(Math.max(0, Math.min(1, (gp.t - 0.08 - i * 0.04) / 0.6))) }   // i up to 8
-    onOpenChanged: { t = open ? 1 : 0; if (open) refresh() }
+    function stg(i) { return Math.max(unseen, ease(Math.max(0, Math.min(1, (gp.t - i * 0.04) / 0.6)))) }   // i up to 8
+    onOpenChanged: { tAnim.stop(); tAnim.to = open ? 1 : 0; tAnim.duration = open ? 760 : 260; waiting = open && t === 0; if (!waiting) tAnim.start(); if (open) refresh() }
 
-    // ---------- colors: dark tonal surfaces with the theme color ----------
-    readonly property real hue: Look.accent.hslHue < 0 ? 0.55 : Look.accent.hslHue
-    readonly property bool mono: Look.accent.hslHue < 0 || Look.accent.hslSaturation < 0.1
-    readonly property real sat: mono ? 0 : Math.max(0.35, Math.min(0.85, Look.accent.hslSaturation))
-    readonly property color primary: Qt.hsla(hue, sat, 0.78, 1)
-    readonly property color inkPrimary: Qt.hsla(hue, Math.min(sat, 0.5), 0.13, 1)
-    readonly property color container: Qt.hsla(hue, sat * 0.35, 0.24, 1)
-    readonly property color inkContainer: Qt.hsla(hue, sat * 0.6, 0.88, 1)
-    // Settings > Gaming > Game bar: how see-through it is and the blur behind it (desktop.json "gamebar")
+    // ---------- the bar's glass: its Transparency and its style's colors (Settings > DarkShadow bar) ----------
+    property var bc: ({})
+    FileView {
+        path: Quickshell.env("HOME") + "/.config/rice/bar.json"
+        blockLoading: true; watchChanges: true; printErrors: false
+        onFileChanged: reload()
+        onLoaded: { try { gp.bc = JSON.parse(text()) } catch (e) { } }
+    }
+    readonly property real barAlpha: bc.opacity !== undefined ? bc.opacity : 0.72
+    readonly property bool barGoo: bc.style === undefined || ["google", "dynamic", "edge", "frame", "floating"].indexOf(bc.style) >= 0
+    NPal { id: pal; theme: "shell"; alpha: Math.min(1, gp.barAlpha + 0.04) }
+    // Settings > Gaming > Game bar: the blur behind it (desktop.json "gamebar")
     property var gb: ({})
-    readonly property real alpha: Look.flat ? 1 : Math.max(0.2, Math.min(1, gb.opacity !== undefined ? Number(gb.opacity) : 0.9))
     readonly property bool blurOn: !Look.flat && gb.blur !== false
-    readonly property color surface: Qt.hsla(hue, 0.08, 0.085, alpha)
-    readonly property color card: Qt.hsla(hue, 0.1, 0.14, Math.min(1, alpha + 0.1))
-    readonly property color cardHi: Qt.hsla(hue, 0.12, 0.19, Math.min(1, alpha + 0.16))
-    readonly property color fg: "#ECEDEE"
-    readonly property color dim: "#A9ADB2"
-    readonly property color track: Qt.rgba(1, 1, 1, 0.1)
+    readonly property color primary: pal.primary
+    readonly property color inkPrimary: pal.inkPrimary
+    readonly property color container: pal.container
+    readonly property color inkContainer: pal.inkContainer
+    readonly property color surface: Look.sq || barGoo ? pal.surface : Qt.rgba(0.05, 0.05, 0.05, Look.flat ? 1 : barAlpha)
+    readonly property color card: pal.card
+    readonly property color cardHi: pal.cardHi
+    readonly property color fg: pal.fg
+    readonly property color dim: pal.dim
+    readonly property color track: pal.track
 
     // ---------- data ----------
     // one rice-stats for the whole shell (Stats.qml)
@@ -48,15 +79,13 @@ PanelWindow {
     property int ping: -1
     property int fps: -1
     property bool fpsOn: false
-    property string profile: ""
-    property bool havePP: false
     property var fx: ({ gaming: false, opts: {} })
     property bool dnd: false
     property bool recording: false
     property var replay: ({ mode: "manual", secs: 30, running: false })    // rice-replay state
     property real recStart: 0
     property bool micMuted: false
-    property int bright: -1
+    property int bright: -2        // -2: not read yet (its slider is there already, so the panel does not grow), -1: none
     property int notifCount: 0
     property var now: new Date()
     readonly property var sink: Pipewire.defaultAudioSink
@@ -82,7 +111,6 @@ PanelWindow {
     Process {
         id: infoProc
         command: ["bash", "-c", [
-            "command -v powerprofilesctl >/dev/null && echo \"pp $(powerprofilesctl get 2>/dev/null)\"",
             "echo \"fx $(\"$HOME/.local/bin/rice-effects\" state 2>/dev/null | tr -d '\\n')\"",
             "echo \"mic $(wpctl get-volume @DEFAULT_AUDIO_SOURCE@ 2>/dev/null)\"",
             "echo \"dnd $(\"$HOME/.local/bin/rice-cc\" dnd state 2>/dev/null)\"",
@@ -93,12 +121,10 @@ PanelWindow {
         ].join("; ")]
         stdout: StdioCollector {
             onStreamFinished: {
-                gp.havePP = false
                 text.split("\n").forEach(function(l) {
                     const i = l.indexOf(" "); if (i < 0) return
                     const k = l.substring(0, i), v = l.substring(i + 1).trim()
-                    if (k === "pp" && v) { gp.havePP = true; gp.profile = v }
-                    else if (k === "fx") { try { gp.fx = JSON.parse(v) } catch (e) { } }
+                    if (k === "fx") { try { gp.fx = JSON.parse(v) } catch (e) { } }
                     else if (k === "mic") gp.micMuted = v.indexOf("MUTED") >= 0
                     else if (k === "dnd") gp.dnd = v === "on"
                     else if (k === "nc") { const n = parseInt(v); gp.notifCount = isNaN(n) ? 0 : n }
@@ -152,8 +178,7 @@ PanelWindow {
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.namespace: "rice-gamebar"
     WlrLayershell.keyboardFocus: open ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
-    // a light dim over the game, click it to close
-    Rectangle { anchors.fill: parent; color: Qt.rgba(0, 0, 0, 0.28 * gp.et) }
+    // a click next to it closes it (no dim: it would darken the glass too)
     MouseArea { anchors.fill: parent; onClicked: gp.open = false }
     Item { focus: gp.open; Keys.onEscapePressed: gp.open = false }
 
@@ -280,8 +305,8 @@ PanelWindow {
         anchors.verticalCenter: parent.verticalCenter
         radius: Look.sq ? 0 : (30)
         color: gp.surface
-        border.width: 1; border.color: Qt.rgba(1, 1, 1, 0.06)
-        opacity: Math.min(1, gp.et * 1.5)
+        border.width: gp.barGoo ? 0 : 1; border.color: Qt.rgba(1, 1, 1, 0.09)
+        opacity: Math.max(gp.unseen, Math.min(1, gp.et * 1.5))
         clip: true
         MouseArea { anchors.fill: parent }       // clicks on the panel do not close it
 
@@ -419,41 +444,6 @@ PanelWindow {
                     Stat { icon: "network_ping"; glyph: "󰄥"; label: Tr.t("Ping"); value: gp.ping >= 0 ? gp.ping + " ms" : "–"; chip: "1.1.1.1" }
                 }
 
-                // ---- performance profile
-                Rectangle {
-                    opacity: gp.stg(5); transform: Translate { x: (1 - gp.stg(5)) * -26 }
-                    width: parent.width; height: perf.implicitHeight + 28; radius: Look.sq ? 0 : (22); color: gp.card
-                    Column {
-                        id: perf
-                        x: 14; y: 14; width: parent.width - 28; spacing: 10
-                        Row { spacing: 8
-                            MIcon { size: 16; name: "bolt"; glyph: "󰓅"; color: gp.primary; anchors.verticalCenter: parent.verticalCenter }
-                            Text { text: gp.havePP ? Tr.t("Performance profile") : Tr.t("Performance profile (power-profiles-daemon not running)"); color: gp.fg; font.family: Fonts.main; font.pixelSize: 12; font.weight: Font.Medium } }
-                        Row {
-                            visible: gp.havePP
-                            spacing: 4
-                            Repeater {
-                                model: [{ k: "power-saver", n: "Low", i: "eco", g: "󰌪" }, { k: "balanced", n: "Medium", i: "balance", g: "" }, { k: "performance", n: "High", i: "bolt", g: "󰓅" }]
-                                delegate: Rectangle {
-                                    readonly property bool on: gp.profile === modelData.k
-                                    width: (perf.width - 8) / 3; height: 38
-                                    radius: Look.sq ? 0 : (on ? 19 : 10)
-                                    color: on ? gp.primary : (pm2.containsMouse ? gp.cardHi : Qt.rgba(1, 1, 1, 0.04))
-                                    Behavior on radius { NumberAnimation { duration: 240; easing.type: Easing.OutBack; easing.overshoot: 1.6 } }
-                                    Behavior on color { ColorAnimation { duration: 160 } }
-                                    Row {
-                                        anchors.centerIn: parent; spacing: 5
-                                        MIcon { size: 15; name: modelData.i; glyph: modelData.g; color: parent.parent.on ? gp.inkPrimary : gp.fg; anchors.verticalCenter: parent.verticalCenter }
-                                        Text { text: modelData.n; color: parent.parent.on ? gp.inkPrimary : gp.fg; font.family: Fonts.main; font.pixelSize: 12; font.weight: Font.Medium; anchors.verticalCenter: parent.verticalCenter }
-                                    }
-                                    MouseArea { id: pm2; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
-                                        onClicked: { gp.profile = modelData.k; gp.bin(["rice-services", "profile", modelData.k]); gp.later() } }
-                                }
-                            }
-                        }
-                    }
-                }
-
                 // ---- gaming mode
                 Rectangle {
                     opacity: gp.stg(6); transform: Translate { x: (1 - gp.stg(6)) * -26 }
@@ -493,9 +483,9 @@ PanelWindow {
                 }
                 Line {
                     opacity: gp.stg(8); transform: Translate { x: (1 - gp.stg(8)) * -26 }
-                    visible: gp.bright >= 0
+                    visible: gp.bright !== -1
                     icon: "brightness_6"; glyph: "󰃟"
-                    v: gp.bright / 100
+                    v: Math.max(0, gp.bright) / 100
                     onMoved: function(x) { const p = Math.max(1, Math.round(x * 100)); gp.bright = p; gp.sh("\"$HOME/.local/bin/rice-bright\" set " + p) }
                 }
                 Text { width: parent.width; horizontalAlignment: Text.AlignHCenter; topPadding: 4; text: Tr.t("SUPER + G or Esc to close"); color: Qt.rgba(1, 1, 1, 0.35); font.family: Fonts.main; font.pixelSize: 11 }

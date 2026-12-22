@@ -60,7 +60,7 @@ PanelWindow {
     property bool dragging: false
 
     property real t: 0
-    Behavior on t { NumberAnimation { duration: sn.open ? 320 : 160; easing.type: Easing.OutCubic } }
+    Behavior on t { id: tB; NumberAnimation { duration: tB.targetValue > 0.5 ? 320 : 160; easing.type: Easing.OutCubic } }
 
     screen: {
         const l = Quickshell.screens

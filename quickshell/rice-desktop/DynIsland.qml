@@ -518,8 +518,8 @@ Item {
         property real t: isl.big ? 1 : 0
         onTChanged: if (t < 0.01 && !isl.big) isl.cardMode = ""
         // slow and soft on the way in, quicker on the way out
-        Behavior on t { NumberAnimation { duration: isl.big ? (Look.lite ? 340 : 620) : 280
-            easing.type: isl.big ? Easing.OutBack : Easing.InOutCubic; easing.overshoot: Look.lite ? 0 : 0.9 } }
+        Behavior on t { id: tB; NumberAnimation { duration: tB.targetValue > 0.5 ? (Look.lite ? 340 : 620) : 280
+            easing.type: tB.targetValue > 0.5 ? Easing.OutBack : Easing.InOutCubic; easing.overshoot: Look.lite ? 0 : 0.9 } }
         property real cwA: isl.cw
         property real chA: isl.ch
         Behavior on cwA { SpringAnimation { spring: 2.4; damping: 0.36; epsilon: 0.4 } }
@@ -822,9 +822,9 @@ Item {
         visible: opacity > 0.01
         enabled: act
         // the old face leaves first, then the new one comes in (they never show on top of each other)
-        Behavior on opacity { SequentialAnimation {
-            PauseAnimation { duration: fc.act ? 20 : 0 }
-            NumberAnimation { target: fc; property: "opacity"; duration: fc.act ? 170 : 60; easing.type: Easing.Linear } } }
+        Behavior on opacity { id: oB; SequentialAnimation {
+            PauseAnimation { duration: oB.targetValue > 0.5 ? 20 : 0 }
+            NumberAnimation { target: fc; property: "opacity"; duration: oB.targetValue > 0.5 ? 170 : 60; easing.type: Easing.Linear } } }
         Behavior on scale { NumberAnimation { duration: 300; easing.type: Easing.BezierSpline; easing.bezierCurve: Look.decel } }
     }
     // a small equalizer: round bars in your key color that bounce while music plays

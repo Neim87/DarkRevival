@@ -13,7 +13,7 @@ PanelWindow {
     property var groups: []
     property string q: ""
     property real t: 0
-    Behavior on t { NumberAnimation { duration: cs.open ? 340 : 170; easing.type: Easing.OutCubic } }
+    Behavior on t { id: tB; NumberAnimation { duration: tB.targetValue > 0.5 ? 340 : 170; easing.type: Easing.OutCubic } }
     onOpenChanged: { t = open ? 1 : 0; if (open) { q = ""; find.text = ""; load.running = true; focusT.restart() } }
 
     NPal { id: pal; theme: "shell"; alpha: 0.95 }
@@ -274,7 +274,7 @@ PanelWindow {
                                     height: on ? fullH : 0
                                     Behavior on height { enabled: cs.settled; NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
                                     opacity: on ? 1 : 0
-                                    Behavior on opacity { enabled: cs.settled; NumberAnimation { duration: krow.on ? 260 : 120 } }
+                                    Behavior on opacity { id: krB; enabled: cs.settled; NumberAnimation { duration: krB.targetValue > 0.5 ? 260 : 120 } }
                                     // a key that just matched slides in from the left a little
                                     property real slide: on ? 0 : -14
                                     Behavior on slide { enabled: cs.settled; NumberAnimation { duration: 320; easing.type: Easing.OutCubic } }

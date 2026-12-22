@@ -26,11 +26,12 @@ PanelWindow {
     property bool draggable: true    // kept for old configs; moving is done in the widget editor
     property bool passive: false  // never takes clicks (visualizer)
     property bool editing: false
-    // auto-hide (Settings > Desktop): fades out while windows are open, then the surface goes away
+    // auto-hide (Settings > Desktop): fades out while windows are open. The surface stays, empty: making the surfaces
+    // of all widgets again on an empty workspace stopped the whole shell for about 200 ms (the bar froze mid-switch)
     property bool hidden: false
     property real fk: hidden ? 0 : 1
     // they come back softly (Material 3 emphasized decelerate) and leave a little quicker
-    Behavior on fk { NumberAnimation { duration: w.hidden ? 200 : 380; easing.type: Easing.BezierSpline; easing.bezierCurve: w.hidden ? Look.accel : Look.decel } }
+    Behavior on fk { id: tB; NumberAnimation { duration: tB.targetValue < 0.5 ? 200 : 380; easing.type: Easing.BezierSpline; easing.bezierCurve: tB.targetValue < 0.5 ? Look.accel : Look.decel } }
 
     // current look; the editor changes these while you drag
     property real px: defX
@@ -99,7 +100,7 @@ PanelWindow {
         // niri has no focus grab: a click outside ends the typing through the mask
     }
 
-    visible: active && fk > 0.01
+    visible: active
     color: "transparent"
     readonly property bool full: editing
     readonly property int pad: 56                  // room around the widget for its shadow and the way in
@@ -116,10 +117,10 @@ PanelWindow {
     WlrLayershell.layer: editing ? WlrLayer.Top : WlrLayer.Bottom
     WlrLayershell.namespace: "rice-widget"
     // To-do and Notes: a click gives them the keyboard (typing), nothing takes it otherwise
-    WlrLayershell.keyboardFocus: (keys && !editing) ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
+    WlrLayershell.keyboardFocus: (keys && !editing && !hidden) ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
     // only the widget itself takes clicks; the visualizer (passive) and widgets in the editor take none,
     // so whatever is under them (other widgets, the desktop) stays clickable
-    mask: Region { item: (w.passive || w.editing) ? nothing : holder }
+    mask: Region { item: (w.passive || w.editing || w.hidden) ? nothing : holder }
     // niri: the blurred wallpaper behind the card (Settings > Widgets > Blur; Hyprland blurs this layer with a rule)
     // only behind the widget's cards (Card.qml): widgets drawn as a shape (the clock, the gauges ...) get no square
     // of blur around them, and a widget made of a few cards gets it behind each card
@@ -137,6 +138,7 @@ PanelWindow {
         y: w.py - w.my
         width: w.dispW
         height: w.dispH
+        visible: w.fk > 0.01
         opacity: w.op * w.fk
         scale: 0.92 + 0.08 * w.fk
         transform: Translate { y: (1 - w.fk) * 16 }

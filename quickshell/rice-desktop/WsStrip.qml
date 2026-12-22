@@ -98,9 +98,11 @@ Item {
                     color: host.goo ? (act ? host.wsTint(wid) : (occ ? gp.inkContainer : gp.track))
                                    : (act ? host.wsTint(wid) : (occ ? Qt.rgba(0.965, 0.961, 0.957, 0.62) : Qt.rgba(0.965, 0.961, 0.957, 0.24)))
                     // Google: the active workspace shows its number
+                    // (it shrinks with the pill and is gone before the pill is a dot)
                     Text { anchors.centerIn: parent; visible: host.goo; opacity: act ? 1 : 0; text: String(wid)
+                        scale: Math.min(1, parent.height / 22)
                         color: gp.inkPrimary; font.family: Fonts.main; font.pixelSize: 12; font.weight: Font.Bold
-                        Behavior on opacity { NumberAnimation { duration: 200 } } }
+                        Behavior on opacity { id: numB; NumberAnimation { duration: numB.targetValue > 0 ? 200 : 80 } } }
                     scale: wm.containsMouse && !act ? 1.18 : 1
                     Behavior on color { ColorAnimation { duration: 200 } }
                     Behavior on scale { ScaleAnimator { duration: 120 } }

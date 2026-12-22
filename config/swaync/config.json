@@ -127,32 +127,6 @@
         }
       ]
     },
-    "buttons-grid#power": {
-      "buttons-per-row": 3,
-      "actions": [
-        {
-          "label": "󰌪  Saver",
-          "type": "toggle",
-          "active": false,
-          "command": "@HOME@/.local/bin/rice-services toggle profile:power-saver",
-          "update-command": "@HOME@/.local/bin/rice-services is profile:power-saver"
-        },
-        {
-          "label": "󰗑  Balanced",
-          "type": "toggle",
-          "active": false,
-          "command": "@HOME@/.local/bin/rice-services toggle profile:balanced",
-          "update-command": "@HOME@/.local/bin/rice-services is profile:balanced"
-        },
-        {
-          "label": "󰓅  Performance",
-          "type": "toggle",
-          "active": false,
-          "command": "@HOME@/.local/bin/rice-services toggle profile:performance",
-          "update-command": "@HOME@/.local/bin/rice-services is profile:performance"
-        }
-      ]
-    },
     "buttons-grid#session": {
       "buttons-per-row": 5,
       "actions": [

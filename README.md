@@ -29,7 +29,6 @@ Made for one computer: there is no installer and no updater. How it is put toget
 | **Bar styles** | Settings > Bar & launcher > Bar styles: 9 bar styles (Frame and Floating new) and 9 workspace styles as live pictures, and how they move |
 | **Focus mode** | A work and break timer on the bar, with Do Not Disturb while you work (`rice-focus`) |
 | **Equalizer** | 8 presets through EasyEffects, in Settings > Sound & language (`rice-eq`) |
-| **Explore** | Settings > Appearance > Explore: themes made by the community, each checked before it is used; **Share my setup** sends yours in ([how](community/README.md)) |
 | **Monitors** | resolution, refresh rate, scale, rotation, arrangement and turning a screen off, on Hyprland and niri |
 | **Bar layout** | five ready-made Material 3 layouts, and drag and drop the modules between left, center and right: launcher, workspaces, window title, music, the island (your clock), tray (right-click an app: its menu and Close app; long menus scroll), volume, Bluetooth, Wi-Fi, battery, notifications, power, a music visualizer; the window title with its app icon on the left or right |
 | **Dock** | bottom, left or right edge, its own app menu with search, pinned favourite apps (also in Settings > Dock), open apps, hover to reveal, media player, tinted icons; windows keep away from it while it stays out |
@@ -47,7 +46,7 @@ Made for one computer: there is no installer and no updater. How it is put toget
 | **Appearance** | Colors (every color role of your theme), Fonts (typography: text size, heavier headings, rounded letters, the Material 3 type scale), Components (switch icons, corner shape, slider thickness, wavy progress) |
 | **Motion** | Hyprland animation styles (calm, lively, bouncy, snappy, minimal) and speed, spring and easing graphs, durations, a shape you can throw |
 | **Keyboard** | up to four layouts, the one in use, the keys that switch them, search over every layout |
-| **Game bar** | `SUPER + G`: CPU and GPU with their heat, RAM, ping, screenshot, record, microphone, power mode, gaming mode, Do Not Disturb, volume and brightness over your game; its transparency and blur in Settings > Gaming |
+| **Game bar** | `SUPER + G`: CPU and GPU with their heat, RAM, ping, screenshot, record, microphone, gaming mode, Do Not Disturb, volume and brightness over your game; it has the bar's transparency, its blur is in Settings > Gaming |
 | **Performance & gaming** | one switch turns off all blur and transparency (Hyprland, kitty, bar, launcher, notifications, dock, widgets); Gaming mode with options to keep blur, animations, shadows or gaps, Do Not Disturb (Settings > Services) |
 | **Languages** | English and Polish (Settings and the desktop) |
 

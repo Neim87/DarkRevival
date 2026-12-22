@@ -16,7 +16,6 @@ everything, small programs in `bin/` that do the work and keep the settings, and
 | `config/` | configs of other programs: `hypr/hyprland.lua`, kitty, fish, btop, swaync, matugen, waybar … | `~/.config/<name>` |
 | `settings/` | default settings (`~/.config/rice/*.json`) for a fresh install | `~/.config/rice`, `~/.config/waybar` |
 | `sddm/` | the login screen theme | `/usr/share/sddm/themes/darkshadow-shell` (via `rice-sddm`) |
-| `community/` | the Explore themes (`index.json`, `themes/`, `previews/`) | read from GitHub |
 | `tests/` | checks to run by hand | |
 
 `@HOME@` and `@USER@` in any file stand for your home and user name: replace them when you copy the file.
@@ -68,7 +67,7 @@ Two rules that kept the shell from crashing:
 ## Checking a change
 
 ```bash
-bash tests/security.sh && bash tests/dock.sh && python3 tests/hotcorner.py
+bash tests/security.sh && bash tests/dock.sh && python3 tests/hotcorner.py && python3 tests/profile.py
 bash tests/qml-syntax.sh          # needs qmllint (qt6-declarative)
 ```
 

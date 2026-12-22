@@ -35,7 +35,7 @@ Scope {
         id: win
         screen: Mon.screen
         property real t: 0
-        Behavior on t { NumberAnimation { duration: pk.active ? 420 : 180; easing.type: Easing.Linear } }
+        Behavior on t { id: tB; NumberAnimation { duration: tB.targetValue > 0.5 ? 420 : 180; easing.type: Easing.Linear } }
         readonly property real et: 1 - Math.pow(1 - t, 4)
         visible: t > 0.01 || pk.active
         Connections {

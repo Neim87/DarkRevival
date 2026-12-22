@@ -13,7 +13,7 @@ PanelWindow {
     property real t: 0
     // the pointer is on the menu's card: the dock waits to slide away while that is true
     property bool overPanel: false
-    Behavior on t { NumberAnimation { duration: am.open ? 560 : 200; easing.type: Easing.Linear } }
+    Behavior on t { id: tB; NumberAnimation { duration: tB.targetValue > 0.5 ? 560 : 200; easing.type: Easing.Linear } }
     readonly property real et: 1 - Math.pow(1 - t, 4)
     onOpenChanged: { t = open ? 1 : 0; if (open) { search.text = ""; search.forceActiveFocus() } }
     function stg(i) { return 1 - Math.pow(1 - Math.max(0, Math.min(1, (t - 0.1 - Math.min(i, 20) * 0.02) / 0.5)), 4) }

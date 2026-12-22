@@ -1,16 +1,20 @@
 #!/usr/bin/env python3
 """rice-profile: your whole setup under a name, and switch between them (Settings > System > Profiles), V6.55.
 
-  rice-profile list               JSON: the profiles (name, when made, the wallpaper), and the one in use
-  rice-profile save NAME          how everything is right now, kept as NAME (an existing NAME is updated)
-  rice-profile use NAME           switch to NAME: the profile you leave is kept first (with its changes), then
-                                  every setting, the theme, the bar, the widgets and the wallpaper of NAME come back
+  rice-profile list               JSON: the profiles, the one in use ("active"; empty once you changed anything:
+                                  Custom), and the one you started from ("from")
+  rice-profile save NAME          how everything is right now, kept as NAME (an existing NAME is updated); it is in use
+  rice-profile use NAME           every setting, the theme, the bar, the widgets and the wallpaper of NAME come back.
+                                  A profile only changes when you save it. Changes you did not save are kept once, in
+                                  ~/DarkShadow-backups/before-profile.dsbackup (Settings > System > Care puts it back)
   rice-profile delete NAME        take a profile away
   rice-profile rename OLD NEW
 
-A profile is a backup (rice-backup) under a name, in ~/.local/share/rice/profiles. For example Gaming (Game mode,
-a calm bar, no widgets), Work (a busy bar, Do not disturb) and Study.
+A profile is a backup (rice-backup) under a name, in ~/.local/share/rice/profiles. Of ~/.config/rice it brings back
+the files in SETTINGS. The rest is not a look and stays: notes, to-dos, favorites, your own themes, the API key,
+default apps, the equalizer, Do not disturb.
 """
+import fcntl
 import importlib.machinery
 import importlib.util
 import json
@@ -20,7 +24,15 @@ import sys
 
 HOME = os.path.expanduser("~")
 DIR = HOME + "/.local/share/rice/profiles"
-ACTIVE = DIR + "/active"
+ACTIVE = DIR + "/active.json"                 # {"name", "state"}: the profile in use and how everything was with it
+RICE = HOME + "/.config/rice"
+SETTINGS = [n + ".json" for n in (
+    "bar", "clipboard", "cursor", "dashboard", "desktop", "effects", "fonts", "hotcorner", "hypr", "kbd", "lock", "look",
+    "lyrics", "minimal", "niri-outputs", "notify", "performance", "preset", "region", "rofi", "rules", "screens",
+    "settings-app", "sfx", "shadows", "sound", "taskview", "theme", "vibe", "wallpapers", "weather")] + [
+    "border-custom", "color-mode", "fetch-on-open", "keys.conf", "scene", "sddm-clock", "unbind"]
+# the widget editor being open is not a change
+PASSING = {"desktop.json": ("editing", "editTab")}
 NAME_RE = re.compile(r"^[\w][\w .+-]{0,39}$", re.UNICODE)
 
 
@@ -47,27 +59,52 @@ def path_of(name):
     return os.path.join(DIR, name + ".dsbackup")
 
 
+def state():
+    """every setting as it is now, and the wallpaper: compared to tell whether something changed"""
+    out = {}
+    for f in SETTINGS:
+        try:
+            t = open(os.path.join(RICE, f), encoding="utf-8").read().strip()
+        except (OSError, UnicodeDecodeError):
+            continue
+        try:
+            t = json.loads(t)
+        except ValueError:
+            pass
+        if isinstance(t, dict):
+            t = {k: v for k, v in t.items() if k not in PASSING.get(f, ())}
+        out[f] = t
+    # a slideshow changes the wallpaper by itself
+    walls = out.get("wallpapers.json")
+    slides = isinstance(walls, dict) and (walls.get("slideshow") or {}).get("on") is True
+    out["wallpaper"] = "" if slides else backup().wallpaper()
+    return out
+
+
 def active():
+    """(the profile you started from, is everything still as it was with it)"""
     try:
-        return open(ACTIVE).read().strip()
-    except OSError:
-        return ""
+        a = json.load(open(ACTIVE))
+        name = a["name"]
+    except (OSError, ValueError, KeyError, TypeError):
+        return "", False
+    if not os.path.isfile(path_of(name)):
+        return "", False
+    return name, a.get("state") == state()
 
 
-def set_active(name):
+def set_active(name, st=None):
     os.makedirs(DIR, exist_ok=True)
     with open(ACTIVE + ".tmp", "w") as f:
-        f.write(name + "\n")
+        json.dump({"name": name, "state": state() if st is None else st}, f)
     os.replace(ACTIVE + ".tmp", ACTIVE)
 
 
-def save(name, quiet=False):
-    rb = backup()
+def save(name):
     os.makedirs(DIR, exist_ok=True)
-    made = rb.save(DIR, True)
-    os.replace(made, path_of(name))
-    if not quiet:
-        print(json.dumps({"saved": name}))
+    os.replace(backup().save(DIR, True), path_of(name))
+    set_active(name)
+    print(json.dumps({"saved": name}))
 
 
 def cmd_list():
@@ -78,34 +115,38 @@ def cmd_list():
             if not f.endswith(".dsbackup"):
                 continue
             meta = rb.read_meta(os.path.join(DIR, f)) or {}
-            out.append({"name": f[:-len(".dsbackup")], "made": meta.get("made", ""), "wallpaper": meta.get("wallpaper", ""),
+            wall = meta.get("wallpaper_path", "")
+            if not os.path.isfile(wall):
+                wall = HOME + "/Pictures/Wallpapers/" + meta.get("wallpaper", "") if meta.get("wallpaper") else ""
+            out.append({"name": f[:-len(".dsbackup")], "made": meta.get("made", ""), "wallpaper": wall,
                         "size": os.path.getsize(os.path.join(DIR, f))})
-    a = active()
-    print(json.dumps({"profiles": out, "active": a if any(p["name"] == a for p in out) else ""}))
+    name, same = active()
+    print(json.dumps({"profiles": out, "active": name if same else "", "from": name}))
 
 
 def use(name):
     p = path_of(name)
     if not os.path.isfile(p):
         sys.exit("rice-profile: no profile " + name)
-    # the one you leave keeps what you changed in it
-    cur = active()
-    if cur and cur != name and os.path.isfile(path_of(cur)):
-        save(cur, quiet=True)
+    rb = backup()
+    if not active()[1]:
+        os.replace(rb.save(rb.DEFAULT_DIR, True), rb.DEFAULT_DIR + "/before-profile.dsbackup")
+    rb.restore(p, before=False, out=False, only=SETTINGS)
+    # taken after the tools ran: they may add a setting that is newer than the profile
     set_active(name)
-    backup().restore(p, before=False, out=False)
     print(json.dumps({"using": name}))
 
 
 def main(a):
     cmd = a[1] if len(a) > 1 else "list"
+    if cmd in ("save", "use", "delete", "rename"):       # one at a time
+        os.makedirs(DIR, exist_ok=True)
+        lk = open(DIR + "/.lock", "w")
+        fcntl.flock(lk, fcntl.LOCK_EX)
     if cmd == "list":
         cmd_list()
     elif cmd == "save" and len(a) > 2:
-        n = check(" ".join(a[2:]))
-        save(n)
-        if not active():
-            set_active(n)
+        save(check(" ".join(a[2:])))
     elif cmd == "use" and len(a) > 2:
         use(check(" ".join(a[2:])))
     elif cmd == "delete" and len(a) > 2:
@@ -114,8 +155,6 @@ def main(a):
             os.remove(path_of(n))
         except OSError:
             sys.exit("rice-profile: no profile " + n)
-        if active() == n:
-            os.remove(ACTIVE)
         print(json.dumps({"deleted": n}))
     elif cmd == "rename" and len(a) == 4:
         o, n = check(a[2]), check(a[3])
@@ -123,9 +162,13 @@ def main(a):
             sys.exit("rice-profile: no profile " + o)
         if os.path.exists(path_of(n)):
             sys.exit("rice-profile: there is a profile " + n + " already")
+        try:
+            cur = json.load(open(ACTIVE))
+        except (OSError, ValueError):
+            cur = {}
         os.replace(path_of(o), path_of(n))
-        if active() == o:
-            set_active(n)
+        if cur.get("name") == o:
+            set_active(n, cur.get("state"))
         print(json.dumps({"renamed": n}))
     else:
         print(__doc__.strip())

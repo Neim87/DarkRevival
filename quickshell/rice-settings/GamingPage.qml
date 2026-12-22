@@ -28,21 +28,6 @@ Item {
     Timer { id: fxRefresh; interval: 1500; onTriggered: if (!fxProc.running) fxProc.running = true }
     Timer { interval: 5000; running: page.visible; repeat: true; onTriggered: if (!fxProc.running) fxProc.running = true }
 
-    // ---------- power mode (power-profiles-daemon) ----------
-    property string profile: ""
-    property bool havePP: false
-    Process {
-        id: ppProc
-        command: ["bash", "-c", "command -v powerprofilesctl >/dev/null && powerprofilesctl get 2>/dev/null"]
-        running: true
-        stdout: StdioCollector { onStreamFinished: { const t = text.trim(); page.havePP = t.length > 0; page.profile = t } }
-    }
-    function setProfile(p) {
-        profile = p
-        Quickshell.execDetached(["bash", "-c", "\"$HOME/.local/bin/rice-services\" profile \"$1\"", "_", p])
-        page.ctl.status = I18n.t("Power mode: ") + p
-    }
-
     // ---------- your launchers and tools ----------
     readonly property var launchers: [
         { id: "steam", n: "Steam" }, { id: "com.heroicgameslauncher.hgl", n: "Heroic" }, { id: "heroic", n: "Heroic" },
@@ -127,7 +112,7 @@ Item {
                 x: 80; anchors.verticalCenter: parent.verticalCenter; width: parent.width - 80 - 170; spacing: 3
                 T { text: I18n.t("Game bar  ·  SUPER + G"); font.pixelSize: 14; font.weight: Font.Medium }
                 T { kind: "reading"; width: parent.width; elide: Text.ElideRight; font.pixelSize: 12; color: M3.inkDim
-                    text: I18n.t("CPU, GPU, RAM, ping, screenshot, record, mic, power mode, volume and brightness over your game") }
+                    text: I18n.t("CPU, GPU, RAM, ping, screenshot, record, mic, volume and brightness over your game") }
             }
             Btn { anchors.right: parent.right; anchors.rightMargin: 18; anchors.verticalCenter: parent.verticalCenter
                 text: I18n.t("Open"); sym: "open_in_new"; icon: ""; primary: true
@@ -158,14 +143,8 @@ Item {
         ToggleRow { label: I18n.t("Do Not Disturb"); desc: I18n.t("No notification popups while gaming mode is on"); checked: page.fxOpt("dnd"); onToggled: function(v) { page.setOpt("dnd", v) } }
         ToggleRow { label: I18n.t("Crosshair"); desc: I18n.t("A small circle in the middle of the screen while gaming mode is on"); checked: page.fxOpt("crosshair"); onToggled: function(v) { page.setOpt("crosshair", v) } }
 
-        // ---------- the game bar (SUPER + G): transparency & blur ----------
-        SectionTitle { text: I18n.t("Game bar: transparency & blur"); sub: I18n.t("The panel over your game (Super + G). Light mode and gaming mode make it solid.") }
-        SliderRow {
-            label: I18n.t("Opacity"); desc: I18n.t("Lower is more see-through")
-            from: 0.2; to: 1; step: 0.02; decimals: 2
-            value: page.ctl && page.ctl.dst.gamebar && page.ctl.dst.gamebar.opacity !== undefined ? Number(page.ctl.dst.gamebar.opacity) : 0.9
-            onCommitted: function(x) { page.ctl.dset("gamebar", "opacity", x.toFixed(2)) }
-        }
+        // ---------- the game bar (SUPER + G): blur ----------
+        SectionTitle { text: I18n.t("Game bar"); sub: I18n.t("The panel over your game (Super + G). It is as see-through as the bar; Light mode and gaming mode make it solid.") }
         ToggleRow {
             label: I18n.t("Blur behind the game bar"); desc: I18n.t("Frosted glass; off: only the see-through color")
             checked: !(page.ctl && page.ctl.dst.gamebar && page.ctl.dst.gamebar.blur === false)
@@ -174,14 +153,6 @@ Item {
 
         SectionTitle { text: I18n.t("Performance"); sub: I18n.t("For laptops and older computers, also when you are not playing.") }
         ToggleRow { label: I18n.t("Light mode"); desc: I18n.t("The visualizer stops and widgets rest while a window covers them"); checked: page.fx.lite === true; onToggled: function(v) { page.setLite(v) } }
-        SegRow {
-            visible: page.havePP
-            label: I18n.t("Power mode")
-            desc: I18n.t("power-profiles-daemon: battery life or speed")
-            options: [{ label: I18n.t("Saver"), value: "power-saver" }, { label: I18n.t("Balanced"), value: "balanced" }, { label: I18n.t("Performance"), value: "performance" }]
-            current: page.profile
-            onChosen: function(x) { page.setProfile(x) }
-        }
 
         SectionTitle { text: I18n.t("Your launchers"); sub: page.found.length ? I18n.t("Open them from here.") : I18n.t("No game launcher found (Steam, Heroic, Lutris, Prism, Bottles ...).") }
         Flow {

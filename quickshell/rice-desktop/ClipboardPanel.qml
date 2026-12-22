@@ -13,7 +13,7 @@ PanelWindow {
     id: cb
     property bool open: false
     property real t: 0
-    Behavior on t { NumberAnimation { duration: cb.open ? (Look.lite ? 240 : 520) : 200; easing.type: Easing.Linear } }
+    Behavior on t { id: tB; NumberAnimation { duration: tB.targetValue > 0.5 ? (Look.lite ? 240 : 520) : 200; easing.type: Easing.Linear } }
     function ease(p) { return 1 - Math.pow(1 - Math.max(0, Math.min(1, p)), 4) }
     readonly property real et: ease(t)
     onOpenChanged: {

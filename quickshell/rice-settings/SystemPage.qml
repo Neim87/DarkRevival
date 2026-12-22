@@ -23,8 +23,7 @@ Item {
             "awk '/MemTotal/ {t=$2} /MemAvailable/ {a=$2} /SwapTotal/ {st=$2} /SwapFree/ {sf=$2} END {printf \"memu=%d\\nmemt=%d\\nswapu=%d\\nswapt=%d\\n\", (t-a)/1024, t/1024, (st-sf)/1024, st/1024}' /proc/meminfo",
             "df -BM --output=used,size \"$HOME\" 2>/dev/null | tail -1 | awk '{gsub(\"M\",\"\"); printf \"disku=%d\\ndiskt=%d\\n\", $1, $2}'",
             "echo \"up=$(uptime -p 2>/dev/null | sed 's/^up //')\"",
-            "echo \"user=$USER\"; echo \"shell=$(basename \"${SHELL:-sh}\")\"; echo \"host=$(cat /etc/hostname 2>/dev/null || hostname)\"",
-            "command -v powerprofilesctl >/dev/null && echo \"pp=$(powerprofilesctl get 2>/dev/null)\""
+            "echo \"user=$USER\"; echo \"shell=$(basename \"${SHELL:-sh}\")\"; echo \"host=$(cat /etc/hostname 2>/dev/null || hostname)\""
         ].join("; ")]
         stdout: StdioCollector {
             onStreamFinished: {
@@ -37,12 +36,6 @@ Item {
     onVisibleChanged: if (visible && !infoProc.running) infoProc.running = true
     function n(k) { const v = parseFloat(info[k]); return isNaN(v) ? 0 : v }
     function gb(mb) { return mb >= 1024 ? (mb / 1024).toFixed(1) + " GB" : Math.round(mb) + " MB" }
-    function setProfile(p) {
-        const o = Object.assign({}, info); o.pp = p; info = o
-        Quickshell.execDetached(["bash", "-c", "\"$HOME/.local/bin/rice-services\" profile \"$1\"", "_", p])
-        page.ctl.status = I18n.t("Power profile: ") + p
-    }
-
     // one fact; with a bar when it has a "how full"
     component Fact: Rectangle {
         property string icon: ""
@@ -101,31 +94,6 @@ Item {
                     spacing: 8; topPadding: 6
                     Btn { text: I18n.t("Displays"); sym: "monitor"; icon: ""; onClicked: page.ctl.page = 4 }
                     Btn { text: I18n.t("About"); sym: "info"; icon: ""; onClicked: page.ctl.page = 17 }
-                }
-            }
-        }
-
-        // ---------- power ----------
-        SectionTitle { text: I18n.t("Power"); sub: page.info.pp ? I18n.t("power-profiles-daemon: battery life or speed.") : I18n.t("power-profiles-daemon is not running, so the profile cannot change.") }
-        Row {
-            visible: !!page.info.pp
-            width: parent.width
-            spacing: 6
-            Repeater {
-                model: [{ k: "power-saver", n: "Low", i: "eco", g: "" }, { k: "balanced", n: "Medium", i: "balance", g: "" }, { k: "performance", n: "High", i: "bolt", g: "" }]
-                delegate: Rectangle {
-                    readonly property bool on: page.info.pp === modelData.k
-                    width: (parent.width - 12) / 3; height: 52
-                    radius: M3.sq ? 0 : (on ? 26 : M3.rM)
-                    color: on ? M3.primary : (pm.containsMouse ? M3.surfaceHigh : M3.surfaceC)
-                    Behavior on radius { NumberAnimation { duration: M3.d(240); easing.type: M3.springy; easing.overshoot: 1.6 * Prefs.bounce } }
-                    Behavior on color { ColorAnimation { duration: 160 } }
-                    Row {
-                        anchors.centerIn: parent; spacing: 8
-                        Icon { name: modelData.i; glyph: modelData.g; size: 18; filled: parent.parent.on; color: parent.parent.on ? M3.inkPrimary : M3.ink; anchors.verticalCenter: parent.verticalCenter }
-                        T { text: modelData.n; font.pixelSize: 14; font.weight: Font.Medium; color: parent.parent.on ? M3.inkPrimary : M3.ink; anchors.verticalCenter: parent.verticalCenter }
-                    }
-                    MouseArea { id: pm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: page.setProfile(modelData.k) }
                 }
             }
         }

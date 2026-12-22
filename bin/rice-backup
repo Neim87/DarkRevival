@@ -25,6 +25,8 @@ DEFAULT_DIR = HOME + "/DarkShadow-backups"
 FORMAT = 1
 MAX_RESTORE = 400 * 1024 * 1024          # a backup is a few MB; anything this big is not one of ours
 CURRENT = HOME + "/.cache/hyprquickpaper-current"
+LIVE = HOME + "/.cache/rice/live-wallpaper"          # rice-walls: the video, while a live wallpaper is on
+MAX_WALL = 80 * 1024 * 1024
 
 
 def what():
@@ -50,11 +52,15 @@ def what():
 
 
 def wallpaper():
-    try:
-        p = open(CURRENT).read().strip()
-    except OSError:
-        return ""
-    return p if os.path.isfile(p) and os.path.getsize(p) < 80 * 1024 * 1024 else ""
+    """the wallpaper you use: the video of a live one, else the picture"""
+    for f in (LIVE, CURRENT):
+        try:
+            p = open(f).read().strip()
+        except OSError:
+            continue
+        if os.path.isfile(p):
+            return p
+    return ""
 
 
 def save(folder, quiet=False):
@@ -83,7 +89,7 @@ def save(folder, quiet=False):
                 t.add(real, arcname=arc, recursive=False)
             except OSError:
                 pass
-        if wall:
+        if wall and os.path.getsize(wall) < MAX_WALL:      # a bigger one is only remembered by its path
             t.add(wall, arcname="wallpaper/" + os.path.basename(wall), recursive=False)
     os.replace(tmp, path)
     if not quiet:
@@ -94,7 +100,8 @@ def save(folder, quiet=False):
 def read_meta(path):
     try:
         with tarfile.open(path, "r:gz") as t:
-            f = t.extractfile("backup.json")
+            m = t.next()                      # always the first one: the rest (a big wallpaper) is not read
+            f = t.extractfile(m) if m and m.name == "backup.json" else None
             return json.loads(f.read().decode()) if f else None
     except (OSError, tarfile.TarError, KeyError, ValueError):
         return None
@@ -131,7 +138,9 @@ def safe_members(t):
     return good
 
 
-def restore(path, before=True, out=True):
+def restore(path, before=True, out=True, only=None):
+    """only (rice-profile): just these files of ~/.config/rice; one that is not in the backup goes away here too,
+    and the shell is not started again (it reads its settings when they change)"""
     path = os.path.abspath(os.path.expanduser(path))
     if not os.path.isfile(path) or os.path.getsize(path) > MAX_RESTORE:
         sys.exit("rice-backup: not a backup file: " + path)
@@ -147,7 +156,20 @@ def restore(path, before=True, out=True):
                 keep = save(DEFAULT_DIR, True)
                 os.replace(keep, os.path.join(DEFAULT_DIR, "before-restore-" + time.strftime("%Y-%m-%d-%H%M%S") + ".dsbackup"))
             walls = HOME + "/Pictures/Wallpapers"
+            wall = meta.get("wallpaper_path", "")
+            if not os.path.isfile(wall):
+                wall = os.path.join(walls, os.path.basename(meta.get("wallpaper", "") or "none"))
+            rice = "home/.config/rice/"
+            if only is not None:
+                have = {m.name for m in members}
+                for f in only:
+                    if rice + f not in have and os.path.isfile(os.path.join(HOME, ".config/rice", f)):
+                        os.remove(os.path.join(HOME, ".config/rice", f))
+                members = [m for m in members if m.name.startswith("wallpaper/")
+                           or (m.name.startswith(rice) and m.name[len(rice):] in only)]
             for m in members:
+                if m.name.startswith("wallpaper/") and os.path.isfile(wall):
+                    continue                  # it is still where it was
                 # V6.55: the shell's own record of which version is installed (and where its repo is) stays as it is
                 # here: an older backup or profile made the updater think an old version was back
                 if m.name in ("home/.config/rice/version", "home/.config/rice/repo"):
@@ -168,15 +190,28 @@ def restore(path, before=True, out=True):
                 os.replace(tmp, dest)
     except (tarfile.TarError, ValueError) as e:
         sys.exit("rice-backup: " + str(e))
-    # start again with it: niri's config from the settings, then the wallpaper, the bar and the shell
-    wall = meta.get("wallpaper", "")
-    cmds = [[BIN + "rice-niri", "apply"]]
-    if wall and os.path.isfile(HOME + "/Pictures/Wallpapers/" + wall):
-        cmds.append([BIN + "rice-walls", "set", HOME + "/Pictures/Wallpapers/" + wall])
-    cmds += [[BIN + "rice-bar", "start"], [BIN + "rice-desktop", "restart"]]
+    # what the tools make out of the settings: niri, the terminals, notifications, launcher, lock screen, fonts,
+    # cursor, GTK / Qt. The wallpaper is last: the colors come from it
+    try:
+        scene = open(HOME + "/.config/rice/scene").read().strip()
+    except OSError:
+        scene = ""
+    cmds = [["rice-minimal", "apply", "--no-reload"], ["rice-effects", "apply"], ["rice-lock", "apply"], ["font-set", "mono"],
+            ["rice-look", "apply"], ["rice-cursor", "restore"]]
+    if scene:
+        cmds.append(["rice-walls", "scene", scene])
+    elif os.path.isfile(wall):
+        cmds.append(["rice-walls", "set", wall])
+    cmds.append(["rice-theme", "sync"])
+    if only is None:
+        cmds += [["rice-bar", "start"], ["rice-desktop", "restart"]]
     for c in cmds:
-        if shutil.which(c[0]) or os.access(c[0], os.X_OK):
-            subprocess.run(c, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=60)
+        try:
+            r = subprocess.run([BIN + c[0]] + c[1:], stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True, timeout=120)
+            if r.returncode:
+                sys.stderr.write("%s: %s\n" % (" ".join(c), (r.stderr or "failed").strip()[-300:]))
+        except (OSError, subprocess.SubprocessError) as e:      # one that fails does not stop the others
+            sys.stderr.write("%s: %s\n" % (" ".join(c), e))
     if out:
         print(json.dumps({"restored": path, "made": meta.get("made", ""), "before": "before-restore" if before else ""}))
 

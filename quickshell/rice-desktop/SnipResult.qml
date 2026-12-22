@@ -18,7 +18,7 @@ PanelWindow {
     property bool showSource: false
     property bool copied: false
     property real t: 0
-    Behavior on t { NumberAnimation { duration: sr.open ? 320 : 180; easing.type: Easing.OutCubic } }
+    Behavior on t { id: tB; NumberAnimation { duration: tB.targetValue > 0.5 ? 320 : 180; easing.type: Easing.OutCubic } }
     onOpenChanged: t = open ? 1 : 0
 
     NPal { id: pal; theme: "shell"; alpha: 0.94 }

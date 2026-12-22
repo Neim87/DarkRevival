@@ -87,20 +87,6 @@ Rectangle {
                     }
                 }
             }
-            // power modes
-            Rectangle {
-                visible: m.v("w_power", true) === true
-                width: parent.width; height: 8 * pnl.u
-                radius: M3.sq ? 0 : (height / 2)
-                color: m.tile
-                Rectangle { x: parent.width / 3 + 0.8 * pnl.u; y: 0.8 * pnl.u; width: parent.width / 3 - 1.6 * pnl.u; height: parent.height - 1.6 * pnl.u; radius: M3.sq ? 0 : (height / 2); color: m.acc }
-                Repeater {
-                    model: 3
-                    Rectangle { x: (index + 0.5) * parent.width / 3 - width / 2; anchors.verticalCenter: parent.verticalCenter
-                        width: parent.width * 0.16; height: 1.4 * pnl.u; radius: M3.sq ? 0 : (height / 2)
-                        color: index === 1 ? m.accFg : m.fg; opacity: index === 1 ? 0.85 : 0.4 }
-                }
-            }
             // notifications
             Rectangle { width: parent.width * 0.36; height: 1.6 * pnl.u; radius: M3.sq ? 0 : (height / 2); color: m.fg; opacity: 0.45 }
             Repeater {

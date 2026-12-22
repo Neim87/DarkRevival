@@ -36,7 +36,7 @@ DEFAULTS = {
     "layout": "deck", "panel_width": 440, "panel_height": 820, "fit": True,
     "w_buttons": True, "w_media": True, "w_volume": True, "w_dnd": True, "w_title": True,
     # the Deck notification center: side, floating or against the edge, and its rows
-    "cc_side": "right", "cc_float": True, "w_quick": True, "w_power": True, "w_brightness": True, "w_session": True,
+    "cc_side": "right", "cc_float": True, "w_quick": True, "w_brightness": True, "w_session": True,
     "popup_width": 360, "timeout": 6, "critical_sticky": True, "icon_size": 40, "images": True,
     "style": "glass", "popup_style": "match", "opacity": 0.80, "radius": 18, "blur": True, "compact": False, "accent": True,
     "colors": "shell", "font": "sans", "font_size": 13, "popup_opacity": 0.85, "blur_popups": True,
@@ -65,7 +65,7 @@ ORDER = {
     "minimal": ["title", "dnd", "notifications"],
 }
 WKEY = {"buttons-grid": "w_buttons", "mpris": "w_media", "volume": "w_volume", "dnd": "w_dnd", "title": "w_title",
-        "buttons-grid#quick": "w_quick", "buttons-grid#power": "w_power", "backlight": "w_brightness",
+        "buttons-grid#quick": "w_quick", "backlight": "w_brightness",
         "buttons-grid#session": "w_session"}
 SVC = HOME + "/.local/bin/rice-services"
 
@@ -220,10 +220,9 @@ def write_config(c):
     j["notification-grouping"] = False
     j["image-visibility"] = "when-available" if c["images"] else "never"
     light = backlight_device()
-    have_pp = power_profiles_ok()
     j["widgets"] = [w for w in ORDER[c["layout"]] if w == "notifications" or c[WKEY[w]]]
-    # hide rows this computer cannot use (no screen brightness on a desktop PC, no power-profiles-daemon)
-    j["widgets"] = [w for w in j["widgets"] if not (w == "backlight" and not light) and not (w == "buttons-grid#power" and not have_pp)]
+    # hide rows this computer cannot use (no screen brightness on a desktop PC)
+    j["widgets"] = [w for w in j["widgets"] if not (w == "backlight" and not light)]
     wc = j.setdefault("widget-config", {})
     if deck:
         wc.update(deck_widgets(c, light))
@@ -259,16 +258,6 @@ def write_config(c):
     os.makedirs(SW, exist_ok=True)
     json.dump(j, open(tmp, "w"), indent=2, ensure_ascii=False)
     os.replace(tmp, SWCFG)
-
-
-def power_profiles_ok():
-    """power modes work: powerprofilesctl is installed and the daemon answers (laptops and desktop PCs alike)"""
-    if not shutil.which("powerprofilesctl"):
-        return False
-    try:
-        return subprocess.run(["powerprofilesctl", "get"], capture_output=True, timeout=3).returncode == 0
-    except Exception:
-        return False
 
 
 def backlight_device():
@@ -981,7 +970,6 @@ def main(argv):
         out = load()
         out["accent_color"], out["on_accent"] = accent()
         out["installed"] = shutil.which("swaync-client") is not None
-        out["have_power_profiles"] = power_profiles_ok()
         out["have_backlight"] = backlight_device() != ""
         out["flat"] = flat()
         print(json.dumps(out))
