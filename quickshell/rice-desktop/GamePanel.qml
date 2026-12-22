@@ -469,6 +469,21 @@ PanelWindow {
                         onClicked: { const n = JSON.parse(JSON.stringify(gp.fx)); n.gaming = !parent.on; gp.fx = n; gp.bin(["rice-effects", "gaming", n.gaming ? "on" : "off"]); gp.later() } }
                 }
 
+                // ---- crosshair: a tiny ring in the middle of the screen (Crosshair.qml)
+                Rectangle {
+                    opacity: gp.stg(6); transform: Translate { x: (1 - gp.stg(6)) * -26 }
+                    readonly property bool on: gp.fx.crosshair === true
+                    width: parent.width; height: 56; radius: Look.sq ? 0 : (22)
+                    color: on ? gp.container : (ch.containsMouse ? gp.cardHi : gp.card)
+                    Behavior on color { ColorAnimation { duration: 160 } }
+                    MIcon { x: 16; anchors.verticalCenter: parent.verticalCenter; size: 20; name: "my_location"; glyph: "󰆤"; color: parent.on ? gp.primary : gp.fg; filled: parent.on }
+                    Column { x: 48; anchors.verticalCenter: parent.verticalCenter
+                        Text { text: Tr.t("Crosshair"); color: gp.fg; font.family: Fonts.main; font.pixelSize: 13; font.weight: Font.Medium }
+                        Text { text: parent.parent.on ? Tr.t("On: a small circle in the middle") : Tr.t("A small circle in the middle of the screen"); color: parent.parent.on ? gp.inkContainer : gp.dim; font.family: Fonts.main; font.pixelSize: 11 } }
+                    MouseArea { id: ch; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                        onClicked: { const n = JSON.parse(JSON.stringify(gp.fx)); n.crosshair = !parent.on; gp.fx = n; gp.bin(["rice-effects", "crosshair", n.crosshair ? "on" : "off"]); gp.later() } }
+                }
+
                 // ---- volume and brightness
                 Line {
                     opacity: gp.stg(7); transform: Translate { x: (1 - gp.stg(7)) * -26 }

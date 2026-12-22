@@ -17,6 +17,7 @@ Singleton {
     property bool loading: false
     property string songKey: ""
     readonly property bool on: users > 0
+    onOnChanged: if (on) { stamp = Date.now(); now = Player.pos }      // a paused song: its line shows at once
     readonly property string want: Player.has && on ? Player.artist + "|" + Player.title : ""
     onWantChanged: { tries = 0; againT.stop(); lookT.restart() }
     property Timer lookT: Timer { interval: 500; onTriggered: ly.look() }

@@ -334,8 +334,8 @@ FloatingWindow {
     // dark or light text and cards by the wallpaper behind each widget
     function setWidgetAdapt(on) {
         const d = JSON.parse(JSON.stringify(dst)); d.widgetAdapt = on; dst = d
-        Quickshell.execDetached(["bash", "-c", "\"$HOME/.local/bin/desktop-set\" widgets-adapt \"$1\"", "_", on ? "on" : "off"])
-        status = "Adaptive colors " + (on ? "on" : "off")
+        Quickshell.execDetached(["bash", "-c", "\"$HOME/.local/bin/desktop-set\" widgets-adapt \"$1\"", "_", on === true ? "auto" : (on === false ? "dark" : on)])
+        status = "Widget colors " + (on === true ? "auto" : (on === false ? "dark" : on))
     }
 
     function dreset() {

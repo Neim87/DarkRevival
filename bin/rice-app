@@ -175,6 +175,9 @@ chooser() {   # the "Open" / "Save" dialogs of other apps are Files (the FileCho
       printf '[D-BUS Service]\nName=org.freedesktop.impl.portal.desktop.darkrevival\nExec=%s\n' "$BIN/rice-filechooser" >"$CSVC"
       printf '[Service]\nEnvironment=XDG_DESKTOP_PORTAL_DIR=%s\n' "$PDIR" >"$PUNIT"
       [ -f "$PCONF" ] || printf '[preferred]\ndefault=gnome;gtk;\n' >"$PCONF"
+      # with XDG_DESKTOP_PORTAL_DIR set, xdg-desktop-portal reads its *-portals.conf only from that folder too:
+      # without it the screen share (ScreenCast, gnome) had no backend at all
+      ln -sf "$PCONF" "$PDIR/niri-portals.conf"
       sed -i '/^org.freedesktop.impl.portal.FileChooser *=/d' "$PCONF"
       sed -i '/^\[preferred\]/a org.freedesktop.impl.portal.FileChooser=darkrevival;gtk;' "$PCONF"
       systemctl --user daemon-reload; systemctl --user restart xdg-desktop-portal

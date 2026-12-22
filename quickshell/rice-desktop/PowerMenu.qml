@@ -4,7 +4,7 @@ import Quickshell.Wayland
 import QtQuick
 
 // The power menu: click the power icon on the bar and it drops down under it.
-// Lock, Sleep, Log out, Restart, Shut down. The last three need a second click, so nothing happens by accident.
+// Lock, Sleep, Log out, Restart, Shut down. All but Lock need a second click, so nothing happens by accident.
 PanelWindow {
     screen: Mon.screen
     id: pw
@@ -36,10 +36,11 @@ PanelWindow {
     readonly property real sideSpace: (bc.enabled === false ? 34 : (bc.height ? bc.height + 4 : 42)) + (bc.style === "flat" ? 0 : 16) + 8
     property string armed: ""          // the action that waits for its second click
     property int hover: -1
+    property int sel: -1               // picked with its number key; Enter or the same number runs it
 
     readonly property var items: [
         { key: "lock", label: Tr.t("Lock"), icon: "lock", glyph: 0xF033E, cmd: "\"$HOME/.local/bin/rice-power\" lock", ask: false },
-        { key: "suspend", label: Tr.t("Sleep"), icon: "bedtime", glyph: 0xF0904, cmd: "\"$HOME/.local/bin/rice-power\" lock; sleep 0.6; \"$HOME/.local/bin/rice-sys\" suspend", ask: false },
+        { key: "suspend", label: Tr.t("Sleep"), icon: "bedtime", glyph: 0xF0904, cmd: "\"$HOME/.local/bin/rice-power\" lock; sleep 0.6; \"$HOME/.local/bin/rice-sys\" suspend", ask: true },
         { key: "logout", label: Tr.t("Log out"), icon: "logout", glyph: 0xF0343, cmd: "\"$HOME/.local/bin/logout\"", ask: true },
         { key: "reboot", label: Tr.t("Restart"), icon: "restart_alt", glyph: 0xF0709, cmd: "\"$HOME/.local/bin/rice-sys\" reboot", ask: true },
         { key: "poweroff", label: Tr.t("Shut down"), icon: "power_settings_new", glyph: 0xF0425, cmd: "\"$HOME/.local/bin/rice-sys\" poweroff", ask: true }
@@ -57,7 +58,12 @@ PanelWindow {
         command: ["bash", "-c", "\"$HOME/.local/bin/rice-bar\" state 2>/dev/null"]
         stdout: StdioCollector { onStreamFinished: { try { pw.bc = JSON.parse(text) } catch (e) { } } }
     }
-    function show(x, y) { cy = (y === undefined || isNaN(y)) ? -1 : y; cx = x; armed = ""; barProc.running = true; open = true }
+    function show(x, y) { cy = (y === undefined || isNaN(y)) ? -1 : y; cx = x; armed = ""; sel = -1; barProc.running = true; open = true }
+    function key(n) {
+        if (n < 0 || n >= items.length) return
+        if (sel === n) { run(items[n]); return }
+        sel = n; armed = ""; Sfx.play("click")
+    }
     function hide() { open = false; armed = "" }
     Trigger {
         name: "power-open"; fresh: true
@@ -101,6 +107,10 @@ PanelWindow {
                                y: pw.side ? 0 : (1 - pw.et) * (pw.atBottom ? 26 : -26) }
         focus: true
         Keys.onEscapePressed: pw.hide()
+        Keys.onPressed: function(e) {
+            if (e.key >= Qt.Key_1 && e.key <= Qt.Key_9) { pw.key(e.key - Qt.Key_1); e.accepted = true }
+            else if ((e.key === Qt.Key_Return || e.key === Qt.Key_Enter) && pw.sel >= 0) { pw.run(pw.items[pw.sel]); e.accepted = true }
+        }
         MouseArea { anchors.fill: parent }
 
         Column {
@@ -111,6 +121,7 @@ PanelWindow {
                 delegate: Item {
                     id: row
                     readonly property bool hot: pw.armed === modelData.key
+                    readonly property bool picked: pw.sel === index
                     readonly property bool danger: modelData.key === "poweroff" || modelData.key === "reboot"
                     readonly property bool red: modelData.key === "poweroff"           // Shut down is always red
                     width: col.width; height: 44
@@ -127,7 +138,7 @@ PanelWindow {
                     }
                     Rectangle {
                         anchors.fill: parent; anchors.topMargin: 2; anchors.bottomMargin: 2; radius: Look.sq ? 0 : (13)
-                        color: row.hot ? (row.danger ? Qt.rgba(1, 0.42, 0.42, 0.22) : Qt.rgba(1, 1, 1, 0.14)) : (rm.containsMouse ? (row.red ? Qt.rgba(1, 0.42, 0.42, 0.14) : Qt.rgba(1, 1, 1, 0.07)) : "transparent")
+                        color: row.hot ? (row.danger ? Qt.rgba(1, 0.42, 0.42, 0.22) : Qt.rgba(1, 1, 1, 0.14)) : (rm.containsMouse || row.picked ? (row.red ? Qt.rgba(1, 0.42, 0.42, 0.14) : Qt.rgba(1, 1, 1, 0.07)) : "transparent")
                         Behavior on color { ColorAnimation { duration: 140 } }
                     }
                     MIcon { x: 14; anchors.verticalCenter: parent.verticalCenter; size: 19; name: modelData.icon; glyph: String.fromCodePoint(modelData.glyph)
@@ -135,6 +146,10 @@ PanelWindow {
                     Text { x: 46; anchors.verticalCenter: parent.verticalCenter; font.family: Fonts.main; font.pixelSize: 14
                         text: row.hot ? Tr.t("Click again: ") + modelData.label.toLowerCase() : modelData.label
                         color: (row.hot && row.danger) || row.red ? "#ff8a8a" : pw.fg }
+                    // its number key
+                    Text { anchors.right: parent.right; anchors.rightMargin: 14; anchors.verticalCenter: parent.verticalCenter
+                        font.family: Fonts.main; font.pixelSize: 12; text: index + 1
+                        color: row.picked ? pw.fg : pw.dim; visible: !row.hot }
                     MouseArea { id: rm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: pw.run(modelData) }
                 }
             }

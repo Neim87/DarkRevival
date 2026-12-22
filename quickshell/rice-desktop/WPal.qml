@@ -15,15 +15,15 @@ QtObject {
     readonly property real sat: acc.hslSaturation < 0.08 ? acc.hslSaturation : Math.max(0.42, Math.min(0.9, acc.hslSaturation))
 
     function decide() {
-        if (!Look.adapt) { light = false; return }
+        if (!Look.adapt) { light = Look.tone === "light"; return }
         // two thresholds, so a widget on the edge of dark and light does not flicker
         if (wall > 0.58) light = true
         else if (wall < 0.47) light = false
     }
     onWallChanged: decide()
     Component.onCompleted: decide()
-    readonly property bool adaptOn: Look.adapt
-    onAdaptOnChanged: decide()
+    readonly property string toneOn: Look.tone
+    onToneOnChanged: decide()
 
     // ---- text
     property color fg: light ? "#15151a" : "#F6F5F4"

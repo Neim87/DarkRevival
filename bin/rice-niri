@@ -242,6 +242,7 @@ def default_binds(f, term, files):
         ("Mod+G", 'hotkey-overlay-title="Game bar"', run(b + "rice-gamebar")),
         ("Mod+Alt+W", 'hotkey-overlay-title="Edit the desktop widgets"', run(b + "desktop-set", "edit", "toggle")),
         ("Mod+Alt+D", 'hotkey-overlay-title=null', run(b + "rice-dashboard", "open")),
+        ("Mod+Shift+Q", 'hotkey-overlay-title="Vinyl player"', run(b + "rice-vinyl")),
         # screenshots and recording (niri's own screenshot tool is on Ctrl and Alt)
         ("Print", 'hotkey-overlay-title="Screenshot of an area"', run(b + "rice-hotcorner", "shot", "region")),
         ("Shift+Print", 'hotkey-overlay-title="Screenshot of the screen"', run(b + "rice-hotcorner", "shot", "full")),
@@ -346,7 +347,7 @@ ACTION_KEYS = {
     "terminal": "Mod+Return", "launcher": "Mod+D", "launcher2": "Alt+Space", "settings": "Mod+U", "wallpaper": "Mod+W",
     "quick": "Mod+A", "cc": "Mod+N", "gamebar": "Mod+G", "dashboard": "Mod+Alt+D", "lock": "Mod+L", "close": "Mod+Q",
     "float": "Mod+Shift+V", "clipboard": "Mod+V", "shot": "Print", "shotfull": "Shift+Print", "record": "Mod+Shift+R", "widgets": "Mod+Alt+W",
-    "clip": "Mod+Alt+C", "taskview": "Mod+Tab", "switcher": "Alt+Tab", "keys": "Mod+Slash",
+    "clip": "Mod+Alt+C", "taskview": "Mod+Tab", "switcher": "Alt+Tab", "keys": "Mod+Slash", "vinyl": "Mod+Shift+Q",
 }
 
 
@@ -658,6 +659,10 @@ def window_rules(f, s, flat):
             L += block("window-rule", ["match is-active=true", "opacity %s" % flt(round(ao, 3))])
         if io < 0.999:
             L += block("window-rule", ["match is-active=false", "opacity %s" % flt(round(io, 3))])
+        # every window gets the (cheap, wallpaper-only) blur behind it: the GTK apps in the shell's colors are a little
+        # see-through (rice-look), the opaque ones do not show it
+        if f.blur:
+            L += block("window-rule", block("background-effect", ["blur true"]))
         # see-through, blurred Files (like on Hyprland) and a blurred terminal
         L += block("window-rule", ['match app-id="^org\\\\.gnome\\\\.Nautilus$"', "opacity 0.92"] +
                    (block("background-effect", ["blur true"]) if f.blur else []))
@@ -766,7 +771,7 @@ def layer_rules(f, flat):
     # (wallpaper only) the windows showed through the bar unblurred, like a hole. Only the small area behind each
     # surface is blurred, so it costs little. The desktop widgets are different: they sit on the wallpaper under every window, so their blur is the shared one.
     if f.blur and not flat:
-        L += block("layer-rule", ['match namespace="^rice-(bar|bluetooth|cc|clipboard|deskmenu|dock|dock-apps|gamebar|hotcorner|launcher|notify-popup|power|volume|osd|pill|taskview|wallum|walls|wifi)$"']
+        L += block("layer-rule", ['match namespace="^rice-(bar|bluetooth|cc|clipboard|deskmenu|dock|dock-apps|gamebar|hotcorner|launcher|notify-popup|power|volume|osd|pill|taskview|vinyl|wallum|walls|wifi)$"']
                    + block("background-effect", ["xray false"]))
     # blur: the shell asks niri for blur exactly where it draws (Quickshell, ext-background-effect), so no layer
     # gets a rule here: a rule would blur a whole surface, see-through margins included

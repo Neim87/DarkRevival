@@ -28,8 +28,10 @@ Singleton {
     readonly property color frameColor: frame === "thin" ? Qt.rgba(1, 1, 1, 0.16) : Qt.rgba(accentHi.r, accentHi.g, accentHi.b, 0.85)
     // widget style (Settings > Widgets > Theme): shadow (DarkShadow's Shell), google, outline
     property string theme: "google"
-    // text and cards turn light or dark with the wallpaper behind each widget (Settings > Widgets)
-    property bool adapt: true
+    // widget text and cards (Settings > Widgets): "auto" turns them light or dark with the wallpaper behind
+    // each widget, "dark" / "light" keep them so
+    property string tone: "auto"
+    readonly property bool adapt: tone === "auto"
     // shell shadows (Settings > Desktop > Windows; rice-shadows): shell.qml fills these in from shadows.json
     property bool shadowsAll: true
     property bool shadowBar: true

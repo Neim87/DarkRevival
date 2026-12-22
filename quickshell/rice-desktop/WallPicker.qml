@@ -551,6 +551,8 @@ PanelWindow {
                 }
             }
             IconBtn { icon: wp.flow ? "view_carousel" : "view_array"; onHit: wp.setView(wp.flow ? "carousel" : "coverflow") }
+            // new wallpapers from wallhaven.cc (WallhavenPanel.qml)
+            IconBtn { icon: "travel_explore"; onHit: { wp.open = false; Quickshell.execDetached(["bash", "-c", "\"$HOME/.local/bin/rice-walls\" wallhaven"]) } }
             IconBtn { icon: "shuffle"; onHit: wp.shuffle() }
             IconBtn { icon: "close"; onHit: wp.open = false }
         }

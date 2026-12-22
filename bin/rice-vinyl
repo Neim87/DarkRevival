@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+# rice-vinyl: the Vinyl player (VinylPanel.qml), a record, the words of the song and the equalizer.
+#   rice-vinyl [toggle]     open or close it (Super + Shift + Q)
+#   rice-vinyl lyrics | equalizer   open it on that tab
+#   rice-vinyl close
+case "${1:-toggle}" in
+  toggle|lyrics|equalizer|close) ;;
+  *) echo "usage: rice-vinyl [toggle|lyrics|equalizer|close]" >&2; exit 1 ;;
+esac
+mkdir -p "$HOME/.cache/rice"
+printf '%s %s\n' "$(date +%s.%N)" "${1:-toggle}" >"$HOME/.cache/rice/vinyl-open"

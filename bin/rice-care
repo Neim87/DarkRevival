@@ -1,13 +1,10 @@
 #!/usr/bin/env python3
-"""rice-care: keeping the computer itself up to date and clean (Settings > System > Care), V6.00 (V6.01).
+"""rice-care: keeping the computer itself clean (Settings > System > Care), V6.00 (V6.01).
 
-  rice-care updates           JSON: the updates waiting for the system, by package manager (nothing is changed)
-  rice-care update            the update in a terminal: a snapshot first when snapper or timeshift is there,
-                              then every package manager found (your password is asked there, never here)
   rice-care scan              JSON: what can be cleaned and how big it is (nothing is removed)
   rice-care clean ID...       clean those: your own files at once, the system's in a terminal (it asks for your
                               password). IDs: pkgcache orphans journal coredumps aurcache thumbnails trash
-  rice-care wait              waits until the terminal of the last update or clean-up is done (Settings then looks
+  rice-care wait              waits until the terminal of the last clean-up is done (Settings then looks
                               again), or was closed
 
 Nothing runs as root without the terminal and your password. Package caches keep the last two versions of every
@@ -69,84 +66,6 @@ def aur_helper():
     return ""
 
 
-# ---------------------------------------------------------------- updates
-def pkg_lines(out, parse):
-    items = []
-    for line in out.splitlines():
-        line = line.strip()
-        if not line or line.startswith(("::", "Listing", "Last metadata", "WARNING")):
-            continue
-        it = parse(line)
-        if it:
-            items.append(it)
-    return items
-
-
-def arrow(line):
-    # "name 1.0-1 -> 1.1-1"
-    p = line.split()
-    if len(p) >= 4 and p[2] == "->":
-        return {"name": p[0], "from": p[1], "to": p[3]}
-    return {"name": p[0], "from": "", "to": p[1] if len(p) > 1 else ""} if p else None
-
-
-def updates():
-    out = []
-    if has("pacman"):
-        if has("checkupdates"):
-            code, so, _ = run(["checkupdates"], 120)        # its own copy of the database: safe while you work
-            out.append({"id": "pacman", "name": "Arch packages", "items": pkg_lines(so, arrow) if code in (0, 2) else [],
-                        "note": "" if code in (0, 2) else "Could not check (no internet?)"})
-        else:
-            code, so, _ = run(["pacman", "-Qu"], 30)
-            out.append({"id": "pacman", "name": "Arch packages", "items": pkg_lines(so, arrow),
-                        "note": "From the last sync: install pacman-contrib for a fresh check"})
-        h = aur_helper()
-        if h:
-            code, so, _ = run([h, "-Qua"], 120)
-            out.append({"id": "aur", "name": "AUR (" + h + ")", "items": pkg_lines(so, arrow), "note": ""})
-    elif has("xbps-install"):
-        code, so, _ = run(["xbps-install", "-nuM"], 120)
-        out.append({"id": "xbps", "name": "Void packages",
-                    "items": pkg_lines(so, lambda l: {"name": l.split()[0], "from": "", "to": ""}), "note": ""})
-    elif has("dnf"):
-        code, so, _ = run(["dnf", "-q", "check-update"], 180)
-        out.append({"id": "dnf", "name": "Fedora packages",
-                    "items": pkg_lines(so, lambda l: {"name": l.split()[0], "from": "", "to": l.split()[1] if len(l.split()) > 1 else ""}), "note": ""})
-    elif has("emerge"):
-        # Gentoo (V6.70): what an update of @world would bring, from the last sync (the check computes, it compiles nothing)
-        def ebuild_line(l):
-            m = re.match(r'^\[(?:ebuild|binary)[^\]]*\]\s+(\S+?)-(\d\S*?)(?:::\S+)?(?:\s+\[([^\]]+)\])?(?:\s|$)', l)
-            return {"name": m.group(1), "from": m.group(3) or "", "to": m.group(2).split(":")[0]} if m else None
-        code, so, _ = run(["emerge", "--pretend", "--update", "--deep", "--newuse", "--quiet", "--color=n", "--with-bdeps=n", "@world"], 300)
-        out.append({"id": "portage", "name": "Gentoo packages", "items": pkg_lines(so, ebuild_line),
-                    "note": "From the last sync: sudo emaint sync -a, then sudo emerge -uDN @world"})
-    elif has("apt"):
-        code, so, _ = run(["apt", "list", "--upgradable"], 60)
-        out.append({"id": "apt", "name": "Debian / Ubuntu packages",
-                    "items": pkg_lines(so, lambda l: {"name": l.split("/")[0], "from": "", "to": l.split()[1] if len(l.split()) > 1 else ""}), "note": ""})
-    elif has("zypper"):
-        code, so, _ = run(["zypper", "-q", "lu"], 120)
-        out.append({"id": "zypper", "name": "openSUSE packages",
-                    "items": pkg_lines(so, lambda l: {"name": l.split("|")[2].strip(), "from": "", "to": ""} if l.count("|") >= 4 and l[0] in "v ?" else None), "note": ""})
-    if has("flatpak"):
-        code, so, _ = run(["flatpak", "remote-ls", "--updates", "--columns=application,version"], 120)
-        out.append({"id": "flatpak", "name": "Flatpak apps",
-                    "items": pkg_lines(so, lambda l: {"name": l.split()[0], "from": "", "to": l.split()[1] if len(l.split()) > 1 else ""}), "note": ""})
-    for m in out:
-        m["count"] = len(m["items"])
-        m["items"] = m["items"][:200]
-    print(json.dumps({"managers": out, "total": sum(m["count"] for m in out), "snapshot": snapshot_tool()}))
-
-
-def snapshot_tool():
-    if has("snapper"):
-        return "snapper"
-    if has("timeshift"):
-        return "timeshift"
-    return ""
-
-
 def terminal(script, title):
     """runs a bash script in the user's terminal; it waits for Enter at the end so it can be read"""
     os.makedirs(CACHE, exist_ok=True)
@@ -163,31 +82,6 @@ def terminal(script, title):
     term = BIN + "rice-term"
     cmd = [term, "--class", "rice-care", "-e", "bash", f] if os.access(term, os.X_OK) else ["kitty", "--class", "rice-care", "bash", f]
     subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
-
-
-def update():
-    s = []
-    snap = snapshot_tool()
-    if snap == "snapper":
-        s.append('echo "A snapshot first (snapper), so this update can be undone:"; sudo snapper -c root create -d "Before an update (DarkShadow)" && echo "  made." || echo "  could not make one: going on."')
-    elif snap == "timeshift":
-        s.append('echo "A snapshot first (timeshift), so this update can be undone:"; sudo timeshift --create --comments "Before an update (DarkShadow)" --scripted >/dev/null && echo "  made." || echo "  could not make one: going on."')
-    if has("pacman"):
-        h = aur_helper()
-        s.append(('echo; echo "Arch and AUR packages (%s):"; %s -Syu' % (h, h)) if h else 'echo; echo "Arch packages:"; sudo pacman -Syu')
-    elif has("xbps-install"):
-        s.append('echo; echo "Void packages:"; sudo xbps-install -Su')
-    elif has("dnf"):
-        s.append('echo; echo "Fedora packages:"; sudo dnf upgrade --refresh')
-    elif has("apt"):
-        s.append('echo; echo "Debian / Ubuntu packages:"; sudo apt update && sudo apt upgrade')
-    elif has("zypper"):
-        s.append('echo; echo "openSUSE packages:"; sudo zypper dup')
-    if has("flatpak"):
-        s.append('echo; echo "Flatpak apps:"; flatpak update -y')
-    if not s:
-        sys.exit("rice-care: no package manager found")
-    terminal("\n".join(s), "Updating the system")
 
 
 # ---------------------------------------------------------------- cleaning
@@ -396,11 +290,7 @@ def wait():
 
 def main(a):
     cmd = a[1] if len(a) > 1 else ""
-    if cmd == "updates":
-        updates()
-    elif cmd == "update":
-        update()
-    elif cmd == "scan":
+    if cmd == "scan":
         scan()
     elif cmd == "clean" and len(a) > 2:
         clean(a[2:])

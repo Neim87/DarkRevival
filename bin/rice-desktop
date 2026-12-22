@@ -16,7 +16,7 @@ case "$1" in
     # the request files the shell watches (launcher, menus, dashboard): they exist from the start, so the
     # shell can watch them instead of looking at them several times a second
     mkdir -p "$HOME/.cache/rice"
-    for f in launcher-open clip-open wifi-open bluetooth-open power-open volume-open dashboard-open; do
+    for f in launcher-open clip-open wifi-open bluetooth-open power-open volume-open vinyl-open dashboard-open; do
       [ -e "$HOME/.cache/rice/$f" ] || : >"$HOME/.cache/rice/$f"
     done
     [ -x "$HOME/.local/bin/rice-ws-watch" ] && setsid -f "$HOME/.local/bin/rice-ws-watch" >/dev/null 2>&1

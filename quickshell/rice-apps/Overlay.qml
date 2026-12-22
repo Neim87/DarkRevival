@@ -7,7 +7,7 @@ Item {
     objectName: "overlay"
     anchors.fill: parent
     z: 1000
-    readonly property bool modal: menu.open || dlg.open
+    readonly property bool modal: menu.open || dlg.open || picker.open
     property var back: null           // what had the keyboard before a menu or a dialog took it
     Component.onCompleted: Ui.host = ov
     function keep() { back = Window.activeFocusItem }
@@ -218,6 +218,10 @@ Item {
             }
         }
     }
+
+    // ---------------------------------------------------------------- "Open with": any app
+    function pickApp(o) { closeMenu(); keep(); picker.show(o) }
+    AppPicker { id: picker; onClosed: ov.giveBack() }
 
     // ---------------------------------------------------------------- snackbar
     property string snackText: ""

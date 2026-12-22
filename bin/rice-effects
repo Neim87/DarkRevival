@@ -5,7 +5,8 @@
   rice-effects lite on|off|toggle       Light mode for slower computers: no blur, no transparency, no shadows
                                         (animations stay), the visualizer stops and widgets pause while a window covers them
   rice-effects gaming on|off|toggle     gaming mode (hot corner, Settings > Services)
-  rice-effects set KEY on|off           gaming mode options: keep_blur keep_anim keep_gaps keep_shadows dnd edge
+  rice-effects set KEY on|off           gaming mode options: keep_blur keep_anim keep_gaps keep_shadows dnd edge crosshair
+  rice-effects crosshair on|off|toggle  the small crosshair in the middle of the screen (game bar, SUPER + G)
   rice-effects apply                    write everything again (the installer runs this)
   rice-effects flat                     exit 0 when blur and transparency are off right now
   rice-effects kitty                    the terminal's see-through again (Minimal mode calls it)
@@ -42,8 +43,9 @@ KITTY_LINE = "globinclude rice-flat.conf"
 BIN = HOME + "/.local/bin"
 
 DEFAULTS = {"lite": False, "keep_blur": False, "keep_anim": False, "keep_gaps": False,
-            "keep_shadows": False, "dnd": False, "edge": False}
-OPTS = ("keep_blur", "keep_anim", "keep_gaps", "keep_shadows", "dnd", "edge")
+            "keep_shadows": False, "dnd": False, "edge": False, "crosshair": False}
+OPTS = ("keep_blur", "keep_anim", "keep_gaps", "keep_shadows", "dnd", "edge", "crosshair")
+CROSS = CACHE + "/crosshair"            # "on" / "off": the shell (Crosshair.qml) watches it
 
 
 def load():
@@ -81,7 +83,20 @@ def flat(c=None):
 
 def state():
     c = load()
-    return {"lite": c["lite"], "gaming": gaming_on(), "flat": flat(c), "opts": {k: c[k] for k in OPTS}}
+    return {"lite": c["lite"], "gaming": gaming_on(), "flat": flat(c), "opts": {k: c[k] for k in OPTS},
+            "crosshair": crosshair_on()}
+
+
+def crosshair_on():
+    try:
+        return open(CROSS).read().strip() == "on"
+    except OSError:
+        return False
+
+
+def set_crosshair(on):
+    os.makedirs(CACHE, exist_ok=True)
+    open(CROSS, "w").write("on\n" if on else "off\n")
 
 
 def q(cmd, timeout=8):
@@ -229,6 +244,8 @@ def main(argv):
         apply(c)
         if c["dnd"] or not on:
             set_dnd(on and c["dnd"])
+        if c["crosshair"]:
+            set_crosshair(on)
         off = []
         if not c["keep_anim"]:
             off.append("animations")
@@ -249,6 +266,12 @@ def main(argv):
             apply(c)
             if arg == "dnd":
                 set_dnd(c["dnd"])
+            if arg == "crosshair":
+                set_crosshair(c["crosshair"])
+    elif cmd == "crosshair":
+        if arg not in ("on", "off", "toggle"):
+            sys.exit("usage: rice-effects crosshair on|off|toggle")
+        set_crosshair((not crosshair_on()) if arg == "toggle" else arg == "on")
     else:
         print(__doc__)
         sys.exit(2)

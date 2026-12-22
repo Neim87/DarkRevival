@@ -156,6 +156,7 @@ Item {
         ToggleRow { label: I18n.t("Keep shadows"); desc: I18n.t("Shadows under windows"); checked: page.fxOpt("keep_shadows"); onToggled: function(v) { page.setOpt("keep_shadows", v) } }
         ToggleRow { label: I18n.t("Keep gaps"); desc: I18n.t("Space between windows and around the screen"); checked: page.fxOpt("keep_gaps"); onToggled: function(v) { page.setOpt("keep_gaps", v) } }
         ToggleRow { label: I18n.t("Do Not Disturb"); desc: I18n.t("No notification popups while gaming mode is on"); checked: page.fxOpt("dnd"); onToggled: function(v) { page.setOpt("dnd", v) } }
+        ToggleRow { label: I18n.t("Crosshair"); desc: I18n.t("A small circle in the middle of the screen while gaming mode is on"); checked: page.fxOpt("crosshair"); onToggled: function(v) { page.setOpt("crosshair", v) } }
 
         // ---------- the game bar (SUPER + G): transparency & blur ----------
         SectionTitle { text: I18n.t("Game bar: transparency & blur"); sub: I18n.t("The panel over your game (Super + G). Light mode and gaming mode make it solid.") }

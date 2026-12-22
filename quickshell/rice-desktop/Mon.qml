@@ -27,6 +27,20 @@ Singleton {
         for (let i = 1; i < l.length; i++) if (String(l[i].name) < String(best.name)) best = l[i]
         return best
     }
+    // A monitor switched off for the night: with no output left Qt hands out a placeholder screen, the windows
+    // land on it and stay lost after the monitor is back. When a real screen returns: the shell starts over.
+    property bool lost: !hasReal(Quickshell.screens)
+    function hasReal(l) { for (let i = 0; l && i < l.length; i++) if (String(l[i].name) !== "") return true; return false }
+    Connections {
+        target: Quickshell
+        function onScreensChanged() {
+            const real = mon.hasReal(Quickshell.screens)
+            if (!real) mon.lost = true
+            else if (mon.lost) { mon.lost = false; back.restart() }
+        }
+    }
+    // a moment for the output to settle (mode, scale) before the windows come back
+    Timer { id: back; interval: 1500; onTriggered: { console.log("Mon: a screen is back, reloading the shell"); Quickshell.reload(true) } }
     FileView {
         path: Quickshell.env("HOME") + "/.config/rice/screens.json"
         watchChanges: true

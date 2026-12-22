@@ -4,8 +4,9 @@
   rice-eq state          JSON: is EasyEffects there, the preset in use, and every preset with its 10 bands (dB)
   rice-eq use NAME       put a preset on (it writes the preset for EasyEffects and loads it)
   rice-eq off            the equalizer off (EasyEffects lets the sound through untouched)
+  rice-eq set G1 .. G10  your own curve (dB, -12..12, the Vinyl player's bands): kept as the preset "custom"
 
-Presets: flat, bass, treble, voice, loudness, headphones, gaming, night. They are written as "DarkShadow <Name>" to
+Presets: flat, bass, treble, vocal, pop, rock, jazz, classic. They are written as "DarkShadow <Name>" to
 EasyEffects' output presets, so you can also tune them further in EasyEffects itself. Needs easyeffects
 (sudo pacman -S easyeffects).
 """
@@ -21,16 +22,16 @@ STATE = HOME + "/.config/rice/eq"
 DIRS = [HOME + "/.config/easyeffects/output", HOME + "/.local/share/easyeffects/output"]
 FREQ = [32, 64, 125, 250, 500, 1000, 2000, 4000, 8000, 16000]
 PRESETS = {
-    "flat":       [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
-    "bass":       [6, 5, 4, 2, 0, 0, 0, 0, 0, 0],
-    "treble":     [0, 0, 0, 0, 0, 1, 2, 4, 5, 5],
-    "voice":      [-3, -2, -1, 1, 3, 4, 3, 1, 0, -1],
-    "loudness":   [5, 4, 1, 0, -1, -1, 0, 2, 4, 4],
-    "headphones": [3, 2, 1, 0, -1, 0, 1, 2, 3, 2],
-    "gaming":     [-2, -1, 0, 0, 1, 2, 4, 5, 3, 0],
-    "night":      [-4, -3, -1, 0, 1, 1, 0, -1, -2, -3],
+    "flat":    [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+    "bass":    [5, 7, 5, 2, 1, 0, 0, 0, 1, 2],
+    "treble":  [-2, -1, 0, 1, 2, 3, 4, 5, 6, 6],
+    "vocal":   [-2, -1, 1, 3, 5, 5, 4, 2, 1, 0],
+    "pop":     [2, 4, 2, 0, 1, 2, 4, 2, 1, 2],
+    "rock":    [5, 4, 2, -1, -2, -1, 2, 4, 5, 6],
+    "jazz":    [3, 3, 1, 1, 1, 1, 2, 1, 2, 3],
+    "classic": [0, 1, 2, 2, 2, 2, 1, 2, 3, 4],
 }
-ORDER = ["flat", "bass", "treble", "voice", "loudness", "headphones", "gaming", "night"]
+ORDER = list(PRESETS)
 
 
 def pname(k):
@@ -54,10 +55,21 @@ def have():
     return shutil.which("easyeffects") is not None
 
 
+CUSTOM = STATE + "-custom.json"
+
+
+def custom():
+    try:
+        g = json.load(open(CUSTOM))
+        return [max(-12.0, min(12.0, float(x))) for x in g][:10] if len(g) == 10 else None
+    except (OSError, ValueError, TypeError):
+        return None
+
+
 def current():
     try:
         v = open(STATE).read().strip()
-        return v if v in PRESETS or v == "off" else "off"
+        return v if v in PRESETS or v == "off" or (v == "custom" and custom()) else "off"
     except OSError:
         return "off"
 
@@ -77,23 +89,37 @@ def ee(*a):
         return False
 
 
+def load(k, gains):
+    for d in DIRS:
+        os.makedirs(d, exist_ok=True)
+        with open(os.path.join(d, pname(k) + ".json"), "w") as f:
+            json.dump(preset_json(gains), f, indent=4)
+    keep(k)
+    if not have():
+        sys.exit("easyeffects is not installed: sudo pacman -S easyeffects")
+    ee("-b", "2")                       # bypass off
+    ee("-l", pname(k))
+    print("equalizer: " + k)
+
+
 def main(a):
     cmd = a[0] if a else "state"
     if cmd == "state":
-        print(json.dumps({"installed": have(), "current": current(), "freq": FREQ,
+        print(json.dumps({"installed": have(), "current": current(), "freq": FREQ, "custom": custom(),
                           "presets": [{"key": k, "bands": PRESETS[k]} for k in ORDER]}))
     elif cmd == "use" and len(a) == 2 and a[1] in PRESETS:
-        k = a[1]
-        for d in DIRS:
-            os.makedirs(d, exist_ok=True)
-            with open(os.path.join(d, pname(k) + ".json"), "w") as f:
-                json.dump(preset_json(PRESETS[k]), f, indent=4)
-        keep(k)
-        if not have():
-            sys.exit("easyeffects is not installed: sudo pacman -S easyeffects")
-        ee("-b", "2")                       # bypass off
-        ee("-l", pname(k))
-        print("equalizer: " + k)
+        load(a[1], PRESETS[a[1]])
+    elif cmd == "use" and len(a) == 2 and a[1] == "custom" and custom():
+        load("custom", custom())
+    elif cmd == "set" and len(a) == 11:
+        try:
+            g = [max(-12.0, min(12.0, float(x))) for x in a[1:]]
+        except ValueError:
+            sys.exit(__doc__)
+        os.makedirs(os.path.dirname(CUSTOM), exist_ok=True)
+        with open(CUSTOM, "w") as f:
+            json.dump(g, f)
+        load("custom", g)
     elif cmd == "off":
         keep("off")
         if have():

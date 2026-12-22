@@ -204,7 +204,7 @@ ShellRoot {
             // one widget style now: Google (Material You cards in your theme color)
             Look.theme = "google"
             Look.fps = j.fps !== undefined ? Math.max(0, Number(j.fps)) : 30   // V4.95: 30 by default (the slow decorative turns look the same, half the redraws)
-            Look.adapt = j.widgetAdapt !== false
+            Look.tone = j.widgetAdapt === "dark" || j.widgetAdapt === false ? "dark" : (j.widgetAdapt === "light" ? "light" : "auto")
             Look.xmas = j.xmas === true
         } catch (e) { }
     }
@@ -763,6 +763,7 @@ ShellRoot {
     // the clipboard history (SUPER + V)
     LazyPanel { name: "clip-open"; ClipboardPanel { } }
     LazyPanel { name: "walls-open"; WallPicker { } }
+    LazyPanel { name: "wallhaven-open"; WallhavenPanel { } }
     Bar { id: mainBar; nf: notifs }
     // the bar on the left or right edge (Settings > DarkShadow bar > Position)
     // V4.96: the side bar only while the bar is on the left or right (and a moment after, for its way out)
@@ -805,8 +806,11 @@ ShellRoot {
     // SUPER + /: every key on one sheet
     LazyPanel { name: "keys-open"; Cheatsheet { } }
     LazyPanel { name: "volume-open"; VolumeMenu { } }
+    // SUPER + SHIFT + Q: the Vinyl player (rice-vinyl)
+    LazyPanel { name: "vinyl-open"; VinylPanel { } }
     VolumeOsd { islandTakes: mainBar.islandVolume }
     PillOsd { }
+    Crosshair { }
     LazyPanel { name: "gamebar-open"; GamePanel { gb: root.cfg.gamebar ? root.cfg.gamebar : ({}) } }
     Notifs { id: notifs; islandTakes: mainBar.islandNotifs && notifs.shellMode }
     // made only when opened, let go two minutes after it closed (less memory from the start)

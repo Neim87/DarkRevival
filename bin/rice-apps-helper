@@ -1584,12 +1584,23 @@ def apps(p):
             e = read_desktop(os.path.join(d, n))
             if not e or e.get("NoDisplay", "false") == "true" and not n.startswith("darkshadow-") or e.get("Hidden") == "true":
                 continue
+            if e.get("Type", "Application") != "Application" or not e.get("Exec"):
+                continue
             ms = [x for x in e.get("MimeType", "").split(";") if x]
-            if m in ms or top in ms:
-                res.append({"id": n, "file": os.path.join(d, n), "name": e.get("Name", n), "icon": e.get("Icon", ""),
-                            "default": n == dflt})
-    res.sort(key=lambda x: (not x["default"], x["name"].lower()))
+            # every app is listed (Open with > any app, like Dolphin); the ones made for this kind of file come first
+            res.append({"id": n, "file": os.path.join(d, n), "name": e.get("Name", n), "icon": e.get("Icon", ""),
+                        "default": n == dflt, "match": m in ms or top in ms, "about": e.get("Comment", "")})
+    res.sort(key=lambda x: (not x["default"], not x["match"], x["name"].lower()))
     out({"mime": m, "apps": res})
+
+
+def default_app(p):
+    """the app that opens this file, if any (Files asks which one when there is none)"""
+    m = mime_of(p)
+    rc, o, _ = run(["xdg-mime", "query", "default", m], 3) if shutil.which("xdg-mime") else (1, "", "")
+    n = o.strip()
+    ok = bool(n) and any(os.path.exists(os.path.join(d, n)) for d in desktop_dirs())
+    out({"mime": m, "default": n if ok else ""})
 
 
 def launch(df, paths):

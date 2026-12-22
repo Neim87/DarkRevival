@@ -2715,6 +2715,13 @@ Singleton {
         }),
         "ru": ({
             "Home": "Главная",
+            "Vinyl player: the song, its words, the equalizer": "Виниловый плеер: песня, текст и эквалайзер",
+            "Vocal": "Вокал", "Voices up front": "Голос на первом плане",
+            "Pop music": "Поп", "Punchy lows, clear voices": "Плотный низ, чистый голос",
+            "Rock": "Рок", "Strong lows and highs": "Мощные низы и верха",
+            "Jazz": "Джаз", "Warm and even": "Тепло и ровно",
+            "Classic": "Классика", "Gentle, with airy highs": "Мягко, с воздушным верхом",
+            "Your own": "Свой", "Set in the Vinyl player": "Настроен в виниловом плеере",
             "Sfx & sounds": "Звуки и эффекты",
             "DarkShadow bar": "Панель DarkShadow",
             "Bar layout": "Раскладка панели",

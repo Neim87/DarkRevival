@@ -263,5 +263,18 @@
  "You are up to date": "У вас последняя версия",
  "Your system": "Ваша система",
  "week ": "неделя ",
- "Width  ·  ": "Ширина  ·  "
+ "Width  ·  ": "Ширина  ·  ",
+ "Equalizer": "Эквалайзер",
+ "Lyrics": "Текст",
+ "Play something to see its lyrics": "Включи музыку, и здесь появится текст",
+ "Your own": "Свой",
+ "Flat": "Ровно",
+ "Bass": "Басы",
+ "Treble": "Высокие",
+ "The equalizer needs EasyEffects: sudo pacman -S easyeffects": "Для эквалайзера нужен EasyEffects: sudo pacman -S easyeffects",
+ "Vocal": "Вокал",
+ "Pop": "Поп",
+ "Rock": "Рок",
+ "Jazz": "Джаз",
+ "Classic": "Классика"
 }

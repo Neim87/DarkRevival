@@ -27,13 +27,14 @@ Item {
         flat: { n: "Flat", d: "As it was recorded", i: "horizontal_rule", g: "" },
         bass: { n: "Bass", d: "Deep, warm lows", i: "speaker", g: "" },
         treble: { n: "Treble", d: "Clear, bright highs", i: "graphic_eq", g: "" },
-        voice: { n: "Voice", d: "Podcasts, calls and videos", i: "record_voice_over", g: "" },
-        loudness: { n: "Loudness", d: "Full sound at low volume", i: "volume_up", g: "" },
-        headphones: { n: "Headphones", d: "Open and balanced", i: "headphones", g: "" },
-        gaming: { n: "Gaming", d: "Footsteps and details stand out", i: "sports_esports", g: "" },
-        night: { n: "Night", d: "Softer, no sharp peaks", i: "bedtime", g: "" }
+        vocal: { n: "Vocal", d: "Voices up front", i: "record_voice_over", g: "" },
+        pop: { n: "Pop music", d: "Punchy lows, clear voices", i: "music_note", g: "" },
+        rock: { n: "Rock", d: "Strong lows and highs", i: "bolt", g: "" },
+        jazz: { n: "Jazz", d: "Warm and even", i: "piano", g: "" },
+        classic: { n: "Classic", d: "Gentle, with airy highs", i: "queue_music", g: "" },
+        custom: { n: "Your own", d: "Set in the Vinyl player", i: "tune", g: "" }
     })
-    function bandsOf(k) { for (const p of eq.presets || []) if (p.key === k) return p.bands; return [0, 0, 0, 0, 0, 0, 0, 0, 0, 0] }
+    function bandsOf(k) { if (k === "custom" && eq.custom) return eq.custom; for (const p of eq.presets || []) if (p.key === k) return p.bands; return [0, 0, 0, 0, 0, 0, 0, 0, 0, 0] }
     readonly property var shown: eq.current === "off" ? [0, 0, 0, 0, 0, 0, 0, 0, 0, 0] : bandsOf(eq.current)
 
     // a smooth line through the bands (-8 .. +8 dB from the bottom to the top)
@@ -121,7 +122,7 @@ Item {
                     model: 10
                     delegate: Rectangle { x: plot.width * (index + 0.5) / 10; width: 1; height: plot.height; color: Qt.rgba(1, 1, 1, 0.05) }
                 }
-                Curve { id: big; anchors.fill: parent; bands: page.shown; line: 3.5; color: page.eq.current === "off" ? M3.outline : M3.primary }
+                Curve { id: big; anchors.fill: parent; bands: page.shown; range: page.eq.current === "custom" ? 12 : 8; line: 3.5; color: page.eq.current === "off" ? M3.outline : M3.primary }
                 // a dot on every band
                 Repeater {
                     model: 10
@@ -175,7 +176,7 @@ Item {
                         color: pc.on ? M3.primary : M3.primaryContainer
                         Icon { anchors.centerIn: parent; name: pc.mt.i; glyph: pc.mt.g; size: 20; color: pc.on ? M3.inkPrimary : M3.inkPrimaryC }
                     }
-                    Curve { x: 64; y: 12; width: parent.width - 80; height: 46; range: 6; bands: pc.modelData.bands; line: 2; glide: false
+                    Curve { x: 64; y: 12; width: parent.width - 80; height: 46; range: 8; bands: pc.modelData.bands; line: 2; glide: false
                         color: pc.on ? M3.primary : M3.inkDim; fill: pc.on }
                     Column {
                         x: 16; anchors.bottom: parent.bottom; anchors.bottomMargin: 14; spacing: 2; width: parent.width - 32

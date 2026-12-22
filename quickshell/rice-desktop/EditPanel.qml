@@ -503,7 +503,9 @@ Item {
                 Pills { options: [["1", "Solid"], ["0.8", "Light"], ["0.6", "Medium"], ["0.4", "Strong"]]
                     current: String(Look.widgetAlpha >= 0.95 ? "1" : (Look.widgetAlpha >= 0.7 ? "0.8" : (Look.widgetAlpha >= 0.5 ? "0.6" : "0.4")))
                     onChosen: function(v) { Look.widgetAlpha = Number(v); ep.ds(["widgets-opacity", v]) } }
-                Switchy { label: Tr.t("Colors follow the wallpaper"); on: Look.adapt; onFlipped: function(v) { Look.adapt = v; ep.ds(["widgets-adapt", v ? "on" : "off"]) } }
+                Label { text: Tr.t("Widget colors") }
+                Pills { options: [["auto", "Auto"], ["dark", "Dark"], ["light", "Light"]]; current: Look.tone
+                    onChosen: function(v) { Look.tone = v; ep.ds(["widgets-adapt", v]) } }
                 Switchy { label: Tr.t("Hide while windows are open"); on: ep.root ? ep.root.cfg.autoHide === true : false; onFlipped: function(v) { ep.ds(["auto-hide", v ? "on" : "off"]) } }
                 Switchy { label: Tr.t("Snap to a grid"); on: ep.ed ? ep.ed.grid : false; onFlipped: function(v) { ep.ed.grid = v } }
                 Label { text: Tr.t("Font") }

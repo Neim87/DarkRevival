@@ -24,6 +24,16 @@
   rice-walls manage on|off        off: the shell sets no wallpaper at all (no awww, no live wallpaper, no
                                   slideshow), for your own wallpaper tool
   rice-walls picker on|off        the wallpaper picker (SUPER + W) on or off
+  rice-walls wallhaven            open the Wallhaven panel under the bar (again: close it)
+  rice-walls wh-search Q PAGE [atleast=WxH] [colors=RRGGBB] [purity=100] [categories=111] [sorting=S] [ratios=R]
+                                  Wallhaven: search (empty Q: the toplist of the month), JSON. purity: SFW, Sketchy,
+                                  NSFW (NSFW needs your API key in ~/.config/rice/wallhaven.json {"apikey": ...});
+                                  categories: General, Anime, People; sorting: relevance random date_added views
+                                  favorites toplist hot (by default: relevance with a search, toplist without);
+                                  ratios: 16x9,16x10 ... or landscape / portrait (all wide / all tall)
+  rice-walls wh-key [clipboard]   Wallhaven: your API key from stdin (or the clipboard) (one line; empty: forget it), kept in
+                                  ~/.config/rice/wallhaven.json (only you can read it)
+  rice-walls wh-get URL           Wallhaven: download that picture into your wallpaper folder and set it
   rice-walls awww                 starts awww-daemon at login (only when the shell sets the wallpaper)
 Settings > Home > Wallpaper uses it, and so do the wallpaper pickers. Settings: ~/.config/rice/wallpapers.json.
 """
@@ -362,6 +372,14 @@ def cmd_pick():
                      start_new_session=True)
 
 
+def cmd_wallhaven():
+    os.makedirs(CACHE, exist_ok=True)
+    with open(CACHE + "/wallhaven-open", "w") as fh:
+        fh.write("%f toggle\n" % time.time())
+    subprocess.Popen([HOME + "/.local/bin/rice-desktop", "ensure"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                     start_new_session=True)
+
+
 def cmd_list():
     c = load()
     ds = dirs(c)
@@ -549,6 +567,111 @@ def managed(c=None):
 
 def off_note():
     notify("Wallpapers are off", "The shell does not set wallpapers (Settings > Wallpaper > Wallpapers from the shell).")
+
+
+WH_API = "https://wallhaven.cc/api/v1/search"
+WH_SORTS = ("relevance", "random", "date_added", "views", "favorites", "toplist", "hot")
+WH_FULL = re.compile(r"^https://w\.wallhaven\.cc/full/[a-z0-9]{2}/wallhaven-[a-z0-9]+\.(jpg|jpeg|png)$")
+
+
+def wh_fetch(url, timeout=20, key=""):
+    import urllib.request
+    h = {"User-Agent": "rice-walls (Dark Revival)"}
+    if key:
+        h["X-API-Key"] = key                  # in a header, not in the address (logs keep addresses)
+    req = urllib.request.Request(url, headers=h)
+    return urllib.request.urlopen(req, timeout=timeout)
+
+
+def wh_key():
+    try:
+        return str(json.load(open(DIR + "/wallhaven.json")).get("apikey", "")).strip()
+    except Exception:
+        return ""
+
+
+def cmd_wh_search(q, page, opts):
+    """the best matches for a search, the month's toplist without one; filters: key=value (see the help)"""
+    import urllib.parse
+    o = dict(x.split("=", 1) for x in opts if "=" in x)
+    key = wh_key()
+    pur = o.get("purity", "100") if re.fullmatch(r"[01]{3}", o.get("purity", "")) else "100"
+    if not key:
+        pur = pur[:2] + "0"                  # NSFW needs the key
+    if pur == "000":
+        pur = "100"
+    cat = o.get("categories", "111") if re.fullmatch(r"[01]{3}", o.get("categories", "")) and o["categories"] != "000" else "111"
+    prm = {"q": q, "page": str(max(1, int(page or 1))), "categories": cat, "purity": pur,
+           # Relevance without a search gives empty pages (Wallhaven): the toplist then
+           "sorting": o.get("sorting") if o.get("sorting") in WH_SORTS and (q.strip() or o.get("sorting") != "relevance")
+                      else ("relevance" if q.strip() else "toplist"),
+           "topRange": "1M"}
+    if re.fullmatch(r"\d{3,5}x\d{3,5}", o.get("atleast", "")):
+        prm["atleast"] = o["atleast"]
+    if re.fullmatch(r"landscape|portrait|\d{1,2}x\d{1,2}(,\d{1,2}x\d{1,2})*", o.get("ratios", "")):
+        prm["ratios"] = o["ratios"]
+    if re.fullmatch(r"[0-9a-fA-F]{6}", o.get("colors", "")):
+        prm["colors"] = o["colors"].lower()
+    try:
+        j = json.load(wh_fetch(WH_API + "?" + urllib.parse.urlencode(prm), key=key))
+    except Exception as e:
+        print(json.dumps({"error": str(e), "items": []}))
+        return
+    meta = j.get("meta") or {}
+    items = [{"id": w.get("id", ""), "url": w.get("path", ""), "thumb": (w.get("thumbs") or {}).get("small", ""),
+              "big": (w.get("thumbs") or {}).get("large", ""), "res": w.get("resolution", ""), "size": w.get("file_size", 0)}
+             for w in j.get("data") or [] if WH_FULL.match(w.get("path", ""))]
+    print(json.dumps({"page": meta.get("current_page", 1), "last": meta.get("last_page", 1), "items": items, "key": bool(key)}))
+
+
+def cmd_wh_key(clip=False):
+    if clip:
+        try:
+            raw = subprocess.run(["wl-paste", "-n"], capture_output=True, text=True, timeout=5).stdout
+        except Exception:
+            raw = ""
+        if not raw.strip():
+            sys.exit("rice-walls: the clipboard is empty: copy the key first")
+    else:
+        raw = sys.stdin.readline()
+    k = "".join(raw.split())        # a pasted key may bring spaces or a line break
+    f = DIR + "/wallhaven.json"
+    if k:
+        if not re.fullmatch(r"[!-~]{8,128}", k):
+            sys.exit("rice-walls: that is not a key (letters and digits, no spaces)")
+        # Wallhaven itself says whether it knows the key (its settings need one)
+        try:
+            wh_fetch("https://wallhaven.cc/api/v1/settings", 15, k).read()
+        except Exception as e:
+            code = getattr(e, "code", 0)
+            sys.exit("rice-walls: " + ("Wallhaven does not know this key: copy it again from Settings > Account"
+                                       if code in (401, 403, 404) else "Wallhaven could not be asked: %s" % e))
+    os.makedirs(DIR, exist_ok=True)
+    fd = os.open(f + ".new", os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(fd, "w") as o:
+        json.dump({"apikey": k} if k else {}, o)
+    os.replace(f + ".new", f)
+    print("saved" if k else "forgotten")
+
+
+def cmd_wh_get(url):
+    if not WH_FULL.match(url):
+        sys.exit("rice-walls: not a Wallhaven picture: " + url)
+    d = default_dir() or pictures_dir() + "/Wallpapers"
+    os.makedirs(d, exist_ok=True)
+    f = os.path.join(d, url.rsplit("/", 1)[1])
+    if not os.path.isfile(f):
+        tmp = f + ".part"
+        try:
+            with wh_fetch(url, 60) as r, open(tmp, "wb") as o:
+                shutil.copyfileobj(r, o)
+            os.replace(tmp, f)
+        except Exception as e:
+            if os.path.exists(tmp):
+                os.remove(tmp)
+            notify("The wallpaper could not be downloaded", str(e))
+            sys.exit("rice-walls: download failed: %s" % e)
+    cmd_set(f)
 
 
 def cmd_set(f):
@@ -836,6 +959,14 @@ def main(a):
         state()
     elif cmd == "set" and arg:
         cmd_set(arg)
+    elif cmd == "wallhaven":
+        cmd_wallhaven()
+    elif cmd == "wh-search":
+        cmd_wh_search(arg, a[3] if len(a) > 3 else "1", a[4:])
+    elif cmd == "wh-key":
+        cmd_wh_key(arg == "clipboard")
+    elif cmd == "wh-get" and arg:
+        cmd_wh_get(arg)
     elif cmd == "colors" and arg:
         # Waypaper set this wallpaper itself: only the colors (and what the shell remembers)
         p = os.path.abspath(os.path.expanduser(arg))

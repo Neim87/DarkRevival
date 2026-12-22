@@ -382,7 +382,8 @@ Item {
         if (pick === "save") { pickField.text = e.name; return }
         if (pick !== "") return
         if (mode === "trash") { quick.show(e); return }
-        Sys.open(e.path)
+        // no app opens this kind of file yet: ask which one, instead of nothing happening
+        Sys.run(["default-app", e.path], function(r) { if (r && r.default === "") files.openWith(e); else Sys.open(e.path) })
     }
     function openSel() {
         const l = selected()
@@ -721,19 +722,14 @@ Item {
     }
     function terminalHere(p) { Sys.sh('cd "$1" && exec "$HOME/.local/bin/rice-term"', [p || cur]) }
     function copyPaths() { const ps = selPaths(); Quickshell.execDetached(["wl-copy", ps.length > 0 ? ps.join("\n") : cur]); Ui.snack(ps.length > 1 ? "Paths copied" : "Path copied") }
+    // every app on the computer, the ones made for this kind of file first (AppPicker.qml)
     function openWith(e) {
         Sys.run(["apps", e.path], function(r) {
             if (!r) return
-            const items = (r.apps || []).map(function(a) {
-                return { icon: a.default ? "check_circle" : "apps", text: a.name, act: function() { Sys.run(["launch", a.file, e.path]) } }
-            })
-            if (items.length === 0) items.push({ icon: "block", text: "No app opens " + r.mime, enabled: false })
-            items.push({ sep: true })
-            items.push({ icon: "star", text: "Choose the default …", enabled: (r.apps || []).length > 0, act: function() {
-                Ui.menu((r.apps || []).map(function(a) { return { icon: a.default ? "check_circle" : "radio_button_unchecked", text: a.name,
-                    act: function() { Sys.run(["default", a.id, e.path], function(x) { if (files.done(x)) Ui.snack(a.name + " opens " + x.mime + " now") }) } } }), null, files.mx, files.my)
+            Ui.pickApp({ name: e.name, mime: r.mime, apps: r.apps || [], onPick: function(a, always) {
+                Sys.run(["launch", a.file, e.path], function(x) { if (x && x.ok === false) Ui.snack(x.error || "It could not be opened") })
+                if (always) Sys.run(["default", a.id, e.path], function(x) { if (files.done(x)) Ui.snack(a.name + " opens " + x.mime + " now") })
             } })
-            Ui.menu(items, null, files.mx, files.my)
         })
     }
 

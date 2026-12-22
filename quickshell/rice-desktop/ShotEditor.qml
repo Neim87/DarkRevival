@@ -3,7 +3,8 @@ import Quickshell.Wayland
 import QtQuick
 
 // V6.55: the shell's own screenshot editor (Snip: E, or Edit on the preview card). Pen, highlighter, arrow, box,
-// blur (pixels), numbered steps and text, in five colors and three sizes; Ctrl+Z takes the last one back.
+// blur (pixels), numbered steps, text and cut & move (the piece follows the mouse, a click puts it down, an empty
+// hole stays where it was), in five colors and three sizes; Ctrl+Z takes the last one back.
 // Save (Enter or Ctrl+S) writes the picture at its full size over the file and copies it; Esc closes.
 // rice-hotcorner writes "TIME PATH" to ~/.cache/rice/shot-edit.
 PanelWindow {
@@ -21,7 +22,7 @@ PanelWindow {
         onFired: function(l) {
             const p = l.trim().split(/\s+/).slice(1).join(" ")
             if (p === "") return
-            ed.file = p; ed.shapes = []; ed.cur = null; ed.typing = null; ed.saving = false
+            ed.file = p; ed.shapes = []; ed.cur = null; ed.typing = null; ed.saving = false; ed.floating = null
             ed.stamp = Date.now()
             ed.open = true
             keys.forceActiveFocus()
@@ -37,7 +38,9 @@ PanelWindow {
     WlrLayershell.keyboardFocus: open ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
 
     // ---------- the drawing ----------
-    property string tool: "arrow"           // pen | mark | arrow | box | blur | step | text
+    property string tool: "arrow"           // pen | mark | arrow | box | blur | step | text | cut
+    readonly property var toolKeys: ["pen", "mark", "arrow", "box", "blur", "step", "text", "cut"]
+    property var floating: null              // cut: the piece that follows the mouse ({ x, y, w, h, mx, my })
     property int ci: 0
     readonly property var colors: [Look.accentHi.toString(), "#ff5252", "#ffd54f", "#69f0ae", "#ffffff"]
     readonly property color col: colors[ci]
@@ -51,12 +54,42 @@ PanelWindow {
     readonly property url src: file !== "" ? "file://" + file + "?" + stamp : ""
 
     function add(s) { shapes = shapes.concat([s]); base.requestPaint() }
-    function undo() { if (shapes.length > 0) { shapes = shapes.slice(0, shapes.length - 1); base.requestPaint() } }
+    function undo() { if (floating) { dropFloat(); return } if (shapes.length > 0) { shapes = shapes.slice(0, shapes.length - 1); base.requestPaint() } }
     function steps() { return shapes.filter(function(s) { return s.t === "step" }).length }
-    function close() { open = false; typing = null }
+    function close() { open = false; typing = null; floating = null }
+    // cut: the piece is taken from the picture as it is now (piece, before the hole is drawn), then follows the mouse
+    function startFloat(r, mx, my) {
+        floating = { x: r.x, y: r.y, w: r.w, h: r.h, mx: mx, my: my, ready: false }
+        piece.sourceRect = Qt.rect(r.x, r.y, r.w, r.h)
+        piece.scheduleUpdate()
+        grabT.restart()
+    }
+    // the piece is taken on the next frame; then the hole is drawn
+    Timer { id: grabT; interval: 90; onTriggered: ed.pieceReady() }
+    function pieceReady() {
+        if (!floating || floating.ready) return
+        const f = floating
+        floating = Object.assign({}, f, { ready: true })
+        add({ t: "cut", x: f.x, y: f.y, w: f.w, h: f.h, placed: false })
+    }
+    function placeFloat(mx, my) {
+        const f = floating; if (!f || !f.ready) return
+        const l = shapes.slice(), s = Object.assign({}, l[l.length - 1])
+        s.placed = true; s.dx = Math.round(mx - f.w / 2); s.dy = Math.round(my - f.h / 2)
+        l[l.length - 1] = s
+        floating = null
+        shapes = l; base.requestPaint()
+    }
+    function dropFloat() {
+        const f = floating; floating = null
+        if (f && f.ready && shapes.length > 0 && shapes[shapes.length - 1].t === "cut" && !shapes[shapes.length - 1].placed) {
+            shapes = shapes.slice(0, shapes.length - 1); base.requestPaint()
+        }
+    }
     function save() {
         if (saving || file === "") return
         commitText()
+        dropFloat()
         saving = true
         Qt.callLater(function() {
             const ok = base.save(ed.file)
@@ -117,6 +150,17 @@ PanelWindow {
             } else {
                 c.setLineDash ? c.setLineDash([8, 6]) : 0
                 c.lineWidth = 2; c.strokeStyle = "white"; c.strokeRect(x, y, w, h)
+            }
+        } else if (s.t === "cut") {
+            if (s.x1 !== undefined) {
+                // the box being drawn
+                c.setLineDash ? c.setLineDash([8, 6]) : 0
+                c.lineWidth = 2; c.strokeStyle = "white"
+                c.strokeRect(Math.min(s.x1, s.x2), Math.min(s.y1, s.y2), Math.abs(s.x2 - s.x1), Math.abs(s.y2 - s.y1))
+            } else {
+                const d = c.getImageData(s.x, s.y, s.w, s.h)
+                c.clearRect(s.x, s.y, s.w, s.h)          // the hole: see-through in the saved picture
+                if (s.placed) c.drawImage(d, s.dx, s.dy)
             }
         } else if (s.t === "step") {
             const r = s.w * 3.2 + 10
@@ -182,12 +226,26 @@ PanelWindow {
                 canvasSize: Qt.size(base.natW, base.natH)
                 onPaint: { const c = getContext("2d"); c.reset(); if (ed.cur) ed.draw(c, ed.cur) }
             }
+            // cut: the piece on the mouse until a click puts it down
+            ShaderEffectSource {
+                id: piece
+                sourceItem: base
+                live: false
+                // shown (see-through) while it is taken: a hidden one is never drawn, so it would never be ready
+                visible: !!ed.floating
+                opacity: ed.floating && ed.floating.ready ? 1 : 0
+                width: ed.floating ? ed.floating.w : 0; height: ed.floating ? ed.floating.h : 0
+                x: ed.floating ? ed.floating.mx - width / 2 : 0; y: ed.floating ? ed.floating.my - height / 2 : 0
+                Rectangle { anchors.fill: parent; anchors.margins: -2 / img.k; color: "transparent"; border.width: 2 / img.k; border.color: pal.primary }
+            }
             MouseArea {
                 anchors.fill: parent
-                cursorShape: ed.tool === "text" ? Qt.IBeamCursor : Qt.CrossCursor
+                hoverEnabled: !!ed.floating
+                cursorShape: ed.floating ? Qt.ClosedHandCursor : (ed.tool === "text" ? Qt.IBeamCursor : Qt.CrossCursor)
                 onPressed: function(m) {
                     ed.commitText()
                     const x = m.x, y = m.y
+                    if (ed.floating) { ed.placeFloat(x, y); return }
                     if (ed.tool === "step") { ed.add({ t: "step", x: x, y: y, n: ed.steps() + 1, c: ed.col.toString(), w: ed.lw }); return }
                     if (ed.tool === "text") { ed.typing = { x: x, y: y }; txt.forceActiveFocus(); return }
                     if (ed.tool === "pen" || ed.tool === "mark") ed.cur = { t: ed.tool, p: [{ x: x, y: y }], c: ed.col.toString(), w: ed.lw }
@@ -195,6 +253,7 @@ PanelWindow {
                     live.requestPaint()
                 }
                 onPositionChanged: function(m) {
+                    if (ed.floating) { ed.floating = Object.assign({}, ed.floating, { mx: m.x, my: m.y }); return }
                     if (!ed.cur) return
                     const s = ed.cur
                     if (s.p) s.p.push({ x: m.x, y: m.y }); else { s.x2 = m.x; s.y2 = m.y }
@@ -205,6 +264,12 @@ PanelWindow {
                     const s = ed.cur
                     ed.cur = null
                     live.requestPaint()
+                    if (s.t === "cut") {
+                        const r = { x: Math.round(Math.min(s.x1, s.x2)), y: Math.round(Math.min(s.y1, s.y2)),
+                                    w: Math.round(Math.abs(s.x2 - s.x1)), h: Math.round(Math.abs(s.y2 - s.y1)) }
+                        if (r.w >= 4 && r.h >= 4) ed.startFloat(r, s.x2, s.y2)
+                        return
+                    }
                     if (s.p ? s.p.length > 1 : (Math.abs(s.x2 - s.x1) + Math.abs(s.y2 - s.y1) > 4)) { s.done = true; ed.add(s) }
                 }
             }
@@ -253,8 +318,8 @@ PanelWindow {
             spacing: 4
             Repeater {
                 model: [{ k: "pen", i: "draw" }, { k: "mark", i: "ink_highlighter" }, { k: "arrow", i: "arrow_outward" }, { k: "box", i: "crop_square" },
-                        { k: "blur", i: "blur_on" }, { k: "step", i: "counter_1" }, { k: "text", i: "title" }]
-                delegate: Tool { icon: modelData.i; on: ed.tool === modelData.k; onHit: { ed.commitText(); ed.tool = modelData.k } }
+                        { k: "blur", i: "blur_on" }, { k: "step", i: "counter_1" }, { k: "text", i: "title" }, { k: "cut", i: "content_cut" }]
+                delegate: Tool { icon: modelData.i; on: ed.tool === modelData.k; onHit: { ed.commitText(); ed.dropFloat(); ed.tool = modelData.k } }
             }
             Rectangle { width: 1; height: 30; color: pal.line; anchors.verticalCenter: parent.verticalCenter }
             Repeater {
@@ -300,7 +365,7 @@ PanelWindow {
     Text {
         anchors.horizontalCenter: parent.horizontalCenter; anchors.bottom: parent.bottom; anchors.bottomMargin: 12
         opacity: 0.7 * ed.t
-        text: Tr.t("Enter saves  ·  Ctrl+Z undo  ·  1-7 the tools  ·  Esc closes")
+        text: Tr.t("Enter saves  ·  Ctrl+Z undo  ·  1-8 the tools  ·  Esc closes")
         color: "white"; font.family: Fonts.main; font.pixelSize: 12
     }
 
@@ -310,10 +375,10 @@ PanelWindow {
         Keys.onPressed: function(e) {
             const k = e.key
             if (ed.typing) return
-            if (k === Qt.Key_Escape) ed.close()
+            if (k === Qt.Key_Escape) { if (ed.floating) ed.dropFloat(); else ed.close() }
             else if (k === Qt.Key_Return || k === Qt.Key_Enter || (k === Qt.Key_S && (e.modifiers & Qt.ControlModifier))) ed.save()
             else if (k === Qt.Key_Z && (e.modifiers & Qt.ControlModifier)) ed.undo()
-            else if (k >= Qt.Key_1 && k <= Qt.Key_7) ed.tool = ["pen", "mark", "arrow", "box", "blur", "step", "text"][k - Qt.Key_1]
+            else if (k >= Qt.Key_1 && k <= Qt.Key_8) { ed.dropFloat(); ed.tool = ed.toolKeys[k - Qt.Key_1] }
             else return
             e.accepted = true
         }

@@ -12,6 +12,7 @@ Singleton {
     function snack(text, action, fn) { if (host) host.snack(text, action, fn) }
     function progress(text, v, cancel) { if (host) host.progress(text, v, cancel) }
     function ask(o) { if (host) host.ask(o) }
+    function pickApp(o) { if (host) host.pickApp(o) }
     function busy() { return host ? host.modal : false }
     function lastField() { return host ? host.lastField() : "" }
 }
