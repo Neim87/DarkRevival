@@ -1,0 +1,334 @@
+// Все бинды системы. Других файлов с биндами нет: правь здесь, niri подхватит сразу после сохранения.
+// Mod = Super (клавиша Windows).
+//
+// Как устроено:
+//   "// ── Название ──"          раздел
+//   "// текст" над биндом       что он делает (действует на все бинды до пустой строки)
+// Эти же подписи показывают шпаргалка (Mod+/) и Settings > Keybinds. Карандаш там меняет клавиши прямо в этом файле.
+// Выключить бинд: поставь // перед строкой. Одна клавиша дважды: niri не примет файл и оставит прежние бинды.
+
+binds {
+    // ── Программы ──
+
+    // Терминал
+    Mod+Return hotkey-overlay-title="Terminal" { spawn "~/.local/bin/rice-term"; }
+    Mod+T { spawn "~/.local/bin/rice-term"; }
+
+    // Браузер
+    Mod+W { spawn "~/.local/bin/rice-browser" "open"; }
+
+    // Файлы
+    Mod+E hotkey-overlay-title="Files" { spawn "~/.local/bin/rice-files"; }
+
+    // Telegram: «печатает» в открытом чате (ещё раз: выключить)
+    Mod+Shift+T { spawn "~/.local/bin/tg-typing"; }
+
+    // ── Шелл ──
+
+    // Лаунчер: поиск и запуск программ
+    Mod+Space hotkey-overlay-title="Launcher" { spawn "~/.local/bin/rice-launch"; }
+
+    // Настройки
+    Mod+Comma hotkey-overlay-title="Settings" { spawn "~/.local/bin/rice-settings"; }
+
+    // Центр управления и уведомления
+    Mod+N hotkey-overlay-title="Control center" { spawn "~/.local/bin/rice-cc"; }
+
+    // Быстрые переключатели: Wi-Fi, Bluetooth, «Не беспокоить»
+    Mod+Ctrl+A hotkey-overlay-title="Quick switches" { spawn "~/.local/bin/rice-dashboard" "open" "control"; }
+
+    // Буфер обмена: всё, что копировал
+    Mod+V repeat=false hotkey-overlay-title="Clipboard" { spawn "~/.local/bin/rice-clip" "toggle"; }
+
+    // Игровая панель
+    Mod+G hotkey-overlay-title="Game bar" { spawn "~/.local/bin/rice-gamebar"; }
+
+    // Виниловый плеер
+    Mod+Shift+Q hotkey-overlay-title="Vinyl player" { spawn "~/.local/bin/rice-vinyl"; }
+
+    // Выбор обоев
+    Mod+Shift+W hotkey-overlay-title="Wallpapers" { spawn "~/.local/bin/rice-walls" "pick"; }
+
+    // Поиск обоев на Wallhaven
+    Mod+Ctrl+W { spawn "~/.local/bin/rice-walls" "wallhaven"; }
+
+    // Редактировать виджеты рабочего стола
+    Mod+Alt+W hotkey-overlay-title="Edit the desktop widgets" { spawn "~/.local/bin/desktop-set" "edit" "toggle"; }
+
+    // Шпаргалка: все бинды из этого файла
+    Mod+Slash hotkey-overlay-title="Every key of the shell" { spawn "~/.local/bin/rice-keymap" "show"; }
+
+    // Список биндов от самого niri
+    Mod+Shift+Slash hotkey-overlay-title="These keys" { show-hotkey-overlay; }
+
+    // ── Окна ──
+
+    // Закрыть окно
+    Mod+Q repeat=false hotkey-overlay-title="Close the window" { close-window; }
+
+    // Развернуть колонку на ширину экрана
+    Mod+D { maximize-column; }
+
+    // На весь экран
+    Mod+F { fullscreen-window; }
+
+    // Развернуть окно до краёв экрана, без отступов
+    Mod+Alt+F { maximize-window-to-edges; }
+
+    // Растянуть колонку на свободное место
+    Mod+Ctrl+F { expand-column-to-available-width; }
+
+    // Колонка по центру экрана
+    Mod+C { center-column; }
+
+    // Плавающее окно или обратно в сетку
+    Mod+A hotkey-overlay-title="Float / tile the window" { toggle-window-floating; }
+
+    // Фокус между плавающими окнами и сеткой
+    Mod+Shift+V { switch-focus-between-floating-and-tiling; }
+
+    // Окна колонки вкладками
+    Mod+Ctrl+T { toggle-column-tabbed-display; }
+
+    // ── Размер окон ──
+
+    // Ширина колонки по кругу: 1/3, 1/2, 2/3
+    Mod+R { switch-preset-column-width; }
+
+    // Уже / шире колонку на 10%
+    Mod+Minus { set-column-width "-10%"; }
+    Mod+Equal { set-column-width "+10%"; }
+
+    // Ниже / выше окно на 10%
+    Mod+Shift+Minus { set-window-height "-10%"; }
+    Mod+Shift+Equal { set-window-height "+10%"; }
+
+    // Вернуть обычную высоту окна
+    Mod+Ctrl+R { reset-window-height; }
+
+    // ── Фокус ──
+
+    // Колонка слева
+    Mod+Left { focus-column-or-monitor-left; }
+    Mod+H { focus-column-left; }
+
+    // Колонка справа
+    Mod+Right { focus-column-or-monitor-right; }
+    Mod+L { focus-column-right; }
+
+    // Окно выше, а с верхнего: стол выше
+    Mod+Up { focus-window-or-workspace-up; }
+    Mod+K { focus-window-or-workspace-up; }
+
+    // Окно ниже, а с нижнего: стол ниже
+    Mod+Down { focus-window-or-workspace-down; }
+    Mod+J { focus-window-or-workspace-down; }
+
+    // Первая / последняя колонка
+    Mod+Home { focus-column-first; }
+    Mod+End { focus-column-last; }
+
+    // Переключатель окон: вперёд / назад
+    Alt+Tab hotkey-overlay-title="Switch windows" { spawn "~/.local/bin/rice-taskview" "switch"; }
+    Alt+Shift+Tab hotkey-overlay-title=null { spawn "~/.local/bin/rice-taskview" "back"; }
+
+    // ── Перемещение окон ──
+
+    // Колонку влево
+    Mod+Shift+Left { move-column-left; }
+    Mod+Shift+H { move-column-left; }
+
+    // Колонку вправо
+    Mod+Shift+Right { move-column-right; }
+    Mod+Shift+L { move-column-right; }
+
+    // Окно выше внутри колонки
+    Mod+Shift+Up { move-window-up; }
+    Mod+Shift+K { move-window-up; }
+
+    // Окно ниже внутри колонки
+    Mod+Shift+Down { move-window-down; }
+    Mod+Shift+J { move-window-down; }
+
+    // Колонку в самое начало / в самый конец
+    Mod+Ctrl+Home { move-column-to-first; }
+    Mod+Ctrl+End { move-column-to-last; }
+
+    // Окно в соседнюю колонку слева / справа или из неё
+    Mod+BracketLeft { consume-or-expel-window-left; }
+    Mod+BracketRight { consume-or-expel-window-right; }
+
+    // Вынуть окно из колонки
+    Mod+Period { expel-window-from-column; }
+
+    // Колонку на монитор слева / справа
+    Mod+Ctrl+Shift+Left { move-column-to-monitor-left; }
+    Mod+Ctrl+Shift+Right { move-column-to-monitor-right; }
+
+    // ── Рабочие столы ──
+
+    // Обзор столов (niri)
+    Mod+Tab repeat=false { toggle-overview; }
+
+    // Task view: все столы и их окна
+    Mod+Shift+Tab repeat=false hotkey-overlay-title="Task view" { spawn "~/.local/bin/rice-taskview" "overview"; }
+
+    // Перейти на стол 1 … 10
+    Mod+1          { focus-workspace 1; }
+    Mod+2          { focus-workspace 2; }
+    Mod+3          { focus-workspace 3; }
+    Mod+4          { focus-workspace 4; }
+    Mod+5          { focus-workspace 5; }
+    Mod+6          { focus-workspace 6; }
+    Mod+7          { focus-workspace 7; }
+    Mod+8          { focus-workspace 8; }
+    Mod+9          { focus-workspace 9; }
+    Mod+0          { focus-workspace 10; }
+
+    // Окно на стол 1 … 10
+    Mod+Shift+1    { move-window-to-workspace 1; }
+    Mod+Shift+2    { move-window-to-workspace 2; }
+    Mod+Shift+3    { move-window-to-workspace 3; }
+    Mod+Shift+4    { move-window-to-workspace 4; }
+    Mod+Shift+5    { move-window-to-workspace 5; }
+    Mod+Shift+6    { move-window-to-workspace 6; }
+    Mod+Shift+7    { move-window-to-workspace 7; }
+    Mod+Shift+8    { move-window-to-workspace 8; }
+    Mod+Shift+9    { move-window-to-workspace 9; }
+    Mod+Shift+0    { move-window-to-workspace 10; }
+
+    // Колонку на стол 1 … 10
+    Mod+Ctrl+1     { move-column-to-workspace 1; }
+    Mod+Ctrl+2     { move-column-to-workspace 2; }
+    Mod+Ctrl+3     { move-column-to-workspace 3; }
+    Mod+Ctrl+4     { move-column-to-workspace 4; }
+    Mod+Ctrl+5     { move-column-to-workspace 5; }
+    Mod+Ctrl+6     { move-column-to-workspace 6; }
+    Mod+Ctrl+7     { move-column-to-workspace 7; }
+    Mod+Ctrl+8     { move-column-to-workspace 8; }
+    Mod+Ctrl+9     { move-column-to-workspace 9; }
+    Mod+Ctrl+0     { move-column-to-workspace 10; }
+
+    // Колонку на стол выше
+    Mod+Ctrl+Up { move-column-to-workspace-up; }
+    Mod+Ctrl+K { move-column-to-workspace-up; }
+
+    // Колонку на стол ниже
+    Mod+Ctrl+Down { move-column-to-workspace-down; }
+    Mod+Ctrl+J { move-column-to-workspace-down; }
+
+    // ── Колесо мыши ──
+
+    // Стол ниже / выше
+    Mod+WheelScrollDown cooldown-ms=150 { focus-workspace-down; }
+    Mod+WheelScrollUp cooldown-ms=150 { focus-workspace-up; }
+
+    // Фокус на колонку справа / слева
+    Mod+Shift+WheelScrollDown cooldown-ms=150 { focus-column-right; }
+    Mod+Shift+WheelScrollUp cooldown-ms=150 { focus-column-left; }
+    Mod+WheelScrollRight { focus-column-or-monitor-right; }
+    Mod+WheelScrollLeft { focus-column-or-monitor-left; }
+
+    // Колонку на стол ниже / выше
+    Mod+Ctrl+WheelScrollDown cooldown-ms=150 { move-column-to-workspace-down; }
+    Mod+Ctrl+WheelScrollUp cooldown-ms=150 { move-column-to-workspace-up; }
+
+    // Колонку вправо / влево
+    Mod+Ctrl+Shift+WheelScrollDown cooldown-ms=150 { move-column-right; }
+    Mod+Ctrl+Shift+WheelScrollUp cooldown-ms=150 { move-column-left; }
+
+    // ── Скриншоты и запись ──
+
+    // Скриншот области
+    Print hotkey-overlay-title="Screenshot of an area" { spawn "~/.local/bin/rice-hotcorner" "shot" "region"; }
+    Mod+Shift+S hotkey-overlay-title=null { spawn "~/.local/bin/rice-hotcorner" "shot" "region"; }
+
+    // Скриншот всего экрана
+    Shift+Print hotkey-overlay-title="Screenshot of the screen" { spawn "~/.local/bin/rice-hotcorner" "shot" "full"; }
+
+    // Скриншот всего экрана средствами niri
+    Mod+Print { screenshot-screen; }
+
+    // Скриншот окна
+    Alt+Print { screenshot-window; }
+
+    // Запись экрана (ещё раз: остановить)
+    Mod+Shift+R hotkey-overlay-title="Record the screen (again: stop)" { spawn "~/.local/bin/rice-hotcorner" "record" "region"; }
+
+    // Сохранить клип: последние секунды игры (работает и поверх игр)
+    F8 allow-inhibiting=false hotkey-overlay-title="Save a clip (the last seconds)" { spawn "~/.local/bin/rice-replay" "save"; }
+
+    // ── Музыка, звук, яркость ──
+
+    // Пауза / играть
+    Mod+Shift+P { spawn "~/.local/bin/rice-media" "play-pause"; }
+    Mod+Ctrl+Space { spawn "~/.local/bin/rice-media" "play-pause"; }
+    XF86AudioPlay allow-when-locked=true { spawn "~/.local/bin/rice-media" "play-pause"; }
+    XF86AudioPause allow-when-locked=true { spawn "~/.local/bin/rice-media" "play-pause"; }
+
+    // Следующий трек
+    Mod+Shift+N { spawn "~/.local/bin/rice-media" "next"; }
+    XF86AudioNext allow-when-locked=true { spawn "~/.local/bin/rice-media" "next"; }
+
+    // Предыдущий трек
+    Mod+Shift+B { spawn "~/.local/bin/rice-media" "prev"; }
+    XF86AudioPrev allow-when-locked=true { spawn "~/.local/bin/rice-media" "prev"; }
+
+    // Выключить / включить звук
+    Mod+Shift+M { spawn "~/.local/bin/rice-media" "mute"; }
+    XF86AudioMute allow-when-locked=true { spawn "~/.local/bin/rice-media" "mute"; }
+
+    // Тише
+    Alt+BracketLeft { spawn "~/.local/bin/rice-volume" "down"; }
+    XF86AudioLowerVolume allow-when-locked=true { spawn "~/.local/bin/rice-media" "down"; }
+
+    // Громче
+    Alt+BracketRight { spawn "~/.local/bin/rice-volume" "up"; }
+    XF86AudioRaiseVolume allow-when-locked=true { spawn "~/.local/bin/rice-media" "up"; }
+
+    // Микрофон системы: выключить / включить
+    XF86AudioMicMute allow-when-locked=true { spawn "~/.local/bin/rice-media" "mic"; }
+
+    // Яркость монитора: темнее / ярче
+    XF86MonBrightnessDown allow-when-locked=true { spawn "~/.local/bin/rice-media" "bright-down"; }
+    XF86MonBrightnessUp allow-when-locked=true { spawn "~/.local/bin/rice-media" "bright-up"; }
+
+    // ── Discord (Vesktop) и нампад ──
+    // У цифр нампада по два бинда: с Num Lock (KP_1) и без него (KP_End). Они работают и на экране блокировки.
+    // Команды идут в сокет Vesktop: обычные глобальные клавиши Discord на niri не работают.
+
+    // Discord: выключить / включить микрофон
+    Mod+Alt+M { spawn-sh "echo 'run-shortcut toggleMute' | socat -t1 - UNIX-CONNECT:$XDG_RUNTIME_DIR/vesktop.sock"; }
+    KP_1 allow-when-locked=true { spawn-sh "echo 'run-shortcut toggleMute' | socat -t1 - UNIX-CONNECT:$XDG_RUNTIME_DIR/vesktop.sock"; }
+    KP_End allow-when-locked=true { spawn-sh "echo 'run-shortcut toggleMute' | socat -t1 - UNIX-CONNECT:$XDG_RUNTIME_DIR/vesktop.sock"; }
+
+    // Discord: выключить / включить звук и микрофон
+    Mod+Alt+D { spawn-sh "echo 'run-shortcut toggleDeafen' | socat -t1 - UNIX-CONNECT:$XDG_RUNTIME_DIR/vesktop.sock"; }
+    KP_2 allow-when-locked=true { spawn-sh "echo 'run-shortcut toggleDeafen' | socat -t1 - UNIX-CONNECT:$XDG_RUNTIME_DIR/vesktop.sock"; }
+    KP_Down allow-when-locked=true { spawn-sh "echo 'run-shortcut toggleDeafen' | socat -t1 - UNIX-CONNECT:$XDG_RUNTIME_DIR/vesktop.sock"; }
+
+    // Discord: выйти из звонка
+    KP_3 allow-when-locked=true { spawn-sh "echo 'run-shortcut disconnectFromVoiceChannel' | socat -t1 - UNIX-CONNECT:$XDG_RUNTIME_DIR/vesktop.sock"; }
+    KP_Next allow-when-locked=true { spawn-sh "echo 'run-shortcut disconnectFromVoiceChannel' | socat -t1 - UNIX-CONNECT:$XDG_RUNTIME_DIR/vesktop.sock"; }
+
+    // Микрофон всей системы: выключить / включить
+    Shift+KP_1 allow-when-locked=true { spawn "wpctl" "set-mute" "@DEFAULT_AUDIO_SOURCE@" "toggle"; }
+    Shift+KP_End allow-when-locked=true { spawn "wpctl" "set-mute" "@DEFAULT_AUDIO_SOURCE@" "toggle"; }
+
+    // ── Питание и сеанс ──
+
+    // Заблокировать экран
+    Mod+Alt+L hotkey-overlay-title="Lock the screen" { spawn "~/.local/bin/rice-lock" "now"; }
+
+    // Меню питания
+    Mod+Ctrl+Q { spawn "~/.local/bin/rice-power"; }
+
+    // Погасить монитор
+    Mod+Shift+O { power-off-monitors; }
+
+    // Выйти из сеанса
+    Mod+Shift+E hotkey-overlay-title="Log out" { quit; }
+
+    // Отдать все клавиши программе, например виртуалке (ещё раз: вернуть)
+    Mod+Escape allow-inhibiting=false { toggle-keyboard-shortcuts-inhibit; }
+}

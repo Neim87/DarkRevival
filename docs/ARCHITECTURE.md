@@ -29,7 +29,6 @@ Every setting lives in a JSON file in `~/.config/rice/`, and each file has one p
 | `hypr.json` | `hypr-set` (calls `rice-niri apply`) | `rice-niri`, Settings |
 | `bar.json` | `rice-bar` | `Bar.qml`, `VBar.qml` |
 | `desktop.json` | `desktop-set` | `shell.qml` (widgets, dock), Settings |
-| `keys.conf` | `rice-keymap` | `rice-niri` |
 | `colors.css` | matugen (`config/matugen/`) | the accent color, read by the whole shell |
 | `shadows.json`, `effects.json`, `minimal.json`, … | `rice-shadows`, `rice-effects`, `rice-minimal`, … | `Look.qml` |
 
@@ -43,6 +42,9 @@ shows the change at once, and reads the file back when it changes (a `FileView` 
 `rice-niri apply` writes `~/.config/niri/config.kdl` from the same settings, for the niri version it finds (a feature
 newer niri has is only written for that version), checks it with `niri validate`, and falls back to a safer config
 when it does not pass. Your own niri settings go in `~/.config/niri/user.kdl`.
+
+Every keybind is in `~/.config/niri/binds.kdl` (the copy in `config/niri/`), sorted and commented, and nowhere else.
+`rice-keymap` reads its sections and comments for the cheatsheet and Settings > Keybinds, and edits the same file.
 
 ## The desktop shell (rice-desktop)
 

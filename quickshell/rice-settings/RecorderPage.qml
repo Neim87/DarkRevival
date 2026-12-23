@@ -180,7 +180,7 @@ Item {
         SegRow {
             label: I18n.t("Frame rate")
             desc: I18n.t("60 fps is smoother for games and moving windows")
-            options: [{ label: I18n.t("30 fps"), value: "30" }, { label: I18n.t("60 fps"), value: "60" }]
+            options: [{ label: I18n.t("30 fps"), value: "30" }, { label: I18n.t("60 fps"), value: "60" }, { label: "120 fps", value: "120" }]
             dflt: "60"; current: page.v("rec_fps", "60")
             onChosen: function(x) { page.setv("rec_fps", x) }
         }

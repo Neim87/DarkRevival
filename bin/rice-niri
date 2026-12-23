@@ -7,12 +7,13 @@
   rice-niri state                  JSON: {version, features, path, ok}
 
 The config is made from the same settings the Settings app keeps for Hyprland (~/.config/rice/hypr.json:
-gaps, borders, corners, shadows, blur, animations, keyboard, monitors, your keybinds and autostart), the
+gaps, borders, corners, shadows, blur, animations, keyboard, monitors and autostart), the
 wallpaper border colors, the cursor, and the blur / gaming mode switches (rice-effects). It fits the niri you
 have: newer features (blur from 26.04, include from 25.11, spawn-sh from 25.08) are only used when niri knows
 them, and the result is checked with `niri validate` before it replaces the old one.
 
-Your own niri settings go in ~/.config/niri/user.kdl: it is loaded last, so it wins, and it is never touched.
+The keybinds are in ~/.config/niri/binds.kdl, a file of its own (rice-keymap). Your own niri settings go in
+~/.config/niri/user.kdl: it is loaded last, so it wins, and it is never touched.
 """
 import json
 import os
@@ -39,7 +40,6 @@ USER_TEXT = """// Your own niri settings (DarkShadow's Shell never changes this 
 //
 // Examples:
 // input { keyboard { repeat-delay 300; repeat-rate 40; } }
-// binds { Mod+B { spawn "firefox"; } }
 // window-rule { match app-id="^steam$"; open-floating true; }
 """
 
@@ -85,7 +85,6 @@ class F:
         self.overview = v >= (25, 5)
         self.hot_corners = v >= (25, 5)
         self.corner_pick = v >= (25, 11)        # hot-corners { top-left / ... } (before: only on or off)
-        self.max_to_edges = v >= (25, 11)
         self.recent = v >= (25, 11)             # niri's own Alt + Tab switcher (recent-windows): turned off
 
     def json(self):
@@ -184,229 +183,6 @@ def block(name, lines):
 
 
 # ---------------------------------------------------------------- keybinds
-MOD_NAMES = {"super": "Mod", "mod": "Mod", "win": "Mod", "mod4": "Mod", "ctrl": "Ctrl", "control": "Ctrl",
-             "alt": "Alt", "mod1": "Alt", "shift": "Shift"}
-KEY_NAMES = {"mouse_down": "WheelScrollDown", "mouse_up": "WheelScrollUp", "mouse_left": "WheelScrollLeft",
-             "mouse_right": "WheelScrollRight", "return": "Return", "enter": "Return", "space": "Space",
-             "escape": "Escape", "esc": "Escape", "tab": "Tab", "print": "Print", "minus": "Minus", "equal": "Equal",
-             "comma": "Comma", "period": "Period", "slash": "Slash", "backspace": "BackSpace", "delete": "Delete"}
-
-
-def hypr_keys(keys):
-    """'SUPER + SHIFT + R' -> 'Mod+Shift+R' (None when niri cannot bind it, e.g. mouse buttons)"""
-    parts = [p.strip() for p in re.split(r"\s*\+\s*", keys.strip()) if p.strip()]
-    if not parts:
-        return None
-    mods, key = [], parts[-1]
-    for p in parts[:-1]:
-        m = MOD_NAMES.get(p.lower())
-        if not m:
-            return None
-        if m not in mods:
-            mods.append(m)
-    if key.lower().startswith("mouse:") or key.lower().startswith("code:"):
-        return None
-    key = KEY_NAMES.get(key.lower(), key)
-    if len(key) == 1:
-        key = key.upper()
-    order = ["Mod", "Ctrl", "Alt", "Shift"]
-    return "+".join(sorted(mods, key=order.index) + [key])
-
-
-def norm_key(k):
-    parts = k.split("+")
-    return "+".join(sorted(p.lower() for p in parts[:-1]) + [parts[-1].lower()])
-
-
-def default_binds(f, term, files):
-    """(keys, properties, action) like the shell's Hyprland binds, plus niri's own (overview, columns ...)"""
-    b = BIN + "/"
-
-    def sh(cmd):
-        return ("spawn-sh %s;" % q(cmd)) if f.spawn_sh else ("spawn \"sh\" \"-c\" %s;" % q(cmd))
-
-    def run(*argv):
-        return "spawn %s;" % " ".join(q(a) for a in argv)
-
-    L = [
-        # apps and the shell
-        ("Mod+Return", 'hotkey-overlay-title="Terminal"', run(term)),
-        ("Mod+E", 'hotkey-overlay-title="Files"', run(files)),
-        ("Mod+D", 'hotkey-overlay-title="Launcher"', run(b + "rice-launch")),
-        ("Alt+Space", 'hotkey-overlay-title=null', run(b + "rice-launch")),
-        ("Mod+U", 'hotkey-overlay-title="Settings"', run(b + "rice-settings")),
-        ("Mod+L", 'hotkey-overlay-title="Lock the screen"', run(b + "rice-lock", "now")),
-        ("Mod+W", 'hotkey-overlay-title="Wallpapers"', run(b + "rice-walls", "pick")),
-        ("Mod+N", 'hotkey-overlay-title="Control center"', run(b + "rice-cc")),
-        ("Mod+A", 'hotkey-overlay-title="Quick switches"', run(b + "rice-dashboard", "open", "control")),
-        ("Mod+G", 'hotkey-overlay-title="Game bar"', run(b + "rice-gamebar")),
-        ("Mod+Alt+W", 'hotkey-overlay-title="Edit the desktop widgets"', run(b + "desktop-set", "edit", "toggle")),
-        ("Mod+Alt+D", 'hotkey-overlay-title=null', run(b + "rice-dashboard", "open")),
-        ("Mod+Shift+Q", 'hotkey-overlay-title="Vinyl player"', run(b + "rice-vinyl")),
-        # screenshots and recording (niri's own screenshot tool is on Ctrl and Alt)
-        ("Print", 'hotkey-overlay-title="Screenshot of an area"', run(b + "rice-hotcorner", "shot", "region")),
-        ("Shift+Print", 'hotkey-overlay-title="Screenshot of the screen"', run(b + "rice-hotcorner", "shot", "full")),
-        ("Mod+Shift+S", 'hotkey-overlay-title=null', run(b + "rice-hotcorner", "shot", "region")),
-        ("Ctrl+Print", "", "screenshot-screen;"),
-        ("Alt+Print", "", "screenshot-window;"),
-        ("Mod+Shift+R", 'hotkey-overlay-title="Record the screen (again: stop)"', run(b + "rice-hotcorner", "record", "region")),
-        # a clip of the last seconds (rice-replay); works over fullscreen games and apps that grab the keyboard
-        ("Mod+Alt+C", 'allow-inhibiting=false hotkey-overlay-title="Save a clip (the last seconds)"', run(b + "rice-replay", "save")),
-        # windows
-        ("Mod+Q", 'repeat=false hotkey-overlay-title="Close the window"', "close-window;"),
-        ("Mod+C", "repeat=false", "close-window;"),
-        ("Mod+V", 'repeat=false hotkey-overlay-title="Clipboard"', run(b + "rice-clip", "toggle")),
-        ("Mod+Shift+V", 'hotkey-overlay-title="Float / tile the window"', "toggle-window-floating;"),
-        ("Mod+Ctrl+V", "", "switch-focus-between-floating-and-tiling;"),
-        ("Mod+F", 'hotkey-overlay-title="Maximize the column"', "maximize-column;"),
-        ("Mod+Shift+F", 'hotkey-overlay-title="Fullscreen"', "fullscreen-window;"),
-        ("Mod+Ctrl+F", "", "expand-column-to-available-width;"),
-        ("Mod+M", "", "maximize-window-to-edges;" if f.max_to_edges else ""),
-        ("Mod+Shift+C", "", "center-column;"),
-        ("Mod+T", 'hotkey-overlay-title="Tabs in this column"', "toggle-column-tabbed-display;"),
-        ("Mod+R", "", "switch-preset-column-width;"),
-        ("Mod+Ctrl+R", "", "reset-window-height;"),
-        ("Mod+Minus", "", 'set-column-width "-10%";'),
-        ("Mod+Equal", "", 'set-column-width "+10%";'),
-        ("Mod+Shift+Minus", "", 'set-window-height "-10%";'),
-        ("Mod+Shift+Equal", "", 'set-window-height "+10%";'),
-        ("Mod+BracketLeft", "", "consume-or-expel-window-left;"),
-        ("Mod+BracketRight", "", "consume-or-expel-window-right;"),
-        ("Mod+Comma", "", "consume-window-into-column;"),
-        ("Mod+Period", "", "expel-window-from-column;"),
-        # focus and moving
-        # at the last column the focus (and with Ctrl the window) goes on to the next monitor: windows scroll from
-        # one screen to the other (V4.84; with one monitor it is the same as before)
-        ("Mod+Left", "", "focus-column-or-monitor-left;"),
-        ("Mod+Right", "", "focus-column-or-monitor-right;"),
-        ("Mod+Up", "", "focus-window-or-workspace-up;"),
-        ("Mod+Down", "", "focus-window-or-workspace-down;"),
-        ("Mod+Ctrl+Left", "", "move-column-left-or-to-monitor-left;"),
-        ("Mod+Ctrl+Right", "", "move-column-right-or-to-monitor-right;"),
-        ("Mod+Ctrl+Up", "", "move-window-up-or-to-workspace-up;"),
-        ("Mod+Ctrl+Down", "", "move-window-down-or-to-workspace-down;"),
-        ("Mod+Shift+Left", "", "focus-monitor-left;"),
-        ("Mod+Shift+Right", "", "focus-monitor-right;"),
-        ("Mod+Shift+Up", "", "focus-monitor-up;"),
-        ("Mod+Shift+Down", "", "focus-monitor-down;"),
-        ("Mod+Shift+Ctrl+Left", "", "move-column-to-monitor-left;"),
-        ("Mod+Shift+Ctrl+Right", "", "move-column-to-monitor-right;"),
-        ("Mod+Home", "", "focus-column-first;"),
-        ("Mod+End", "", "focus-column-last;"),
-        ("Mod+Page_Down", "", "focus-workspace-down;"),
-        ("Mod+Page_Up", "", "focus-workspace-up;"),
-        ("Mod+Ctrl+Page_Down", "", "move-column-to-workspace-down;"),
-        ("Mod+Ctrl+Page_Up", "", "move-column-to-workspace-up;"),
-        ("Mod+WheelScrollDown", "cooldown-ms=150", "focus-workspace-down;"),
-        ("Mod+WheelScrollUp", "cooldown-ms=150", "focus-workspace-up;"),
-        ("Mod+WheelScrollRight", "", "focus-column-or-monitor-right;"),
-        ("Mod+WheelScrollLeft", "", "focus-column-or-monitor-left;"),
-        ("Mod+Shift+WheelScrollDown", "", "focus-column-or-monitor-right;"),
-        ("Mod+Shift+WheelScrollUp", "", "focus-column-or-monitor-left;"),
-        # overview and help
-        # the shell's Task view (every workspace and its windows) and window switcher (rice-taskview); niri's own
-        # overview stays on Mod + O
-        ("Mod+Tab", 'repeat=false hotkey-overlay-title="Task view"', run(b + "rice-taskview", "overview")),
-        ("Alt+Tab", 'hotkey-overlay-title="Switch windows"', run(b + "rice-taskview", "switch")),
-        ("Alt+Shift+Tab", "hotkey-overlay-title=null", run(b + "rice-taskview", "back")),
-        ("Mod+O", 'repeat=false hotkey-overlay-title="niri overview"', "toggle-overview;"),
-        ("Mod+Slash", 'hotkey-overlay-title="Every key of the shell"', run(b + "rice-keymap", "show")),
-        ("Mod+Shift+Slash", 'hotkey-overlay-title="These keys"', "show-hotkey-overlay;"),
-        ("Mod+Escape", "allow-inhibiting=false", "toggle-keyboard-shortcuts-inhibit;"),
-        ("Mod+Shift+P", "", "power-off-monitors;"),
-        ("Mod+Shift+E", 'hotkey-overlay-title="Log out"', "quit;"),
-        ("Ctrl+Alt+Delete", "", "quit;"),
-        # sound, brightness, music (they work on the lock screen too)
-        ("XF86AudioRaiseVolume", "allow-when-locked=true", run(b + "rice-media", "up")),
-        ("XF86AudioLowerVolume", "allow-when-locked=true", run(b + "rice-media", "down")),
-        ("XF86AudioMute", "allow-when-locked=true", run(b + "rice-media", "mute")),
-        ("XF86AudioMicMute", "allow-when-locked=true", run(b + "rice-media", "mic")),
-        ("XF86MonBrightnessUp", "allow-when-locked=true", run(b + "rice-media", "bright-up")),
-        ("XF86MonBrightnessDown", "allow-when-locked=true", run(b + "rice-media", "bright-down")),
-        ("XF86AudioPlay", "allow-when-locked=true", run(b + "rice-media", "play-pause")),
-        ("XF86AudioPause", "allow-when-locked=true", run(b + "rice-media", "play-pause")),
-        ("XF86AudioNext", "allow-when-locked=true", run(b + "rice-media", "next")),
-        ("XF86AudioPrev", "allow-when-locked=true", run(b + "rice-media", "prev")),
-        ("Alt+BracketRight", "", run(b + "rice-volume", "up")),
-        ("Alt+BracketLeft", "", run(b + "rice-volume", "down")),
-        ("Mod+F12", "", run(b + "rice-volume", "up")),
-        ("Mod+F11", "", run(b + "rice-volume", "down")),
-        ("Mod+F10", "", run(b + "rice-volume", "mute")),
-    ]
-    for i in range(1, 11):
-        k = str(i % 10)
-        L.append(("Mod+" + k, "", "focus-workspace %d;" % i))
-        L.append(("Mod+Shift+" + k, "", "move-window-to-workspace %d;" % i))
-        L.append(("Mod+Ctrl+" + k, "", "move-column-to-workspace %d;" % i))
-    return [x for x in L if x[2]]
-
-
-# the shell's actions you gave other keys (Settings > System > Keybinds, the pencil; rice-keymap, keys.conf):
-# action id -> the key niri has for it by default
-ACTION_KEYS = {
-    "terminal": "Mod+Return", "launcher": "Mod+D", "launcher2": "Alt+Space", "settings": "Mod+U", "wallpaper": "Mod+W",
-    "quick": "Mod+A", "cc": "Mod+N", "gamebar": "Mod+G", "dashboard": "Mod+Alt+D", "lock": "Mod+L", "close": "Mod+Q",
-    "float": "Mod+Shift+V", "clipboard": "Mod+V", "shot": "Print", "shotfull": "Shift+Print", "record": "Mod+Shift+R", "widgets": "Mod+Alt+W",
-    "clip": "Mod+Alt+C", "taskview": "Mod+Tab", "switcher": "Alt+Tab", "keys": "Mod+Slash", "vinyl": "Mod+Shift+Q",
-}
-
-
-def action_keys():
-    """{niri default key (normalized): your key} from ~/.config/rice/keys.conf"""
-    out = {}
-    try:
-        for line in open(RICE + "/keys.conf"):
-            m = re.match(r"^\s*(\w+)\s*=\s*(.*?)\s*$", line)
-            if m and m.group(1) in ACTION_KEYS and m.group(2):
-                if m.group(2).upper() == "OFF":          # V7.0: another action took its key (rice-keymap set)
-                    out[norm_key(ACTION_KEYS[m.group(1)])] = None
-                    continue
-                k = hypr_keys(m.group(2))
-                if k:
-                    out[norm_key(ACTION_KEYS[m.group(1)])] = k
-    except OSError:
-        pass
-    return out
-
-
-def unbound():
-    """keys you do not want from the shell's defaults: ~/.config/rice/unbind, one per line (Mod+Return), # comments"""
-    try:
-        with open(RICE + "/unbind") as fh:
-            return {norm_key(k) for k in (l.split("#")[0].strip() for l in fh) if k}
-    except OSError:
-        return set()
-
-
-def binds_section(f, s, term, files):
-    custom = []
-    for bd in s.get("binds") or []:
-        k = hypr_keys(str(bd.get("keys", "")))
-        cmd = str(bd.get("cmd", "")).strip()
-        if k and cmd:
-            custom.append((k, "", ("spawn-sh %s;" % q(cmd)) if f.spawn_sh else ("spawn \"sh\" \"-c\" %s;" % q(cmd))))
-    # your keys for the shell's actions: the action moves to the new key (and comes before the other defaults, so
-    # a default on that key gives way: niri refuses a config with one key twice)
-    moved, rest, ak = [], [], action_keys()
-    for k, props, act in default_binds(f, term, files):
-        nk = norm_key(k)
-        if nk in ak:
-            if ak[nk]:
-                moved.append((ak[nk], props, act))
-        else:
-            rest.append((k, props, act))
-    seen, lines = set(), []
-    off = unbound()
-    rest = [b for b in rest if norm_key(b[0]) not in off]
-    for k, props, act in custom + moved + rest:       # yours first: they replace the shell's
-        nk = norm_key(k)
-        if nk in seen:
-            continue
-        seen.add(nk)
-        lines.append("%s%s { %s }" % (k, (" " + props) if props else "", act))
-    return block("binds", lines)
-
-
 # ---------------------------------------------------------------- the parts of the config
 MOTION = {
     # name: (open, close, springs {workspace, view, move, resize, overview})
@@ -628,6 +404,7 @@ def outputs(s):
             tr = 0
         if tr:
             body.append('transform "%s"' % ["normal", "90", "180", "270"][tr])
+        body.append("variable-refresh-rate on-demand=true")     # only while a game is shown (window_rules): it can flicker on the desktop
         L += block("output %s" % q(name), body)
     return L
 
@@ -643,6 +420,9 @@ def window_rules(f, s, flat):
     # every window: your corner radius, clipped so nothing sticks out
     L += block("window-rule", ["geometry-corner-radius %d" % rad, "clip-to-geometry true",
                                "draw-border-with-background false"])
+    # games (the same list as GAME_RX in rice-rules) get the monitor's variable refresh rate (G-Sync / FreeSync)
+    L += block("window-rule", ["match app-id=%s" % q(r"^(steam_app_[0-9]+|gamescope|steam_proton|.+\.exe|[Mm]inecraft.*)$"),
+                               "variable-refresh-rate true"])
     if not flat:
         ao = clampf(opt(s, "decoration.active_opacity", 1), 0.1, 1, 1)
         io = clampf(opt(s, "decoration.inactive_opacity", 1), 0.1, 1, 1)
@@ -863,30 +643,10 @@ def colors(s):
     return c1, c2, "#59595980"
 
 
-def terminal():
-    # your terminal (Settings > Desktop > Look & Feel): rice-term opens the one you picked
-    if os.access(BIN + "/rice-term", os.X_OK):
-        return BIN + "/rice-term"
-    for t in ("kitty", "foot", "alacritty", "ghostty", "wezterm"):
-        if shutil.which(t):
-            return t
-    return "kitty"
-
-
-def files_app():
-    # the one you picked in Settings > Desktop > Look & Feel
-    if os.access(BIN + "/rice-files", os.X_OK):
-        return BIN + "/rice-files"
-    for t in ("nautilus", "dolphin", "thunar", "nemo"):
-        if shutil.which(t):
-            return t
-    return "nautilus"
-
-
 def build(f, user=True):
     s = jload(RICE + "/hypr.json", {})
     fx, gaming, flat = effects()
-    L = [MARK + ". Do not edit: your changes go in user.kdl.",
+    L = [MARK + ". Do not edit: your changes go in user.kdl, keybinds in binds.kdl.",
          "// Change it from the Settings app (SUPER + U) or run: rice-niri apply",
          "// niri %s" % (".".join(str(x) for x in f.ver) if f.ver else "(not found while writing)"), ""]
     L += input_section(s) + [""]
@@ -901,7 +661,7 @@ def build(f, user=True):
         ur = user_rules()
         if ur:
             L += ["// your window rules (Settings > Desktop > Window rules)"] + ur + [""]
-    L += binds_section(f, s, terminal(), files_app()) + [""]
+    L += ["// every keybind: edit that file (or Settings > Keybinds)", 'include "binds.kdl"', ""]
     if f.recent:
         # niri's own Alt + Tab switcher is off: Alt + Tab is the shell's (rice-taskview)
         L += block("recent-windows", ["off"]) + [""]

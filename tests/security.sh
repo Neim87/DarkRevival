@@ -79,10 +79,4 @@ with zipfile.ZipFile(sys.argv[4], "w") as z:
 assert m.safe_names(sys.argv[4]) is False, "accepted ../ in zip"
 PYA
 
-# ---- hypr-set: a command with an accent is kept as it is (rice-niri writes it into niri's config from here)
-mkdir -p "$tmp/hs/home/.config/rice"
-HOME="$tmp/hs/home" python3 "$root/bin/hypr-set" bind-add "SUPER + X" "notify-send café" >/dev/null 2>&1
-python3 -c 'import json,sys; b=json.load(open(sys.argv[1]))["binds"]; sys.exit(0 if any(x.get("cmd")=="notify-send café" for x in b) else 1)' \
-  "$tmp/hs/home/.config/rice/hypr.json" && ok "a bind command keeps its accent" || bad "the accent was escaped or lost"
-
 echo "# $n checks passed"

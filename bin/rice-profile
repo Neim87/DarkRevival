@@ -30,7 +30,7 @@ SETTINGS = [n + ".json" for n in (
     "bar", "clipboard", "cursor", "dashboard", "desktop", "effects", "fonts", "hotcorner", "hypr", "kbd", "lock", "look",
     "lyrics", "minimal", "niri-outputs", "notify", "performance", "preset", "region", "rofi", "rules", "screens",
     "settings-app", "sfx", "shadows", "sound", "taskview", "theme", "vibe", "wallpapers", "weather")] + [
-    "border-custom", "color-mode", "fetch-on-open", "keys.conf", "scene", "sddm-clock", "unbind"]
+    "border-custom", "color-mode", "fetch-on-open", "scene", "sddm-clock"]
 # the widget editor being open is not a change
 PASSING = {"desktop.json": ("editing", "editTab")}
 NAME_RE = re.compile(r"^[\w][\w .+-]{0,39}$", re.UNICODE)

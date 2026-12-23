@@ -4,8 +4,7 @@ import Quickshell.Wayland
 import QtQuick
 
 // Every key of the shell on one sheet (SUPER + /, again or Esc closes it). Type to find a key or what it does.
-// The keys come from rice-keymap sheet, so the ones you changed (Settings > System > Keybinds) are shown as you
-// set them, in your key color.
+// The keys and what they do come from ~/.config/niri/binds.kdl (rice-keymap).
 PanelWindow {
     id: cs
     screen: Mon.screen
@@ -24,7 +23,7 @@ PanelWindow {
     }
     Process {
         id: load
-        command: ["bash", "-c", "\"$HOME/.local/bin/rice-keymap\" sheet"]
+        command: ["bash", "-c", "\"$HOME/.local/bin/rice-keymap\" list"]
         stdout: StdioCollector { onStreamFinished: { try { cs.groups = JSON.parse(text).groups || [] } catch (e) { } } }
     }
     Timer { id: focusT; interval: 40; onTriggered: find.forceActiveFocus() }
@@ -67,13 +66,12 @@ PanelWindow {
     component Cap: Rectangle {
         id: cap
         property string label: ""
-        property bool yours: false
         property bool sign: false
         property bool lit: false               // it has what you typed in it
         width: sign ? ct.implicitWidth : Math.max(28, ct.implicitWidth + 16)
         height: 26; radius: Look.sq ? 0 : (lit ? 13 : 8)
         Behavior on radius { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
-        color: sign ? "transparent" : (lit ? pal.primary : (yours ? pal.container : pal.cardHi))
+        color: sign ? "transparent" : (lit ? pal.primary : pal.cardHi)
         Behavior on color { ColorAnimation { duration: 180 } }
         scale: 1
         onLitChanged: if (lit) pop.restart()
@@ -83,7 +81,7 @@ PanelWindow {
             NumberAnimation { target: cap; property: "scale"; to: 1; duration: 260; easing.type: Easing.OutBack; easing.overshoot: 2.4 }
         }
         Text { id: ct; anchors.centerIn: parent; text: cap.label
-            color: cap.sign ? pal.dim : (cap.lit ? pal.inkPrimary : (cap.yours ? pal.inkContainer : pal.fg))
+            color: cap.sign ? pal.dim : (cap.lit ? pal.inkPrimary : pal.fg)
             Behavior on color { ColorAnimation { duration: 180 } }
             font.family: Fonts.main; font.pixelSize: 12; font.weight: Font.Medium }
     }
@@ -288,7 +286,7 @@ PanelWindow {
                                             // "Super + F12 / F11": keys at the even places, the signs between them at the odd ones
                                             model: krow.modelData.keys.split(/\s+(\+|\/|…)\s+/)
                                             delegate: Cap { required property string modelData; required property int index
-                                                label: modelData; sign: index % 2 === 1; yours: krow.modelData.yours
+                                                label: modelData; sign: index % 2 === 1;
                                                 lit: cs.q !== "" && !sign && modelData.toLowerCase().indexOf(cs.q.toLowerCase()) >= 0 }
                                         }
                                     }

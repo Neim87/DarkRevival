@@ -195,7 +195,7 @@ def load():
         s = json.load(open(ST))
     except Exception:
         s = {}
-    for k, d in (("opts", {}), ("borders", {}), ("anim", {}), ("monitors", {}), ("binds", []), ("autostart", []), ("kbd", {}), ("off", [])):
+    for k, d in (("opts", {}), ("borders", {}), ("anim", {}), ("monitors", {}), ("autostart", []), ("kbd", {})):
         s.setdefault(k, d)
     if not isinstance(s["kbd"], dict):
         s["kbd"] = {}
@@ -206,31 +206,6 @@ def load():
     if s["kbd"].get("layouts", "") in ("", "us"):
         s["kbd"].pop("layouts", None)
     return s
-
-
-MOD_ALIAS = {"SUPER": "SUPER", "WIN": "SUPER", "META": "SUPER", "MOD": "SUPER", "LOGO": "SUPER", "CTRL": "CTRL", "CONTROL": "CTRL",
-             "ALT": "ALT", "SHIFT": "SHIFT"}
-MOD_ORDER = ["SUPER", "CTRL", "ALT", "SHIFT"]
-
-
-def canon_keys(keys):
-    """'super+shift+f' -> 'SUPER + SHIFT + F': one spelling, so a key you add always matches the one it replaces"""
-    parts = [p.strip() for p in keys.split("+") if p.strip()]
-    if not parts:
-        die("bad keys")
-    mods = []
-    for p in parts[:-1]:
-        m = MOD_ALIAS.get(p.upper())
-        if not m:
-            die("bad modifier: " + p)
-        if m not in mods:
-            mods.append(m)
-    mods.sort(key=MOD_ORDER.index)
-    k = parts[-1]
-    k = k.upper() if len(k) == 1 else k
-    return " + ".join(mods + [k])
-
-
 
 
 def write_atomic(path, text):
@@ -364,85 +339,6 @@ def cmd_anim_style(v):
     s = load()
     s["anim"]["style"] = v
     save(s)
-
-
-def niri_binds():
-    """the keys in niri's config (rice-niri wrote them): "Mod+Q  ->  close-window" """
-    act = []
-    try:
-        txt = open(HOME + "/.config/niri/config.kdl").read()
-        body = txt[txt.index("\nbinds {"):]
-        for ln in body.split("\n")[1:]:
-            ln = ln.strip()
-            if ln == "}":
-                break
-            m = re.match(r'(\S+)(.*?)\{\s*(.*?);?\s*\}$', ln)
-            if m:
-                t = re.search(r'hotkey-overlay-title="([^"]*)"', m.group(2))
-                what = t.group(1) if t else re.sub(r'^spawn(-sh)? ', '', m.group(3))
-                what = " ".join(json.loads(x) if x.startswith('"') else x for x in re.findall(r'"(?:[^"\\]|\\.)*"|\S+', what))
-                act.append("%s  ->  %s" % (m.group(1), what.replace(HOME + "/.local/bin/", "")))
-    except Exception:
-        pass
-    return act
-
-
-def cmd_binds():
-    s = load()
-    print(json.dumps({"custom": s["binds"], "active": niri_binds()[:160]}))
-    return
-
-
-def cmd_keycheck(fix=""):
-    """a key bound with no modifier (a plain letter or digit) eats that key: you cannot type it anywhere.
-    Lists them; `keycheck fix` takes them off (written to ~/.cache/rice/keycheck.log)"""
-    print("[]")
-    return
-
-
-def cmd_bind_add(keys, cmd):
-    if not re.match(r"^[A-Za-z0-9_+ .:-]+$", keys) or not cmd.strip():
-        die("bad keys or command")
-    keys = canon_keys(keys)
-    s = load()
-    s["binds"] = [b for b in s["binds"] if canon_keys(b["keys"]) != keys]     # same key again: the new one replaces it
-    s["off"] = [k for k in s["off"] if canon_keys(k) != keys]
-    s["binds"].append({"keys": keys, "cmd": cmd})
-    save(s)
-    print(json.dumps({"keys": keys}))
-
-
-def cmd_bind_off(keys):
-    """turn a key off: whatever it did, it does nothing now (and you can give it to something of your own)"""
-    keys = " + ".join(p.strip().upper() if len(p.strip()) > 1 and p.strip().upper() in ("SUPER", "CTRL", "ALT", "SHIFT") else p.strip()
-                      for p in keys.split("+") if p.strip())
-    parts = keys.split(" + ")
-    if parts and len(parts[-1]) == 1:
-        parts[-1] = parts[-1].upper()        # as the config writes letters (SUPER + J)
-    keys = " + ".join(parts)
-    if not re.match(r"^[A-Za-z0-9_+ .:-]+$", keys):
-        die("bad keys")
-    s = load()
-    if keys not in s["off"]:
-        s["off"].append(keys)
-        save(s)
-
-
-def cmd_bind_on(idx):
-    """a key you turned off does what it did before again"""
-    s = load()
-    i = int(idx)
-    if 0 <= i < len(s["off"]):
-        s["off"].pop(i)
-        save(s)
-
-
-def cmd_bind_del(idx):
-    s = load()
-    i = int(idx)
-    if 0 <= i < len(s["binds"]):
-        s["binds"].pop(i)
-        save(s)
 
 
 def cmd_autostart():
@@ -867,16 +763,15 @@ def cmd_reset_all():
 
 def main(a):
     if len(a) < 2:
-        die("usage: hypr-set state|set|border-mode|border-color|anim-enabled|anim-speed|anim-style|binds|bind-add|bind-del|"
+        die("usage: hypr-set state|set|border-mode|border-color|anim-enabled|anim-speed|anim-style|"
             "autostart|autostart-add|autostart-del|autostart-toggle|monitors|monitor-apply|monitor-keep|"
             "monitor-revert|monitor-layout|monitor-set|reload|reset-all|kbd-state|kbd-set|kbd-options|kbd-next")
     c, r = a[1], a[2:]
     table = {
         "state": (0, cmd_state), "set": (2, cmd_set), "border-mode": (1, cmd_border_mode),
         "border-color": (2, cmd_border_color), "anim-enabled": (1, cmd_anim_enabled),
-        "anim-speed": (1, cmd_anim_speed), "monitor-save-all": (0, cmd_monitor_save_all), "anim-style": (1, cmd_anim_style), "binds": (0, cmd_binds), "bind-add": (2, cmd_bind_add), "bind-off": (1, cmd_bind_off), "bind-on": (1, cmd_bind_on),
-
-        "bind-del": (1, cmd_bind_del), "keycheck": (0, cmd_keycheck), "keycheck-fix": (0, lambda: cmd_keycheck("fix")), "autostart": (0, cmd_autostart), "autostart-add": (1, cmd_autostart_add),
+        "anim-speed": (1, cmd_anim_speed), "monitor-save-all": (0, cmd_monitor_save_all), "anim-style": (1, cmd_anim_style),
+        "autostart": (0, cmd_autostart), "autostart-add": (1, cmd_autostart_add),
         "autostart-del": (1, cmd_autostart_del),
         "monitors": (0, cmd_monitors), "monitor-apply": (4, cmd_monitor_apply),
         "monitor-keep": (0, cmd_monitor_keep), "monitor-revert": (0, cmd_monitor_revert),

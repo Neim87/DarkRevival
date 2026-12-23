@@ -6,7 +6,7 @@
   rice-backup restore FILE    put that setup back (your setup right now is saved first, as "before-restore"),
                               then the shell, the bar and the wallpaper start again with it
 
-In it: ~/.config/rice (every setting, your themes and presets), your avatar, and the wallpaper you use (the
+In it: ~/.config/rice (every setting, your themes and presets), your avatar, your keybinds and niri settings, and the wallpaper you use (the
 picture itself, so it still works on a new computer). Not in it: your files, passwords, Wi-Fi networks, or the shell itself.
 """
 import io
@@ -39,7 +39,7 @@ def what():
             if os.path.islink(p) or f.endswith((".tmp", ".lock")):
                 continue
             out.append(("home/" + os.path.relpath(p, HOME), p))
-    for f in (".face", ".face.icon"):
+    for f in (".face", ".face.icon", ".config/niri/binds.kdl", ".config/niri/user.kdl"):
         if os.path.isfile(HOME + "/" + f) and not os.path.islink(HOME + "/" + f):
             out.append(("home/" + f, HOME + "/" + f))
     return out
@@ -125,7 +125,7 @@ def safe_members(t):
             continue
         if not (m.isfile() or m.isdir()) or n.startswith("/") or ".." in n.split("/"):
             raise ValueError("this is not a DarkShadow backup (it has " + n + ")")
-        if not (n.startswith("home/.config/rice/") or n.startswith("home/.config/hypr/rice-") or n in ("home/.face", "home/.face.icon")
+        if not (n.startswith("home/.config/rice/") or n.startswith("home/.config/hypr/rice-") or n in ("home/.face", "home/.face.icon", "home/.config/niri/binds.kdl", "home/.config/niri/user.kdl")
                 or (n.startswith("wallpaper/") and n.count("/") == 1)):
             raise ValueError("this is not a DarkShadow backup (it has " + n + ")")
         good.append(m)

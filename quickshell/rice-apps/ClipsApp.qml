@@ -120,8 +120,8 @@ Item {
                 let j = null
                 try { j = JSON.parse(l) } catch (e) { return }
                 if (j.mode !== undefined) clips.replay = j
-                else if (j.keys && j.keys.clip) clips.key = String(j.keys.clip.now).split(" + ").map(function(k) {
-                    return k.length > 1 ? k.charAt(0) + k.slice(1).toLowerCase() : k }).join(" + ")
+                else if (j.groups) for (const g of j.groups) for (const k of g.keys)
+                    if (k.action.indexOf("rice-replay\" \"save") >= 0) clips.key = k.keys
             }
         }
     }

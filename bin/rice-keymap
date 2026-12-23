@@ -1,211 +1,160 @@
 #!/usr/bin/env python3
-"""rice-keymap: your own keys for the shell's actions (Settings > System > Keybinds, the pencil).
-The keys are kept in ~/.config/rice/keys.conf; Hyprland gets them from ~/.config/hypr/rice-keymap.lua, niri from
-the config rice-niri writes (it moves the action to your key).
+"""rice-keymap: the keys of the system. They all live in one file you can edit by hand, ~/.config/niri/binds.kdl:
+"// ── Name ──" starts a section, a comment says what the binds under it do (up to the next empty line).
 
-  rice-keymap list                 JSON: every action, its default and its keys now, and every key Hyprland has
-  rice-keymap set ID "SUPER + T"   give the action other keys (right away)
-  rice-keymap reset ID | reset-all back to the default
-  rice-keymap sheet                JSON: every key in groups, with the keys you chose (the cheatsheet, SUPER + /)
+  rice-keymap list                 JSON: every section with its binds (the cheatsheet, Settings > Keybinds)
+  rice-keymap set KEYS NEW         give a bind other keys: set Mod+E "Super + Shift + E"
+  rice-keymap add KEYS COMMAND     a bind of your own that runs a command
+  rice-keymap remove KEYS          take a bind out
   rice-keymap show                 open or close the cheatsheet
 """
 import json
 import os
 import re
-import shutil
 import subprocess
 import sys
+import tempfile
+import time
 
-CONF = os.path.expanduser("~/.config/rice/keys.conf")
-# the same defaults as rice-keymap.lua
-DEFAULTS = {
-    "terminal": "SUPER + Return", "launcher": "SUPER + R", "launcher2": "ALT + Space", "settings": "SUPER + U",
-    "wallpaper": "SUPER + W", "quick": "SUPER + A", "cc": "SUPER + N", "gamebar": "SUPER + G",
-    "dashboard": "SUPER + ALT + D", "vinyl": "SUPER + SHIFT + Q", "lock": "SUPER + L", "close": "SUPER + Q", "float": "SUPER + SHIFT + V", "clipboard": "SUPER + V",
-    "shot": "Print", "shotfull": "SHIFT + Print", "record": "SUPER + SHIFT + R", "clip": "SUPER + ALT + C", "widgets": "SUPER + ALT + W",
-    "infinite": "SUPER + F", "fullscreen": "SUPER + SHIFT + F", "maximize": "SUPER + CTRL + F", "browser": "SUPER + B", "taskview": "SUPER + TAB", "switcher": "ALT + TAB", "keys": "SUPER + slash",
-    "minimize": "SUPER + H", "restore": "SUPER + SHIFT + H", "stack": "SUPER + T", "stack_next": "SUPER + CTRL + right", "stack_prev": "SUPER + CTRL + left", "join_left": "SUPER + CTRL + SHIFT + left", "join_right": "SUPER + CTRL + SHIFT + right",
-}
-# niri: the same actions, its keys (the launcher is SUPER + D there; Infinite Desktop is Hyprland only)
-NIRI_DEFAULTS = dict(DEFAULTS, launcher="SUPER + D")
-NIRI_DEFAULTS.pop("infinite")
-for _k in ("fullscreen", "maximize", "browser"):
-    NIRI_DEFAULTS.pop(_k, None)      # niri has Mod+Shift+F / Mod+F itself
-# niri: no minimizing; stacking is niri's own (Mod+T tabs, Mod+[ ] consume / expel)
-for _k in ("minimize", "restore", "stack", "stack_next", "stack_prev", "join_left", "join_right"):
-    NIRI_DEFAULTS.pop(_k, None)
-# (the Task view and the switcher are the shell's on niri too: SUPER + Tab, ALT + Tab)
+FILE = os.path.expanduser("~/.config/niri/binds.kdl")
+OWN = "Мои команды"
+SECTION = re.compile(r"^\s*//\s*──\s*(.+?)\s*──\s*$")
+BIND = re.compile(r"^(\s*)([A-Za-z0-9_+]+)(\s[^{]*)?\{\s*(.*?)\s*\}\s*$")
+MODS = {"super": "Mod", "mod": "Mod", "ctrl": "Ctrl", "alt": "Alt", "shift": "Shift"}
+NAMES = {"Mod": "Super", "Slash": "/", "Comma": ",", "Period": ".", "Minus": "-", "Equal": "=", "BracketLeft": "[",
+         "BracketRight": "]", "Left": "←", "Right": "→", "Up": "↑", "Down": "↓", "WheelScrollDown": "Wheel ↓",
+         "WheelScrollUp": "Wheel ↑", "WheelScrollLeft": "Wheel ←", "WheelScrollRight": "Wheel →", "Return": "Enter"}
+ICONS = {"Программы": "apps", "Шелл": "widgets", "Окна": "select_window", "Размер окон": "width", "Фокус": "center_focus_strong",
+         "Перемещение окон": "open_with", "Рабочие столы": "view_carousel", "Колесо мыши": "mouse",
+         "Скриншоты и запись": "screenshot_monitor", "Музыка, звук, яркость": "volume_up",
+         "Discord (Vesktop) и нампад": "headset_mic", "Питание и сеанс": "power_settings_new"}
 
 
-def niri():
-    return bool(os.environ.get("NIRI_SOCKET"))
-
-
-def defaults():
-    return NIRI_DEFAULTS
-KEY_RX = re.compile(r"^((SUPER|CTRL|ALT|SHIFT) \+ ){0,4}[A-Za-z0-9_]{1,24}$")
-
-
-# ---------------- the cheatsheet (SUPER + /): every key, in groups. [keys, what it does, action id or ""] ----------------
-COMMON_TAIL = [
-    ("Screenshots and recording", "screenshot_monitor", [
-        ["Print", "Screenshot tool: region, window, screen, text, translate, color", "shot"],
-        ["Shift + Print", "Screenshot of the whole screen", "shotfull"],
-        ["Super + Shift + S", "Screenshot tool", ""],
-        ["Super + Shift + R", "Record menu (again: stop)", "record"],
-        ["Super + Alt + C", "Save a clip of the last seconds", "clip"]]),
-    ("Sound, brightness, music", "volume_up", [
-        ["Volume keys", "Louder, quieter, mute", ""], ["Super + F12 / F11 / F10", "Louder / quieter / mute", ""],
-        ["Alt + ]  /  [", "Louder / quieter", ""], ["Brightness keys", "Screen brighter / darker", ""],
-        ["Play / Next / Previous", "Music", ""]]),
-]
-APPS = [
-    ["Super + Return", "Terminal", "terminal"], ["Super + R", "Launcher: find and open apps", "launcher"],
-    ["Alt + Space", "Launcher", "launcher2"], ["Super + E", "Files", ""], ["Super + U", "Settings", "settings"],
-    ["Super + W", "Wallpapers", "wallpaper"], ["Super + A", "Quick switches", "quick"],
-    ["Super + N", "Control center and notifications", "cc"], ["Super + G", "Game bar", "gamebar"],
-    ["Super + Alt + D", "Dashboard", "dashboard"], ["Super + Shift + Q", "Vinyl player: the song, its words, the equalizer", "vinyl"],
-    ["Super + L", "Lock the screen", "lock"],
-    ["Super + V", "Clipboard: everything you copied", "clipboard"], ["Super + B", "Web browser", "browser"], ["Super + /", "These keys", "keys"]]
-SHEET_NIRI = [
-    ("Apps and menus", "apps", [[("Super + D" if k[2] == "launcher" else k[0]), k[1], k[2]] for k in APPS]),
-    ("Windows", "select_window", [
-        ["Super + Q", "Close the window", "close"], ["Super + Shift + V", "Float / tile the window", "float"],
-        ["Super + F", "Make the column as wide as the screen", ""], ["Super + Shift + F", "Fullscreen", ""],
-        ["Super + T", "Windows of a column as tabs", ""], ["Super + R", "Next column width", ""],
-        ["Super + Minus / Equal", "Column narrower / wider", ""], ["Super + Arrows", "Focus the window next to it", ""],
-        ["Super + Ctrl + Arrows", "Move the window", ""], ["Super + Home / End", "First / last column", ""]]),
-    ("Workspaces", "view_carousel", [
-        ["Super + Tab", "Task view: every workspace and its windows", "taskview"],
-        ["Alt + Tab", "Switch windows", "switcher"], ["Super + 1 … 0", "Go to workspace 1 … 10", ""],
-        ["Super + Shift + 1 … 0", "Move the window to a workspace", ""],
-        ["Super + Page Up / Down", "Workspace above / below", ""], ["Super + O", "niri's own overview", ""]]),
-] + COMMON_TAIL + [
-    ("Desktop", "desktop_windows", [["Super + Alt + W", "Edit the desktop widgets", "widgets"],
-                                    ["Super + Shift + P", "Screens off", ""], ["Super + Shift + E", "Log out", ""]]),
-]
-NICE = {"SUPER": "Super", "CTRL": "Ctrl", "ALT": "Alt", "SHIFT": "Shift", "slash": "/", "TAB": "Tab", "RETURN": "Return"}
-
-
-def pretty(keys):
-    """'SUPER + SHIFT + r' -> 'Super + Shift + R' (how the cheatsheet writes keys)"""
-    out = []
-    for p in (x.strip() for x in keys.split("+")):
-        out.append(NICE.get(p) or NICE.get(p.upper()) or (p.upper() if len(p) == 1 else p))
-    return " + ".join(out)
-
-
-def sheet(d):
-    groups = []
-    for name, sym, keys in SHEET_NIRI:
-        rows = []
-        for k, what, aid in keys:
-            if aid and aid not in defaults():
-                continue
-            rows.append({"keys": pretty(d[aid]) if aid in d else k, "what": what, "yours": aid in d})
-        groups.append({"name": name, "sym": sym, "keys": rows})
-    return {"niri": niri(), "groups": groups}
-
-
-def read():
-    out = {}
-    try:
-        for line in open(CONF):
-            m = re.match(r"^\s*([\w]+)\s*=\s*(.*?)\s*$", line)
-            if m and m.group(1) in DEFAULTS and m.group(2):
-                out[m.group(1)] = m.group(2)
-    except OSError:
-        pass
-    return out
-
-
-def write(d):
-    os.makedirs(os.path.dirname(CONF), exist_ok=True)
-    with open(CONF, "w") as f:
-        f.write("# Settings > System > Keybinds: your keys for the shell's actions (id=KEYS)\n")
-        for k in sorted(d):
-            f.write("%s=%s\n" % (k, d[k]))
+def canon(keys):
+    """'super + shift + e' -> 'Mod+Shift+E' (how niri writes keys); "" when these are not keys"""
+    parts = [p.strip() for p in keys.split("+")]
+    mods = {MODS.get(p.lower()) for p in parts[:-1]}
+    if None in mods or not re.match(r"^[A-Za-z0-9_]{1,40}$", parts[-1]):
+        return ""
+    key = parts[-1].upper() if len(parts[-1]) == 1 else parts[-1]
+    return "+".join([m for m in ("Mod", "Ctrl", "Alt", "Shift") if m in mods] + [key])
 
 
 def norm(keys):
-    """'SUPER + SHIFT + r' -> 'SHIFT+SUPER+R': the same keys always give the same text"""
-    parts = [p.strip() for p in keys.split("+") if p.strip()]
-    if not parts:
-        return ""
-    mods = sorted(p.upper() for p in parts[:-1])
-    return "+".join(mods + [parts[-1].upper()])
+    """niri does not care about the order of Ctrl, Alt ... or about capitals"""
+    p = keys.lower().split("+")
+    return "+".join(sorted(p[:-1]) + p[-1:])
 
 
-def apply():
-    # niri reads its config again by itself when the file changes
-    subprocess.run([os.path.expanduser("~/.local/bin/rice-niri"), "apply"], capture_output=True, timeout=20)
+def pretty(keys):
+    return " + ".join(NAMES.get(p) or p.replace("XF86Audio", "").replace("XF86Mon", "").replace("KP_", "Num ")
+                      .replace("Page_", "Page ") for p in keys.split("+"))
 
 
-def niri_binds():
-    """the keys niri has now (from the config), for "this key is taken" """
-    out = []
-    try:
-        txt = open(os.path.expanduser("~/.config/niri/config.kdl")).read()
-    except OSError:
-        return out
-    m = re.search(r"^binds\s*\{(.*?)^\}", txt, re.S | re.M)
-    for line in (m.group(1) if m else "").splitlines():
-        b = re.match(r"^\s*([A-Za-z0-9_+]+)\b[^{]*\{\s*(.*?)\s*\}\s*$", line)
-        if not b or "Wheel" in b.group(1):
-            continue
-        names = {"mod": "SUPER", "super": "SUPER", "ctrl": "CTRL", "alt": "ALT", "shift": "SHIFT"}
-        parts = b.group(1).split("+")
-        keys = [names.get(p.lower(), p) for p in parts[:-1]] + [parts[-1]]
-        out.append({"keys": norm(" + ".join(keys)), "what": b.group(2)[:80]})
+def read():
+    with open(FILE, encoding="utf-8") as f:
+        return f.read().split("\n")
+
+
+def binds(lines):
+    """[{line, keys, action, what, section}] of the file"""
+    out, section, what, fresh = [], "", "", True
+    for i, ln in enumerate(lines):
+        s = ln.strip()
+        m = SECTION.match(ln)
+        if m:
+            section, what = m.group(1), ""
+        elif not s:
+            what, fresh = "", True
+        elif s.startswith("//"):
+            what = s[2:].strip() if fresh or not what else what + " " + s[2:].strip()
+            fresh = False
+        else:
+            fresh = True
+            b = BIND.match(ln)
+            if b and section:
+                out.append({"line": i, "keys": b.group(2), "action": b.group(4), "what": what or b.group(4), "section": section})
     return out
 
 
-def main():
-    a = sys.argv[1:]
-    if not a:
-        print(__doc__)
-        return
-    d = read()
-    if a[0] == "list":
-        print(json.dumps({"hypr": False, "niri": niri(),
-                          "loaded": niri() or os.path.exists(os.path.expanduser("~/.config/hypr/rice-keymap.lua")),
-                          "keys": {k: {"default": v, "now": d.get(k, v)} for k, v in defaults().items()},
-                          "binds": niri_binds()}))
-    elif a[0] == "sheet":
-        print(json.dumps(sheet(d)))
-    elif a[0] == "show":
-        import time
+def groups(all_):
+    """a run like Mod+1 ... Mod+0 is one row (its bind cannot be changed from there)"""
+    out, i = [], 0
+    while i < len(all_):
+        b, j = all_[i], i
+        while j + 1 < len(all_) and all_[j + 1]["what"] == b["what"] and all_[j + 1]["section"] == b["section"]:
+            j += 1
+        run = all_[i:j + 1]
+        if len(run) >= 6:
+            rows = [{"keys": pretty(b["keys"]) + " … " + pretty(run[-1]["keys"]).split(" + ")[-1], "bind": "", "what": b["what"], "action": ""}]
+        else:
+            rows = [{"keys": pretty(x["keys"]), "bind": x["keys"], "what": x["what"], "action": x["action"]} for x in run]
+        if not out or out[-1]["name"] != b["section"]:
+            out.append({"name": b["section"], "sym": ICONS.get(b["section"], "keyboard"), "keys": []})
+        out[-1]["keys"] += rows
+        i = j + 1
+    return out
+
+
+def write(lines):
+    """niri checks the new text first; the file is only replaced when it is good"""
+    fd, tmp = tempfile.mkstemp(prefix=".rice-binds-", suffix=".kdl", dir=os.path.dirname(FILE))
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
+            f.write("\n".join(lines))
+        r = subprocess.run(["niri", "validate", "-c", tmp], capture_output=True, text=True, timeout=15)
+        if r.returncode:
+            sys.exit("rice-keymap: niri does not accept that, nothing was changed\n" + r.stderr.strip())
+        os.chmod(tmp, 0o644)
+        os.replace(tmp, FILE)
+    finally:
+        if os.path.exists(tmp):
+            os.remove(tmp)
+
+
+def free(lines, keys, but=-1):
+    """the bind that has these keys now is switched off (commented out, so it is easy to get back)"""
+    for b in binds(lines):
+        if b["line"] != but and norm(b["keys"]) == norm(keys):
+            lines[b["line"]] = re.sub(r"^(\s*)", r"\1// ", lines[b["line"]], count=1)
+
+
+def main(a):
+    if a == ["show"]:
         os.makedirs(os.path.expanduser("~/.cache/rice"), exist_ok=True)
         with open(os.path.expanduser("~/.cache/rice/keys-open"), "w") as f:
             f.write("%.3f toggle\n" % time.time())
-    elif a[0] == "set" and len(a) == 3 and a[1] in defaults():
-        keys = " + ".join(p.strip() for p in a[2].split("+") if p.strip())
-        if not KEY_RX.match(keys):
-            sys.exit("not keys: " + a[2])
-        if norm(keys) == norm(defaults()[a[1]]):
-            d.pop(a[1], None)
-        else:
-            d[a[1]] = keys
-        # V7.0 (issue #46): "Saving takes it over" for real: another of the shell's actions on these keys gives them up
-        # (OFF: no key, until you give it one or reset it). Before, both ran on one press (Super + T opened the
-        # terminal and stacked the windows). A key of your own config is turned off under "Turn a key off"
-        nk = norm(keys)
-        for other, dflt in defaults().items():
-            if other != a[1] and norm(d.get(other, dflt)) == nk:
-                d[other] = "OFF"
-        write(d)
-        apply()
-    elif a[0] == "reset" and len(a) == 2:
-        d.pop(a[1], None)
-        write(d)
-        apply()
-    elif a[0] == "reset-all":
-        write({})
-        apply()
-    else:
+        return
+    if a == ["list"]:
+        print(json.dumps({"groups": groups(binds(read()))}))
+        return
+    if (a[:1], len(a)) not in ((["set"], 3), (["add"], 3), (["remove"], 2)):
         print(__doc__)
         sys.exit(2)
+    lines = read()
+    at = next((b for b in binds(lines) if norm(b["keys"]) == norm(a[1])), None)
+    new = canon(a[2] if a[0] == "set" else a[1])
+    if not new:
+        sys.exit("rice-keymap: not keys: " + (a[2] if a[0] == "set" else a[1]))
+    if a[0] != "add" and not at:
+        sys.exit("rice-keymap: no bind on " + a[1])
+    if a[0] == "remove":
+        del lines[at["line"]]
+    elif a[0] == "set":
+        free(lines, new, at["line"])
+        lines[at["line"]] = lines[at["line"]].replace(at["keys"], new, 1)
+    else:
+        cmd = " ".join(a[2].split())
+        if not cmd:
+            sys.exit("rice-keymap: no command")
+        free(lines, new)
+        end = max(i for i, ln in enumerate(lines) if ln.rstrip() == "}")
+        if not any(SECTION.match(ln) and SECTION.match(ln).group(1) == OWN for ln in lines):
+            lines[end:end] = ["", "    // ── %s ──" % OWN]
+            end += 2
+        lines[end:end] = ["", "    // " + cmd, "    %s { spawn-sh %s; }" % (new, json.dumps(cmd, ensure_ascii=False))]
+    write(lines)
 
 
 if __name__ == "__main__":
-    main()
+    main(sys.argv[1:])
