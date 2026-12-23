@@ -31,6 +31,9 @@
                                   categories: General, Anime, People; sorting: relevance random date_added views
                                   favorites toplist hot (by default: relevance with a search, toplist without);
                                   ratios: 16x9,16x10 ... or landscape / portrait (all wide / all tall)
+  rice-walls wh-tags Q [purity=100]
+                                  Wallhaven: tags like Q, as JSON lines: at once from the ones known here, then with what
+                                  the site finds. The most used ones are fetched once a month (~/.cache/rice/wh-tags.json)
   rice-walls wh-key [clipboard]   Wallhaven: your API key from stdin (or the clipboard) (one line; empty: forget it), kept in
                                   ~/.config/rice/wallhaven.json (only you can read it)
   rice-walls wh-get URL           Wallhaven: download that picture into your wallpaper folder and set it
@@ -624,6 +627,100 @@ def cmd_wh_search(q, page, opts):
     print(json.dumps({"page": meta.get("current_page", 1), "last": meta.get("last_page", 1), "items": items, "key": bool(key)}))
 
 
+WH_TAGS = CACHE + "/wh-tags.json"
+WH_TAG = re.compile(r'taglist-name"><a class="(sfw|sketchy|nsfw)" href="https://wallhaven\.cc/tag/\d+" title="([^"]*)"'
+                    r'.*?taglist-wallcount">.*?&nbsp;([\d,]+)', re.S)
+
+
+def wh_tag_page(path):
+    """{name: [pictures, purity]} from a tag page of the site (its API cannot look for tags)"""
+    import html
+    page = wh_fetch("https://wallhaven.cc/" + path, 10).read().decode("utf-8", "replace")
+    return {html.unescape(n): [int(c.replace(",", "")), p] for p, n, c in WH_TAG.findall(page) if c != "0"}
+
+
+def wh_tags_known():
+    try:
+        with open(WH_TAGS) as fh:
+            j = json.load(fh)
+        return j["made"], j["tags"]
+    except (OSError, ValueError, KeyError):
+        return 0, {}
+
+
+def wh_tags_save(made, tags):
+    os.makedirs(CACHE, exist_ok=True)
+    tmp = "%s.%d" % (WH_TAGS, os.getpid())
+    with open(tmp, "w") as fh:
+        json.dump({"made": made, "tags": tags}, fh, ensure_ascii=False)
+    os.replace(tmp, WH_TAGS)
+
+
+def wh_tags_match(tags, q, pur="100"):
+    """the tags that have a word starting with each word of q; the same name first, then names that start with it, then the most used"""
+    q = " ".join(q.lower().split())
+    words = re.findall(r"\w+", q)
+    ok = [p for p, b in zip(("sfw", "sketchy", "nsfw"), pur) if b == "1"]
+    hits = []
+    for name, (n, p) in tags.items():
+        low = name.lower()
+        have = re.findall(r"\w+", low)
+        if words and p in ok and all(any(h.startswith(w) for h in have) for w in words):
+            hits.append((low != q, not low.startswith(q), -n, name))
+    return [{"name": h[3], "n": -h[2]} for h in sorted(hits)[:8]]
+
+
+def cmd_wh_tags(q, opts):
+    import urllib.parse
+    pur = next((x[7:] for x in opts if re.fullmatch(r"purity=[01]{3}", x)), "100")
+    made, tags = wh_tags_known()
+
+    def say():
+        print(json.dumps({"q": q, "tags": wh_tags_match(tags, q, pur)}), flush=True)
+    say()
+    if time.time() - made > 30 * 86400:
+        subprocess.Popen([os.path.abspath(sys.argv[0]), "wh-tags-index"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                         stdin=subprocess.DEVNULL, start_new_session=True)
+    words = re.findall(r"\w+", q)
+    if len("".join(words)) < 2 or len(wh_tags_match(tags, q, pur)) == 8:      # enough are known: no need to ask
+        return
+    try:
+        new = wh_tag_page("tag/search?" + urllib.parse.urlencode({"q": " ".join(words) + "*"}))
+    except Exception:
+        return                               # offline: the known ones are still there
+    made, tags = wh_tags_known()             # (the index may have been written meanwhile)
+    if any(tags.get(k) != v for k, v in new.items()):
+        tags.update(new)
+        wh_tags_save(made, tags)
+    say()
+
+
+def cmd_wh_tags_index():
+    """the 3000 most used tags, one page after the other; one at a time"""
+    os.makedirs(CACHE, exist_ok=True)
+    with open(WH_TAGS + ".lock", "w") as lk:
+        try:
+            fcntl.flock(lk, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except OSError:
+            return
+        n = 0
+        for p in range(1, 61):
+            for wait in (60, 120, 0):
+                try:
+                    got = wh_tag_page("tags/tagged?page=%d" % p)
+                    break
+                except Exception as e:
+                    if getattr(e, "code", 0) != 429 or not wait:
+                        sys.exit("rice-walls: the tag list stopped at page %d: %s" % (p, e))
+                    time.sleep(wait)
+            n += len(got)
+            made, tags = wh_tags_known()
+            wh_tags_save(made, dict(tags, **got))
+            time.sleep(3)                    # Wallhaven allows 45 questions a minute: most of them are for you
+        if n > 1000:                         # (fewer: the site changed its pages, try again another time)
+            wh_tags_save(int(time.time()), wh_tags_known()[1])
+
+
 def cmd_wh_key(clip=False):
     if clip:
         try:
@@ -963,6 +1060,10 @@ def main(a):
         cmd_wallhaven()
     elif cmd == "wh-search":
         cmd_wh_search(arg, a[3] if len(a) > 3 else "1", a[4:])
+    elif cmd == "wh-tags" and arg:
+        cmd_wh_tags(arg, sys.argv[3:])
+    elif cmd == "wh-tags-index":
+        cmd_wh_tags_index()
     elif cmd == "wh-key":
         cmd_wh_key(arg == "clipboard")
     elif cmd == "wh-get" and arg:

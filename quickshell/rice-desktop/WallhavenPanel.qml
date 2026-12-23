@@ -4,8 +4,8 @@ import Quickshell.Wayland
 import QtQuick
 
 // Wallhaven: find wallpapers on wallhaven.cc. It unfolds under the bar in the middle, like the launcher: a search,
-// filters (General / Anime / People, SFW / Sketchy / NSFW, the smallest size, one color), a grid four wide that
-// scrolls, 24 pictures a page (the arrows or PageUp / PageDown turn the page). A click
+// tags (type # or just a name: it suggests Wallhaven's tags), filters (General / Anime / People, SFW / Sketchy / NSFW,
+// the shape, the smallest size, one color), a grid four wide that scrolls, 24 pictures a page (the arrows or PageUp / PageDown turn the page). A click
 // downloads the picture into your wallpaper folder and sets it (rice-walls wh-search / wh-get).
 // Opened by `rice-walls wallhaven` (the Wallhaven button of the wallpaper picker); Esc closes.
 PanelWindow {
@@ -20,7 +20,7 @@ PanelWindow {
 
     Trigger { name: "wallhaven-open"; fresh: true; onFired: function(l) { wh.open = !wh.open } }
     onOpenChanged: {
-        if (open) { barProc.running = true; if (items.length === 0 && !srch.running) search(1); focusT.restart() }
+        if (open) { barProc.running = true; if (items.length === 0 && !looking) search(1); focusT.restart() }
     }
     Timer { id: focusT; interval: 60; onTriggered: field.forceActiveFocus() }
 
@@ -54,7 +54,13 @@ PanelWindow {
                                    { head: "Tall" }, { k: "portrait", n: "All tall" }, { k: "9x16", n: "9:16" }, { k: "10x16", n: "10:16" },
                                    { k: "9x18", n: "9:18" }, { head: "Other" }, { k: "1x1", n: "1:1" }, { k: "3x2", n: "3:2" }, { k: "4x3", n: "4:3" },
                                    { k: "5x4", n: "5:4" }]
-    function closeLists() { sortOpen = false; ratioOpen = false; keyOpen = false }
+    // the quality: the smallest size a picture may have
+    property string least: ""
+    property bool leastOpen: false
+    readonly property var leasts: [{ k: "", n: "Any quality" }, { k: "1920x1080", n: "Full HD+" }, { k: "2560x1440", n: "2K+" },
+                                   { k: "3840x2160", n: "4K+" }, { k: "5120x2880", n: "5K+" }, { k: "7680x4320", n: "8K+" }]
+    readonly property bool tall: ["portrait", "9x16", "10x16", "9x18"].indexOf(ratio) >= 0
+    function closeLists() { sortOpen = false; ratioOpen = false; keyOpen = false; leastOpen = false; sugOff = true }
     property string hue: ""
     readonly property var colors: ["660000", "990000", "cc0000", "cc3333", "ea4c88", "993399", "663399", "333399", "0066cc", "0099cc",
                                    "66cccc", "77cc33", "669900", "336600", "666600", "999900", "cccc33", "ffff00", "ffcc33", "ff9900",
@@ -64,21 +70,91 @@ PanelWindow {
         return l.indexOf(true) < 0 ? list : l      // one of them stays on
     }
     function bits(l) { return l.map(function(b) { return b ? "1" : "0" }).join("") }
-    function search(p) {
-        if (srch.running) { again = true; return }
-        page = Math.max(1, p); error = ""; asked = field.text
+    function args(p) {
         const o = ["purity=" + bits(pur), "categories=" + bits(cats)]
         if (ratio !== "") o.push("ratios=" + ratio)
         if (hue !== "") o.push("colors=" + hue)
         if (sorting !== "") o.push("sorting=" + sorting)
-        srch.command = ["bash", "-c", "\"$HOME/.local/bin/rice-walls\" wh-search \"$@\"", "_", field.text, String(page)].concat(o)
-        srch.running = true
+        if (least !== "") o.push("atleast=" + (tall ? least.split("x").reverse().join("x") : least))
+        return [asked, String(p)].concat(o)
     }
-    // a filter changed while it was still looking: it looks again when that is done
-    property bool again: false
+    function cmd(a) { return ["bash", "-c", "exec \"$HOME/.local/bin/rice-walls\" wh-search \"$@\"", "_"].concat(a) }
+    // answers are kept for ten minutes, and the next page is fetched ahead: turning pages does not wait
+    property var seen: ({})                // the arguments -> { t, j }
+    property var want: []                  // what should be on the screen
+    property bool looking: false
+    function search(p) {
+        page = Math.max(1, p); asked = query(); error = ""
+        want = args(page)
+        const s = sorting === "random" ? null : seen[want.join("\n")]
+        if (s && Date.now() - s.t < 600000) { looking = false; srch.running = false; show(s.j); return }
+        looking = true
+        if (srch.running) srch.running = false      // an older question: not needed any more, the new one starts when it is gone
+        else srch.go()
+    }
+    function keep(a, j) { if (j && !j.error) seen[a.join("\n")] = { t: Date.now(), j: j } }
+    function show(j) {
+        looking = false
+        if (!j || j.error) { error = j && j.error ? j.error : "no answer"; items = []; return }
+        items = j.items || []; last = j.last || 1; hasKey = j.key === true
+        grid.contentY = 0
+        if (page < last && sorting !== "random") aheadT.restart()
+    }
+    Timer { id: aheadT; interval: 300; onTriggered: {
+        const a = wh.args(wh.page + 1), s = wh.seen[a.join("\n")]
+        if (s) { wh.ahead = s.j.items; return }
+        if (ahead.running) return
+        ahead.a = a; ahead.command = wh.cmd(a); ahead.running = true
+    } }
+    property var ahead: []                 // the next page's pictures, loaded before you turn to it
+    Process {
+        id: ahead
+        property var a: []
+        stdout: StdioCollector { onStreamFinished: { try { const j = JSON.parse(text); wh.keep(ahead.a, j); wh.ahead = j.items || [] } catch (e) { } } }
+    }
+    Repeater { model: wh.open ? wh.ahead : []; Image { required property var modelData; visible: false; source: modelData.thumb; asynchronous: true
+        fillMode: Image.PreserveAspectCrop         // (as in the grid: another mode is another picture in Qt's cache)
+        sourceSize.width: wh.cellW * 2; sourceSize.height: wh.cellH * 2 } }
+
+    // ---------- tags ----------
+    // "#" starts a tag; without it a name Wallhaven has as a tag is suggested too. A picked one becomes a chip in the field
+    property var tags: []
+    property var sugs: []                  // [{ name, n }] for what is typed now
+    property int sugI: -1                  // the one the arrows are on
+    property bool sugOff: false            // closed until you type again
+    readonly property int hash: field.text.lastIndexOf("#")
+    readonly property string tagQ: (hash >= 0 ? field.text.slice(hash + 1) : field.text).trim()
+    readonly property var sugList: sugOff || tagQ.length < (hash >= 0 ? 1 : 3) ? []
+        : sugs.filter(function(s) { return tags.indexOf(s.name) < 0 }).slice(0, hash >= 0 ? 8 : 4)
+    // what is searched: the tags and the words (not the tag you are still typing)
+    function query() {
+        return tags.map(function(t) { return "+\"" + t.replace(/"/g, "") + "\"" }).concat([(hash >= 0 ? field.text.slice(0, hash) : field.text).trim()]).join(" ").trim()
+    }
+    function pickTag(name) {
+        const rest = hash >= 0 ? field.text.slice(0, hash).trim() : ""
+        tags = tags.concat([name])
+        field.text = rest === "" ? "" : rest + " "
+        sugs = []; typeT.stop(); search(1); field.forceActiveFocus()
+    }
+    function dropTag(i) { tags = tags.filter(function(t, k) { return k !== i }); search(1); field.forceActiveFocus() }
+    onTagQChanged: { sugOff = false; sugI = hash >= 0 ? 0 : -1; if (tagQ === "") sugs = []; else tagT.restart() }
+    Timer { id: tagT; interval: 180; onTriggered: { if (tagP.running) tagP.running = false; else tagP.go() } }
+    Process {
+        id: tagP
+        function go() {
+            if (wh.tagQ === "") return
+            command = ["bash", "-c", "exec \"$HOME/.local/bin/rice-walls\" wh-tags \"$1\" \"$2\"", "_", wh.tagQ, "purity=" + wh.bits(wh.pur)]
+            q = wh.tagQ; running = true
+        }
+        property string q: ""
+        // first the known ones, a moment later with what the site found
+        stdout: SplitParser { onRead: function(l) { try { const j = JSON.parse(l); if (j.q === wh.tagQ) wh.sugs = j.tags } catch (e) { } } }
+        onExited: if (q !== wh.tagQ) Qt.callLater(go)
+    }
     onCatsChanged: search(1)
     onPurChanged: search(1)
     onRatioChanged: search(1)
+    onLeastChanged: search(1)
     onHueChanged: search(1)
     // how they are ordered ("": Relevance with a search, Toplist without, like the site)
     property string sorting: ""
@@ -104,6 +180,7 @@ PanelWindow {
         onExited: function(code) {
             if (code !== 0) return
             wh.keyMsg = ""; wh.keyOpen = false; keyField.text = ""
+            wh.seen = {}
             wh.search(1)                         // looks again with it (and knows whether it has one)
         }
     }
@@ -112,16 +189,17 @@ PanelWindow {
     function pasteKey() { if (keyP.running) return; keyMsg = ""; keyP.clip = true; keyP.input = ""; keyP.stdinEnabled = true; keyP.running = true }
     Process {
         id: srch
+        property var a: []
+        function go() { if (running || !wh.looking) return; a = wh.want; command = wh.cmd(a); running = true }
         stdout: StdioCollector { onStreamFinished: {
             let j = null
             try { j = JSON.parse(text) } catch (e) { }
-            if (wh.again) { wh.again = false; Qt.callLater(function() { wh.search(1) }); return }
-            if (!j || j.error) { wh.error = j && j.error ? j.error : "no answer"; wh.items = []; return }
-            wh.items = j.items || []; wh.last = j.last || 1; wh.hasKey = j.key === true
-            grid.contentY = 0
+            wh.keep(srch.a, j)
+            if (wh.looking && srch.a === wh.want) wh.show(j)
         } }
+        onExited: if (a !== wh.want) Qt.callLater(go)
     }
-    Timer { id: typeT; interval: 600; onTriggered: if (field.text !== wh.asked) wh.search(1) }
+    Timer { id: typeT; interval: 350; onTriggered: if (wh.query() !== wh.asked) wh.search(1) }
     function get(it) {
         if (getP.running) return
         fetching = it.url
@@ -190,18 +268,43 @@ PanelWindow {
                 radius: Look.sq ? 0 : 24; color: pal.card
                 border.width: field.activeFocus ? 2 : 0; border.color: pal.primary
                 MIcon { x: 16; anchors.verticalCenter: parent.verticalCenter; size: 20; name: "search"; glyph: ""; color: pal.dim }
+                Row {
+                    id: tagRow
+                    x: 44; anchors.verticalCenter: parent.verticalCenter; spacing: 6
+                    Repeater {
+                        model: wh.tags
+                        Rectangle {
+                            required property string modelData
+                            required property int index
+                            width: tt.width + 38; height: 32; radius: Look.sq ? 0 : 16
+                            color: tgm.containsMouse ? pal.cardHi : pal.container
+                            Text { id: tt; x: 12; anchors.verticalCenter: parent.verticalCenter; width: Math.min(implicitWidth, 170); elide: Text.ElideRight
+                                text: "#" + parent.modelData; color: tgm.containsMouse ? pal.fg : pal.inkContainer; font.family: Fonts.main; font.pixelSize: 13; font.weight: Font.DemiBold }
+                            MIcon { anchors.right: parent.right; anchors.rightMargin: 9; anchors.verticalCenter: parent.verticalCenter; size: 14; name: "close"; glyph: ""; color: tt.color }
+                            MouseArea { id: tgm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: wh.dropTag(parent.index) }
+                        }
+                    }
+                }
                 TextInput {
                     id: field
-                    x: 46; width: parent.width - 60; anchors.verticalCenter: parent.verticalCenter
+                    x: 46 + (tagRow.width > 0 ? tagRow.width + 6 : 0); width: parent.width - x - 14; anchors.verticalCenter: parent.verticalCenter
                     color: pal.fg; font.family: Fonts.main; font.pixelSize: 15; clip: true
                     selectionColor: pal.primary; selectedTextColor: pal.inkPrimary
                     onTextChanged: typeT.restart()
-                    onAccepted: { typeT.stop(); wh.search(1) }
-                    Text { visible: field.text === ""; text: Tr.t("Search Wallhaven (empty: the month's best)"); color: pal.dim; font: field.font }
-                    Keys.onEscapePressed: { if (field.text !== "") field.text = ""; else wh.open = false }
+                    onAccepted: {
+                        if (wh.sugI >= 0 && wh.sugI < wh.sugList.length) { wh.pickTag(wh.sugList[wh.sugI].name); return }
+                        if (wh.hash >= 0) text = text.replace(/#/g, "")     // no such tag: its words
+                        typeT.stop(); wh.sugOff = true; wh.search(1)
+                    }
+                    Text { visible: field.text === "" && wh.tags.length === 0; text: Tr.t("Search Wallhaven (empty: the month's best)"); color: pal.dim; font: field.font }
+                    Keys.onEscapePressed: { if (wh.sugList.length > 0) wh.sugOff = true; else if (field.text !== "") field.text = ""; else wh.open = false }
                     Keys.onPressed: function(e) {
                         if (e.key === Qt.Key_PageDown) { if (wh.page < wh.last) wh.search(wh.page + 1); e.accepted = true }
                         else if (e.key === Qt.Key_PageUp) { if (wh.page > 1) wh.search(wh.page - 1); e.accepted = true }
+                        else if (e.key === Qt.Key_Backspace && field.text === "" && wh.tags.length > 0) { wh.dropTag(wh.tags.length - 1); e.accepted = true }
+                        else if (e.key === Qt.Key_Tab) { if (wh.sugList.length > 0) wh.pickTag(wh.sugList[Math.max(0, wh.sugI)].name); e.accepted = true }
+                        else if (wh.sugList.length > 0 && (e.key === Qt.Key_Down || e.key === Qt.Key_Up)) {
+                            wh.sugI = Math.max(wh.hash >= 0 ? 0 : -1, Math.min(wh.sugList.length - 1, wh.sugI + (e.key === Qt.Key_Down ? 1 : -1))); e.accepted = true }
                         else if (e.key === Qt.Key_Down) { grid.flick(0, -900); e.accepted = true }
                         else if (e.key === Qt.Key_Up) { grid.flick(0, 900); e.accepted = true }
                     }
@@ -240,6 +343,11 @@ PanelWindow {
                 text: Tr.t(wh.ratios.filter(function(x) { return x.k === wh.ratio })[0].n)
                 onHit: { const o = !wh.ratioOpen; wh.closeLists(); wh.ratioOpen = o }
             }
+            WhChip { id: leastC; pal: wh.ink
+                icon: wh.leastOpen ? "arrow_drop_up" : "high_quality"; on: wh.least !== "" || wh.leastOpen
+                text: Tr.t(wh.leasts.filter(function(x) { return x.k === wh.least })[0].n)
+                onHit: { const o = !wh.leastOpen; wh.closeLists(); wh.leastOpen = o }
+            }
             Item { width: 10; height: 1 }
             // the gear: your API key
             WhChip { id: keyC; pal: wh.ink; icon: "settings"; radius: Look.sq ? 0 : 10; on: wh.keyOpen
@@ -269,8 +377,10 @@ PanelWindow {
         GridView {
             id: grid
             x: 13; y: wh.headH; width: card.width - 26; height: wh.fullH - wh.headH - 52
-            opacity: wh.cp
+            opacity: wh.cp * (wh.looking ? 0.45 : 1)       // dimmed while it looks
+            Behavior on opacity { enabled: wh.p > 0.99; NumberAnimation { duration: 140 } }
             clip: true
+            cacheBuffer: 1200                              // the whole page is loaded at once, not while you scroll
             cellWidth: wh.cellW + 10; cellHeight: wh.cellH + 10
             boundsBehavior: Flickable.StopAtBounds
             model: wh.items
@@ -366,10 +476,23 @@ PanelWindow {
             x: Math.min(card.width - width - 14, filt.x + ratioC.x); y: filt.y + 44
             onPicked: function(k) { wh.ratio = k; wh.ratioOpen = false }
         }
+        WhList {
+            visible: wh.leastOpen
+            pal: wh.ink; model: wh.leasts; current: wh.least; width: 170
+            x: Math.min(card.width - width - 14, filt.x + leastC.x); y: filt.y + 44
+            onPicked: function(k) { wh.least = k; wh.leastOpen = false }
+        }
+        WhList {
+            visible: wh.sugList.length > 0
+            pal: wh.ink; width: 420; x: head.x; y: head.y + 52
+            model: [{ head: "Tags" }].concat(wh.sugList.map(function(s) { return { k: s.name, n: "#" + s.name + "  ·  " + s.n.toLocaleString(Qt.locale(), "f", 0) } }))
+            current: wh.sugI >= 0 && wh.sugI < wh.sugList.length ? wh.sugList[wh.sugI].name : "\n"
+            onPicked: function(k) { wh.pickTag(k) }
+        }
         Text {
             anchors.centerIn: grid
             visible: wh.items.length === 0 && wh.cp > 0.5
-            text: srch.running ? Tr.t("Looking …") : (wh.error !== "" ? Tr.t("Wallhaven did not answer: ") + wh.error : Tr.t("Nothing on Wallhaven for that"))
+            text: wh.looking ? Tr.t("Looking …") : (wh.error !== "" ? Tr.t("Wallhaven did not answer: ") + wh.error : Tr.t("Nothing on Wallhaven for that"))
             color: pal.dim; font.family: Fonts.main; font.pixelSize: 14
         }
         Text {
