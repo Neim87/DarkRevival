@@ -61,7 +61,7 @@ Item {
         visible: bv.sty === "liquid"
         anchors.fill: parent
         mode: "center"; points: bv.size === "wide" ? 26 : (bv.size === "small" ? 14 : 20)
-        gain: 1.35; floor: 0.07; fillA: 0.95
+        gain: 1.35; floor: 0; fillA: 0.95
         c1: bv.color; c2: bv.color2
     }
     // the dots style: your theme's dots that swell with their part of the music

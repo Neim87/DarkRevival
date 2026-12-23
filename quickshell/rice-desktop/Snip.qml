@@ -16,13 +16,15 @@ import QtQuick
 // The same tool is the record menu (SUPER + SHIFT + R, purpose "rec"): nothing is frozen, you choose a region, a
 // window or the screen, sound and microphone, and Record starts it (rice-hotcorner record geo).
 // rice-hotcorner takes the frozen picture with grim and writes "TIME PICTURE OUTPUT SCALE MODE PURPOSE X Y" to
-// ~/.cache/rice/snip-open; the crop is made here at full resolution and handed back to it (shot-done) to keep.
+// ~/.cache/rice/snip-open; the part you choose is cut out of it at full resolution and handed back (shot-done) to keep.
 PanelWindow {
     id: sn
     property bool open: false
     property string pic: ""
     property string outName: ""
-    property real dpr: 1
+    // the screen's own pixels in one of ours, and in one of niri's
+    readonly property real dpr: screen ? screen.devicePixelRatio : 1
+    property real outScale: 1
     property string mode: "region"           // region | window | screen | color
     property string purpose: "shot"          // shot | rec (the record menu)
     readonly property bool rec: purpose === "rec"
@@ -86,7 +88,7 @@ PanelWindow {
             if (p.length < 3) return
             sn.pic = p[1]
             sn.outName = p[2]
-            const d = parseFloat(p[3]); sn.dpr = isNaN(d) || d <= 0 ? 1 : d
+            const d = parseFloat(p[3]); sn.outScale = isNaN(d) || d <= 0 ? 1 : d
             sn.mode = ["region", "window", "screen"].indexOf(p[4]) >= 0 ? p[4] : "region"
             sn.purpose = p[5] === "rec" ? "rec" : "shot"
             const px = parseFloat(p[6]), py = parseFloat(p[7])
@@ -158,7 +160,8 @@ PanelWindow {
         if (busy || !hasSel) return
         busy = true
         Sfx.play("select")
-        const g = Math.round(ox + sx) + "," + Math.round(oy + sy) + " " + Math.max(2, Math.round(sw)) + "x" + Math.max(2, Math.round(sh))
+        const k = dpr / outScale
+        const g = Math.round(ox + sx * k) + "," + Math.round(oy + sy * k) + " " + Math.max(2, Math.round(sw * k)) + "x" + Math.max(2, Math.round(sh * k))
         open = false; t = 0
         Quickshell.execDetached(["bash", "-c", "sleep 0.35; exec \"$HOME/.local/bin/rice-hotcorner\" record geo \"$1\"", "rec", g])
     }
@@ -167,12 +170,14 @@ PanelWindow {
         if (busy || rec || mx < 0) return
         busy = true
         Sfx.play("select")
-        crop.cx = Math.floor(mx); crop.cy = Math.floor(my); crop.width = 1; crop.height = 1
-        crop.grabToImage(function(r) {
-            const ok = r.saveToFile(sn.outFile)
-            sn.open = false; sn.t = 0
-            Quickshell.execDetached(["bash", "-c", "rm -f \"$1\"; " + (ok ? "\"$HOME/.local/bin/rice-hotcorner\" shot-done \"$2\" color" : "true"), "snip", sn.pic, sn.outFile])
-        }, Qt.size(1, 1))
+        cut(Math.floor(mx * dpr), Math.floor(my * dpr), 1, 1, "color")
+    }
+    // cuts that part (in the screen's own pixels) out of the frozen picture and hands it to rice-hotcorner
+    function cut(x, y, w, h, what) {
+        open = false; t = 0
+        Quickshell.execDetached(["bash", "-c", "if ffmpeg -v error -y -i \"$1\" -vf \"crop=$4\" -frames:v 1 -update 1 \"$2\" </dev/null; then \"$HOME/.local/bin/rice-hotcorner\" shot-done \"$2\" \"$3\"; "
+            + "else notify-send -a \"DarkShadow's Shell\" 'Screenshot failed' 'The picture could not be written'; fi; rm -f \"$1\"",
+            "snip", pic, outFile, what, w + ":" + h + ":" + x + ":" + y])
     }
     // the crop at full resolution, handed to rice-hotcorner: save | copy | edit
     function finish(what) {
@@ -180,38 +185,17 @@ PanelWindow {
         if (busy || !hasSel) return
         busy = true
         Sfx.play("select")
-        const pw = Math.max(1, Math.round(sw * dpr)), ph = Math.max(1, Math.round(sh * dpr))
-        crop.cx = sx; crop.cy = sy; crop.width = sw; crop.height = sh
-        crop.grabToImage(function(r) {
-            const ok = r.saveToFile(sn.outFile)
-            sn.open = false; sn.t = 0
-            Quickshell.execDetached(["bash", "-c", "rm -f \"$1\"; " + (ok ? "\"$HOME/.local/bin/rice-hotcorner\" shot-done \"$2\" \"$3\""
-                : "notify-send -a \"DarkShadow's Shell\" 'Screenshot failed' 'The picture could not be written'"), "snip", sn.pic, sn.outFile, what])
-        }, Qt.size(pw, ph))
-    }
-
-    // ---------------- the crop (drawn under everything, only ever grabbed) ----------------
-    Item {
-        id: crop
-        property real cx: 0
-        property real cy: 0
-        z: -10
-        clip: true
-        Image {
-            x: -crop.cx; y: -crop.cy
-            width: sn.width; height: sn.height
-            source: frozen.source
-            smooth: true
-        }
+        const x = Math.round(sx * dpr), y = Math.round(sy * dpr)
+        cut(x, y, Math.max(1, Math.round((sx + sw) * dpr) - x), Math.max(1, Math.round((sy + sh) * dpr) - y), what)
     }
 
     // ---------------- the frozen screen ----------------
     Image {
         id: frozen
-        anchors.fill: parent
+        width: implicitWidth / sn.dpr; height: implicitHeight / sn.dpr
         source: sn.pic !== "" && sn.pic !== "-" ? "file://" + sn.pic : ""
         visible: !sn.rec
-        // the picture has a new name every time, so it can be cached and shared by the crop and the loupe
+        // the picture has a new name every time, so it can be cached and shared with the loupe
         asynchronous: false
         smooth: true
         opacity: sn.t > 0 ? 1 : 0
@@ -344,9 +328,9 @@ PanelWindow {
             Image {
                 source: frozen.source
                 smooth: false
-                width: sn.width * loupe.zoom; height: sn.height * loupe.zoom
-                x: parent.width / 2 - (sn.mx + 0.5) * loupe.zoom
-                y: parent.height / 2 - (sn.my + 0.5) * loupe.zoom
+                width: implicitWidth * loupe.zoom; height: implicitHeight * loupe.zoom
+                x: parent.width / 2 - (Math.floor(sn.mx * sn.dpr) + 0.5) * loupe.zoom
+                y: parent.height / 2 - (Math.floor(sn.my * sn.dpr) + 0.5) * loupe.zoom
             }
         }
         Rectangle { anchors.fill: parent; radius: Look.sq ? 0 : (12); color: "transparent"; border.width: 3; border.color: pal.primary }

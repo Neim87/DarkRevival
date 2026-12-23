@@ -1,3 +1,5 @@
+//@ pragma Env QT_SCALE_FACTOR = 1.1
+// ^ the size of the whole interface (1.1 = 10% larger); programs started from the shell do not get it
 import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland

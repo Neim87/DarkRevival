@@ -77,12 +77,15 @@ Item {
         const c = cur.length >= 2 ? cur : [0, 0, 0, 0]
         const n = c.length, up = [], dn = []
         const span = mode === "center" ? H / 2 : H
+        // the quiet line: two whole screen pixels, its middle right between them (else it shows thicker in places)
+        const dpr = Screen.devicePixelRatio || 1, top = mapToItem(null, 0, 0).y
+        const mid = Math.round((top + H / 2) * dpr) / dpr - top, least = 1 / dpr
         for (let i = 0; i < n; i++) {
             const t = i / (n - 1)
             const k = taper ? Math.pow(Math.sin(Math.PI * (0.04 + 0.92 * t)), 0.6) : 1
             const v = Math.max(floor, c[i]) * k
             const x = W * t
-            if (mode === "center") { up.push(Qt.point(x, H / 2 - Math.max(0.6, v * span * 0.96))); dn.push(Qt.point(x, H / 2 + Math.max(0.6, v * span * 0.96))) }
+            if (mode === "center") { up.push(Qt.point(x, mid - Math.max(least, v * span * 0.96))); dn.push(Qt.point(x, mid + Math.max(least, v * span * 0.96))) }
             else if (mode === "top") up.push(Qt.point(x, v * span))
             else up.push(Qt.point(x, H - v * span))
         }
@@ -100,6 +103,8 @@ Item {
     onHeightChanged: rebuild()
     onModeChanged: rebuild()
     Component.onCompleted: rebuild()
+    // once more when everything around it has found its place
+    Timer { interval: 1500; running: lw.mode === "center"; onTriggered: lw.rebuild() }
 
     function css(k, a) { return Qt.rgba(k.r, k.g, k.b, a) }
     Shape {

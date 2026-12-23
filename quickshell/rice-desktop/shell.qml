@@ -1,3 +1,5 @@
+//@ pragma Env QT_SCALE_FACTOR = 1.1
+// ^ the size of the whole interface (1.1 = 10% larger); programs started from the shell do not get it
 import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
@@ -7,6 +9,9 @@ ShellRoot {
     id: root
     property var cfg: ({ widgets: {}, clock: {}, dock: {}, lock: {} })
     property string cfgText: ""
+    // desktop.json keeps where the widgets are in the screen's own pixels, so they stay put when the interface size changes
+    readonly property real zoom: Number(Quickshell.env("QT_SCALE_FACTOR")) || 1
+    function toZoom(o) { ["x", "y", "w", "h"].forEach(function(k) { if (typeof o[k] === "number") o[k] /= zoom }) }
     property string wallpaper: ""
     property bool locked: false
     readonly property string home: Quickshell.env("HOME")
@@ -20,7 +25,7 @@ ShellRoot {
     function wc(id) { return cfg.widgets && cfg.widgets[id] ? cfg.widgets[id] : ({}) }
     function on(id) { return wc(id).enabled === true }
     function savePos(id, x, y) {
-        Quickshell.execDetached([home + "/.local/bin/desktop-set", "pos", id, String(x), String(y)])
+        Quickshell.execDetached([home + "/.local/bin/desktop-set", "pos", id, String(Math.round(x * zoom)), String(Math.round(y * zoom))])
     }
 
     // ---------------- widget editor ----------------
@@ -82,7 +87,10 @@ ShellRoot {
     property var wins: ({})
     function reg(id, w) { const n = Object.assign({}, wins); n[id] = w; wins = n }
     function unreg(id) { if (!wins[id]) return; const n = Object.assign({}, wins); delete n[id]; wins = n }
-    function ds(args) { Quickshell.execDetached([home + "/.local/bin/desktop-set"].concat(args.map(function(a) { return String(a) }))) }
+    function ds(args) {
+        if (args[0] === "geom") args = args.map(function(a, i) { return i >= 2 && i !== 4 && typeof a === "number" ? Math.round(a * zoom) : a })
+        Quickshell.execDetached([home + "/.local/bin/desktop-set"].concat(args.map(function(a) { return String(a) })))
+    }
     function enabledOf(id) { return id === "clock" ? !!(cfg.clock && cfg.clock.enabled === true) : (families[id] ? memberOn(id) !== "" : on(id)) }
     function styleOf(id) {
         const f = famOf(id)
@@ -196,6 +204,8 @@ ShellRoot {
         if (t.trim().length === 0 || t === root.cfgText) return
         try {
             const j = JSON.parse(t)
+            for (const id in j.widgets || {}) toZoom(j.widgets[id])
+            if (j.clock) toZoom(j.clock)
             root.cfgText = t
             root.cfg = j
             Look.blur = j.widgetBlur !== false
