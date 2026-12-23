@@ -28,6 +28,13 @@ Item {
     Timer { id: fxRefresh; interval: 1500; onTriggered: if (!fxProc.running) fxProc.running = true }
     Timer { interval: 5000; running: page.visible; repeat: true; onTriggered: if (!fxProc.running) fxProc.running = true }
 
+    property int clicks: 10
+    Process {
+        command: ["bash", "-c", "\"$HOME/.local/bin/rice-clicker\" rate"]
+        running: true
+        stdout: StdioCollector { onStreamFinished: page.clicks = Number(text) || 10 }
+    }
+
     // ---------- your launchers and tools ----------
     readonly property var launchers: [
         { id: "steam", n: "Steam" }, { id: "com.heroicgameslauncher.hgl", n: "Heroic" }, { id: "heroic", n: "Heroic" },
@@ -149,6 +156,17 @@ Item {
             label: I18n.t("Blur behind the game bar"); desc: I18n.t("Frosted glass; off: only the see-through color")
             checked: !(page.ctl && page.ctl.dst.gamebar && page.ctl.dst.gamebar.blur === false)
             onToggled: function(v) { page.ctl.dset("gamebar", "blur", v ? "on" : "off") }
+        }
+
+        // ---------- the auto-clicker (F6) ----------
+        SectionTitle { text: I18n.t("Auto-clicker"); sub: I18n.t("F6 starts it, F6 again stops it. It clicks the left button where the pointer is.") }
+        SliderRow {
+            label: I18n.t("Clicks per second"); desc: I18n.t("You can change it while it clicks")
+            from: 1; to: 50; step: 1; value: page.clicks; dflt: 10
+            onCommitted: function(v) {
+                page.clicks = v
+                Quickshell.execDetached(["bash", "-c", "\"$HOME/.local/bin/rice-clicker\" rate \"$1\"", "_", String(Math.round(v))])
+            }
         }
 
         SectionTitle { text: I18n.t("Performance"); sub: I18n.t("For laptops and older computers, also when you are not playing.") }

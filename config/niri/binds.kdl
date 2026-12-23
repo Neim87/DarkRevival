@@ -258,6 +258,9 @@ binds {
     // Сохранить клип: последние секунды игры (работает и поверх игр)
     F8 allow-inhibiting=false hotkey-overlay-title="Save a clip (the last seconds)" { spawn "~/.local/bin/rice-replay" "save"; }
 
+    // Автокликер: включить / выключить (частота: Settings > Gaming)
+    F6 repeat=false allow-inhibiting=false hotkey-overlay-title="Auto-clicker on / off" { spawn "~/.local/bin/rice-clicker" "toggle"; }
+
     // ── Музыка, звук, яркость ──
 
     // Пауза / играть
