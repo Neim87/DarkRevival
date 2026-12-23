@@ -75,6 +75,14 @@ Item {
         }
     }
     HoverHandler { id: hov }
+    // a button that opens something (Show, Open, Reply ...) also goes to the app's window; "Mark as read" does not
+    function act(a) {
+        const go = a.identifier === "default" || /^(show|open|view|reply|показать|открыть|посмотреть|перейти|ответить)/i.test(a.text || "")
+        const w = go ? Wm.windowOf([n.desktopEntry, n.appName]) : null
+        a.invoke()
+        if (w) w.activate()
+        nc.closed()
+    }
 
     // the icon, in your shape; a picture (a profile photo, an avatar) fills a circle instead
     readonly property string iconSrc: {
@@ -145,7 +153,7 @@ Item {
                     Behavior on radius { NumberAnimation { duration: 200 } }
                     Behavior on color { ColorAnimation { duration: 140 } }
                     Text { id: at; anchors.centerIn: parent; text: modelData.text; color: am.containsMouse ? nc.pal.inkPrimary : nc.pal.inkContainer; font.family: Fonts.main; font.pixelSize: nc.fs - 1; font.weight: Font.Medium }
-                    MouseArea { id: am; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { Sfx.play("select"); modelData.invoke(); nc.closed() } }
+                    MouseArea { id: am; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { Sfx.play("select"); nc.act(modelData) } }
                 }
             }
         }

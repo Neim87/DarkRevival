@@ -1,6 +1,7 @@
 pragma Singleton
 import Quickshell
 import Quickshell.Io
+import Quickshell.Wayland
 import QtQuick
 
 // niri, the window manager of Dark Revival. The bar, the island and the game bar ask this for the workspaces and the
@@ -133,6 +134,24 @@ Singleton {
     }
     readonly property string activeTitle: focusedWindow ? focusedWindow.title : ""
     readonly property string activeApp: focusedWindow ? focusedWindow.appId : ""
+
+    // an open window of an app, known by any of these names (desktop file, class, command, the app's name), or null;
+    // with more than one, the first that is not in front. "org.telegram.desktop" is a whole name, not a file ending
+    function windowOf(names) {
+        const forms = function(x) {
+            const s = String(x || "").toLowerCase(), b = s.replace(/\.desktop$/, "")
+            return [s, b, b.split(".").pop()].filter(function(y) { return y !== "" })
+        }
+        const ids = [].concat.apply([], names.map(forms))
+        let hit = null
+        for (const w of ToplevelManager.toplevels.values) {
+            if (!forms(Icons.appKey(w.appId, w.title)).some(function(k) { return ids.indexOf(k) >= 0 })) continue
+            hit = w
+            if (!w.activated) break
+        }
+        return hit
+    }
+    function windowOfEntry(e) { return windowOf([e.id, e.startupClass, e.command && e.command.length > 0 ? String(e.command[0]).split("/").pop() : ""]) }
 
     // go to a workspace: a number, or "e+1" / "e-1" for the next / previous one
     // Next / previous: at most one step every 0.22 s. A fast wheel (or a high-resolution one) sent a step for every

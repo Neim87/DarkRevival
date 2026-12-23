@@ -191,7 +191,7 @@ Scope {
         WlrLayershell.layer: WlrLayer.Overlay
         WlrLayershell.namespace: "rice-notify-popup"
         // niri: blur behind each pop-up
-        NiriBlur { win: popWin; radius: Look.sq ? 0 : (nfy.radius); on: popWin.visible
+        NiriBlur { win: popWin; radius: Look.sq ? 0 : (nfy.radius); on: popWin.visible; follow: true
             items: Array.prototype.filter.call(popCol.children, function(c) { return c.popup === true && !c.out }) }
         Column {
             id: popCol
@@ -201,7 +201,8 @@ Scope {
             // the others slide softly to make room
             move: Transition { NumberAnimation { properties: "y"; duration: 460; easing.type: Easing.BezierSpline; easing.bezierCurve: Look.emph } }
             Repeater {
-                model: nfy.pops
+                // by key: a new one does not make the others again (and start their time over)
+                model: ScriptModel { values: nfy.pops; objectProp: "key" }
                 delegate: NotifCard {
                     required property var modelData
                     readonly property int key: modelData.key

@@ -301,12 +301,12 @@ Item {
             SectionTitle { text: I18n.t("Clipboard") }
             T {
                 width: parent.width; wrapMode: Text.WordWrap; kind: "dim"
-                text: I18n.t("Super + V shows everything you copied, texts and pictures. Type to search, Enter puts it back (and pastes it), Del removes it, Ctrl + P pins a text to the top. Float / tile a window moved to Super + Shift + V. Other keys: Settings > Keybinds.")
+                text: I18n.t("Super + V shows everything you copied, texts and pictures. Type to search, Enter puts it back on the clipboard, Del removes it, Ctrl + P pins a text to the top. Float / tile a window moved to Super + Shift + V. Other keys: Settings > Keybinds.")
             }
             Item {
                 id: clip
                 width: parent.width; height: clipCol.implicitHeight
-                property var c: ({ enabled: true, paste: true, images: true, max: 200, cliphist: true, wtype: true })
+                property var c: ({ enabled: true, images: true, max: 200, cliphist: true })
                 property bool armed: false
                 Process { running: true; command: ["bash", "-c", "\"$HOME/.local/bin/rice-clip\" state 2>/dev/null"]
                     stdout: StdioCollector { onStreamFinished: { try { clip.c = JSON.parse(text) } catch (e) { } } } }
@@ -322,8 +322,6 @@ Item {
                         text: I18n.t("cliphist is not installed: install cliphist and wl-clipboard.") }
                     ToggleRow { label: I18n.t("Keep a clipboard history"); desc: I18n.t("Off: nothing you copy is written down")
                         checked: clip.c.enabled !== false; onToggled: function(v) { clip.setv("enabled", v ? "on" : "off") } }
-                    ToggleRow { label: I18n.t("Paste right away"); desc: clip.c.wtype === false ? I18n.t("Needs wtype") : I18n.t("Picking an entry also pastes it into the window you were in")
-                        checked: clip.c.paste !== false; onToggled: function(v) { clip.setv("paste", v ? "on" : "off") } }
                     ToggleRow { label: I18n.t("Pictures too"); desc: I18n.t("Screenshots and copied images, with a small preview")
                         checked: clip.c.images !== false; onToggled: function(v) { clip.setv("images", v ? "on" : "off") } }
                     SegRow { label: I18n.t("How many to keep"); desc: I18n.t("The oldest go first")

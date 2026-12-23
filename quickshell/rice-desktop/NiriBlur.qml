@@ -24,6 +24,10 @@ Item {
     // from its first frame instead of after the animation (the last value of `tick` puts it on the settled spot)
     property bool visual: false
     property real tick: 0
+    // follow: the items move by themselves while they show (the pop-ups make room for each other): the region is
+    // sent again whenever one moved, niri keeps the old spot otherwise
+    property bool follow: false
+    function moved() { if (follow && want && helper) helper.flip() }
     readonly property bool want: Wm.niri && on && !Look.flat && win !== null && !!items && items.length > 0
     x: 0; y: 0; width: 0; height: 0
     visible: true
@@ -79,6 +83,8 @@ Item {
                 }
             }
             function step(j) { return steps.itemAt(j) }
+            onYChanged: Qt.callLater(nb.moved)
+            onHeightChanged: Qt.callLater(nb.moved)
         }
     }
 

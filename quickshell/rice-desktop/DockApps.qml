@@ -54,7 +54,8 @@ PanelWindow {
         let e = null
         for (let i = 0; i < all.length; i++) if (all[i].id === r.id) { e = all[i]; break }
         if (!e) e = DesktopEntries.heuristicLookup((r.id || "").replace(/\.desktop$/, ""))
-        if (e) e.execute()
+        const w = e ? Wm.windowOfEntry(e) : null
+        if (w) w.activate(); else if (e) e.execute()
         open = false
     }
 

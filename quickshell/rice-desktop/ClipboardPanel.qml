@@ -5,8 +5,7 @@ import QtQuick
 
 // The clipboard (SUPER + V, rice-clip open): everything you copied, newest first (cliphist keeps it), texts and
 // pictures. It rises from the bottom of the screen; the entries come in one after another.
-// Type to search, arrows to move, Enter puts the entry back (and pastes it into the window you were in, when
-// Paste is on), Delete removes it, CTRL + P pins a text to the top, Tab goes through All, Text, Pictures, Pinned,
+// Type to search, arrows to move, Enter puts the entry back on the clipboard, Delete removes it, CTRL + P pins a text to the top, Tab goes through All, Text, Pictures, Pinned,
 // Esc closes. Settings > Desktop > Clipboard.
 PanelWindow {
     screen: Mon.screen
@@ -308,7 +307,7 @@ PanelWindow {
     Text {
         anchors.horizontalCenter: card.horizontalCenter; anchors.top: card.bottom; anchors.topMargin: 12
         opacity: cb.et * 0.8
-        text: "Enter " + Tr.t("paste") + "   ·   Del " + Tr.t("remove") + "   ·   Ctrl+P " + Tr.t("pin") + "   ·   Tab " + Tr.t("kinds")
+        text: "Enter " + Tr.t("copy") + "   ·   Del " + Tr.t("remove") + "   ·   Ctrl+P " + Tr.t("pin") + "   ·   Tab " + Tr.t("kinds")
         color: "white"; style: Text.Outline; styleColor: Qt.rgba(0, 0, 0, 0.4); font.family: Fonts.main; font.pixelSize: 11
     }
 

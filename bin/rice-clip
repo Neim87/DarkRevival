@@ -3,13 +3,13 @@
 
   rice-clip open | toggle | close   show the clipboard panel
   rice-clip list [N]                JSON: the newest N entries (text, or images with a small picture)
-  rice-clip copy ID                 put an entry back on the clipboard (and paste it, when Paste is on)
+  rice-clip copy ID                 put an entry back on the clipboard
   rice-clip delete ID               remove one entry
   rice-clip pin ID | unpin TEXT     keep a text at the top (pins live in clipboard.json, wiping leaves them)
   rice-clip wipe                    forget the whole history (the pins stay)
   rice-clip watch                   start the watchers (wl-paste --watch cliphist store), once per session
-  rice-clip state                   JSON: settings and whether cliphist / wl-paste / wtype are there
-  rice-clip set KEY VALUE           enabled|paste|images on|off, max 50..1000
+  rice-clip state                   JSON: settings and whether cliphist / wl-paste are there
+  rice-clip set KEY VALUE           enabled|images on|off, max 50..1000
 """
 import hashlib
 import json
@@ -23,7 +23,7 @@ HOME = os.path.expanduser("~")
 CFG = HOME + "/.config/rice/clipboard.json"
 CACHE = HOME + "/.cache/rice"
 THUMBS = CACHE + "/clip"
-DEFAULTS = {"enabled": True, "paste": True, "images": True, "max": 200, "pins": []}
+DEFAULTS = {"enabled": True, "images": True, "max": 200, "pins": []}
 
 
 def load():
@@ -134,14 +134,6 @@ def cmd_list(n=60):
     print(json.dumps(out))
 
 
-def paste_later():
-    """paste into the window that had the keyboard (the panel closes first, so give it a moment)"""
-    if not load()["paste"] or not have("wtype"):
-        return
-    subprocess.Popen(["bash", "-c", "sleep 0.25; wtype -M ctrl -k v -m ctrl"], stdout=subprocess.DEVNULL,
-                     stderr=subprocess.DEVNULL, start_new_session=True)
-
-
 def cmd_copy(cid):
     line = entry_line(cid)
     if not line:
@@ -150,12 +142,10 @@ def cmd_copy(cid):
     if code != 0:
         sys.exit(1)
     run(["wl-copy"], inp=data, text=False)
-    paste_later()
 
 
 def cmd_copy_text(t):
     run(["wl-copy", "--", t])
-    paste_later()
 
 
 def cmd_delete(cid):
@@ -231,12 +221,12 @@ def main(a):
         cmd_watch()
     elif cmd == "state":
         c = load()
-        c.update({"cliphist": have("cliphist"), "wlpaste": have("wl-paste"), "wtype": have("wtype")})
+        c.update({"cliphist": have("cliphist"), "wlpaste": have("wl-paste")})
         print(json.dumps(c))
     elif cmd == "set" and len(a) > 3:
         c = load()
         k, v = a[2], a[3]
-        if k in ("enabled", "paste", "images"):
+        if k in ("enabled", "images"):
             c[k] = v in ("on", "true", "1", "yes")
         elif k == "max":
             try:

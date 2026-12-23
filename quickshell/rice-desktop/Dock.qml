@@ -362,19 +362,20 @@ Scope {
                 verticalItemAlignment: Grid.AlignVCenter
                 // (not while the apps grow under the pointer: the row would lag behind it)
                 move: dock.hovK > 0.001 ? null : slideT
-                add: Transition {
-                    ParallelAnimation {
-                        NumberAnimation { property: "opacity"; from: 0; to: 1; duration: 260 }
-                        NumberAnimation { property: "scale"; from: 0.3; to: 1; duration: 520; easing.type: Easing.OutBack; easing.overshoot: 2 }
-                    }
-                }
                 Repeater {
                     model: dock.layout
                     delegate: Loader {
                         id: part
                         required property string modelData
                         required property int index
-                        Component.onCompleted: if (modelData === "apps") dock.appsBlock = part
+                        Component.onCompleted: { if (modelData === "apps") dock.appsBlock = part; growIn.start() }
+                        // its own animation, not the row's `add`: a `move` cuts that one short, and the song stayed small and faded
+                        onVisibleChanged: if (visible) growIn.restart()
+                        ParallelAnimation {
+                            id: growIn
+                            NumberAnimation { target: part; property: "opacity"; from: 0; to: 1; duration: 260 }
+                            NumberAnimation { target: part; property: "scale"; from: 0.3; to: 1; duration: 520; easing.type: Easing.OutBack; easing.overshoot: 2 }
+                        }
                         sourceComponent: modelData === "pin" ? pinC : (modelData === "apps" ? appsC : (modelData === "music" ? musicC
                                          : (modelData === "launcher" ? launcherC : modC)))
                         // a module that has nothing to show (the song while nothing plays) takes no room

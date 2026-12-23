@@ -9,7 +9,7 @@ import QtQuick
 // type) and Side sheet (a tall panel at the edge of the screen). This file finds things; LauncherM3.qml shows them.
 // Type to search, arrows or Tab to move, Enter to open, Esc to close. "2+2" calculates and "10 km in mi" or "100 usd pln" converts (Enter copies the result),
 // files in your home show after three letters ("/" in front: only files), anything else can be searched on the web. The apps you open most come first.
-// V5.03: ":" in front finds emoji (":fire", ":heart", ":kot"): Enter copies it and pastes it where you were typing.
+// V5.03: ":" in front finds emoji (":fire", ":heart", ":kot"): Enter copies it.
 PanelWindow {
     screen: Mon.screen
     id: ln
@@ -293,20 +293,6 @@ PanelWindow {
         const n = Object.assign({}, usage); n[id] = (n[id] || 0) + 1; usage = n
         Quickshell.execDetached(["bash", "-c", "python3 - \"$1\" <<'PY'\nimport json, os, sys, fcntl\np = os.path.expanduser('~/.cache/rice/launcher-usage.json')\nos.makedirs(os.path.dirname(p), exist_ok=True)\nwith open(p + '.lock', 'a') as lk:\n    fcntl.flock(lk, fcntl.LOCK_EX)\n    try:\n        d = json.load(open(p))\n    except Exception:\n        d = {}\n    d[sys.argv[1]] = d.get(sys.argv[1], 0) + 1\n    t = p + '.tmp'\n    json.dump(d, open(t, 'w'))\n    os.replace(t, p)\nPY", "_", id])
     }
-    // an open window of this app (its id, its class or its command, as the dock matches them), or null
-    function windowOf(e) {
-        const id = (e.id || "").replace(/\.desktop$/, "").toLowerCase()
-        const ids = [id, (e.startupClass || "").toLowerCase(), id.split(".").pop(),
-                     e.command && e.command.length > 0 ? String(e.command[0]).split("/").pop().toLowerCase() : ""]
-            .filter(function(x) { return x !== "" })
-        const tl = ToplevelManager.toplevels.values
-        let hit = null
-        for (let j = 0; j < tl.length; j++) {
-            const k = Icons.appKey(tl[j].appId, tl[j].title)
-            if (k !== "" && (ids.indexOf(k) >= 0 || ids.indexOf(k.split(".").pop()) >= 0)) { hit = tl[j]; if (!tl[j].activated) break }
-        }
-        return hit
-    }
     // an app that already has a window: that window comes to the front (Shift + Enter starts a new one anyway)
     function activate(r, fresh) {
         if (!r) return
@@ -317,13 +303,11 @@ PanelWindow {
         try {
             if (r.kind === "app") {
                 const e = entryOf(r.id)
-                const w = e && !fresh ? windowOf(e) : null
+                const w = e && !fresh ? Wm.windowOfEntry(e) : null
                 if (w) w.activate(); else if (e) e.execute()
                 bump(r.id)
             }
-            else if (r.kind === "calc") Quickshell.execDetached(["bash", "-c", "printf %s \"$1\" | wl-copy", "_", r.val])
-            // an emoji: on the clipboard, then typed into the window you were in (wtype, when it is here)
-            else if (r.kind === "emoji") Quickshell.execDetached(["bash", "-c", "printf %s \"$1\" | wl-copy; command -v wtype >/dev/null 2>&1 && { sleep 0.25; wtype -- \"$1\"; }", "_", r.val])
+            else if (r.kind === "calc" || r.kind === "emoji") Quickshell.execDetached(["bash", "-c", "printf %s \"$1\" | wl-copy", "_", r.val])
             else if (r.kind === "web") Quickshell.execDetached(["xdg-open", "https://duckduckgo.com/?q=" + encodeURIComponent(r.q)])
             else if (r.kind === "file") Quickshell.execDetached(["xdg-open", r.path])
         } catch (e) { console.warn("launcher: could not start " + r.name + ": " + e) }
